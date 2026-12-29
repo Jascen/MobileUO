@@ -271,6 +271,27 @@ namespace ClassicUO.Configuration
 
         public bool ScaleItemsInsideContainers { get; set; }
 
+        // MobileUO: TazUO grid containers
+        public bool UseGridLayoutContainerGumps { get; set; } = true;
+        public bool GridContainersDefaultToOldStyleView { get; set; } = false;
+        public int GridContainerSearchMode { get; set; } = 1; // 0 = only show matches, 1 = highlight matches
+        public byte GridBorderAlpha { get; set; } = 75;
+        public ushort GridBorderHue { get; set; } = 0;
+        public byte GridContainersScale { get; set; } = 100;
+        public bool GridContainerScaleItems { get; set; } = true;
+        public bool GridEnableContPreview { get; set; } = true;
+        public int Grid_BorderStyle { get; set; } = 0;
+        public int Grid_DefaultColumns { get; set; } = 5;
+        public int Grid_DefaultRows { get; set; } = 5;
+        public bool Grid_UseContainerHue { get; set; } = false;
+        public bool Grid_HideBorder { get; set; } = false;
+        public ushort AltGridContainerBackgroundHue { get; set; } = 0x0000;
+        public byte ContainerOpacity { get; set; } = 50;
+        public bool CorpseSingleClickLoot { get; set; } = false;
+        public bool DisableTargetingGridContainers { get; set; }
+        [JsonConverter(typeof(Point2Converter))] public Point BackpackGridPosition { get; set; } = new Point(100, 100);
+        [JsonConverter(typeof(Point2Converter))] public Point BackpackGridSize { get; set; } = new Point(300, 300);
+
         public bool DoubleClickToLootInsideContainers { get; set; }
 
         public bool UseLargeContainerGumps { get; set; } = false;
@@ -554,6 +575,12 @@ namespace ClassicUO.Configuration
 
                                 case GumpType.Container:
                                     gump = new ContainerGump(world);
+
+                                    break;
+
+                                // MobileUO: TazUO grid containers
+                                case GumpType.GridContainer:
+                                    gump = new GridContainer(world, serial, ushort.Parse(xml.GetAttribute("ogContainer")));
 
                                     break;
 

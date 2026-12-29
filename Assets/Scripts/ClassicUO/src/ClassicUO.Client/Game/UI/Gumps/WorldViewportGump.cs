@@ -316,6 +316,61 @@ namespace ClassicUO.Game.UI.Gumps
 
         public ushort Hue { get; set; }
 
+        // MobileUO: TazUO border styles. 0xFFFF corners mean the default border
+        public ushort H_Border { get; set; } = H_BORDER;
+        public ushort V_Border { get; set; } = V_BORDER;
+        public ushort V_Right_Border { get; set; } = V_BORDER;
+        public ushort H_Bottom_Border { get; set; } = H_BORDER;
+        public ushort T_Left { get; set; } = 0xFFFF;
+        public ushort T_Right { get; set; } = 0xFFFF;
+        public ushort B_Left { get; set; } = 0xFFFF;
+        public ushort B_Right { get; set; } = 0xFFFF;
+
+        public void DefaultGraphics()
+        {
+            H_Border = H_Bottom_Border = H_BORDER;
+            V_Border = V_Right_Border = V_BORDER;
+            T_Left = T_Right = B_Left = B_Right = 0xFFFF;
+            BorderSize = 4;
+        }
+
+        private void DrawStyledBorder(UltimaBatcher2D batcher, int x, int y, Vector3 hueVector)
+        {
+            int size = BorderSize;
+            int innerWidth = Width - size * 2;
+            int innerHeight = Height - size * 2;
+
+            DrawEdge(batcher, H_Border, new Rectangle(x + size, y, innerWidth, size), hueVector);
+            DrawEdge(batcher, H_Bottom_Border, new Rectangle(x + size, y + Height - size, innerWidth, size), hueVector);
+            DrawEdge(batcher, V_Border, new Rectangle(x, y + size, size, innerHeight), hueVector);
+            DrawEdge(batcher, V_Right_Border, new Rectangle(x + Width - size, y + size, size, innerHeight), hueVector);
+
+            DrawCorner(batcher, T_Left, x, y, hueVector);
+            DrawCorner(batcher, T_Right, x + Width - size, y, hueVector);
+            DrawCorner(batcher, B_Left, x, y + Height - size, hueVector);
+            DrawCorner(batcher, B_Right, x + Width - size, y + Height - size, hueVector);
+        }
+
+        private static void DrawEdge(UltimaBatcher2D batcher, ushort graphic, Rectangle destination, Vector3 hueVector)
+        {
+            ref readonly var gumpInfo = ref Client.Game.UO.Gumps.GetGump(graphic);
+
+            if (gumpInfo.Texture != null)
+            {
+                batcher.DrawTiled(gumpInfo.Texture, destination, gumpInfo.UV, hueVector);
+            }
+        }
+
+        private static void DrawCorner(UltimaBatcher2D batcher, ushort graphic, int x, int y, Vector3 hueVector)
+        {
+            ref readonly var gumpInfo = ref Client.Game.UO.Gumps.GetGump(graphic);
+
+            if (gumpInfo.Texture != null)
+            {
+                batcher.Draw(gumpInfo.Texture, new Rectangle(x, y, gumpInfo.UV.Width, gumpInfo.UV.Height), gumpInfo.UV, hueVector);
+            }
+        }
+
         public override bool Draw(UltimaBatcher2D batcher, int x, int y)
         {
             Vector3 hueVector = ShaderHueTranslator.GetHueVector(0);
@@ -324,6 +379,15 @@ namespace ClassicUO.Game.UI.Gumps
             {
                 hueVector.X = Hue;
                 hueVector.Y = 1;
+            }
+
+            // MobileUO: TazUO border styles
+            if (T_Left != 0xFFFF)
+            {
+                hueVector.Z = Alpha;
+                DrawStyledBorder(batcher, x, y, hueVector);
+
+                return base.Draw(batcher, x, y);
             }
 
             ref readonly var gumpInfo = ref Client.Game.UO.Gumps.GetGump(H_BORDER);

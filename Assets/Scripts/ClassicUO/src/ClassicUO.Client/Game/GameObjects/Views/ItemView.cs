@@ -386,7 +386,8 @@ namespace ClassicUO.Game.GameObjects
                 else
                 {
                     if (
-                        ProfileManager.CurrentProfile.GridLootType > 0
+                        // MobileUO: added check for TazUO grid containers
+                        (ProfileManager.CurrentProfile.GridLootType > 0 || ProfileManager.CurrentProfile.UseGridLayoutContainerGumps)
                         && SelectedObject.CorpseObject == owner
                     )
                     {

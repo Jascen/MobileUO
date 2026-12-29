@@ -48,6 +48,10 @@ namespace ClassicUO.Game.UI.Gumps
         private Combobox _dragSelectModifierKey;
         private Combobox _backpackStyle;
         private Checkbox _hueContainerGumps;
+        // MobileUO: TazUO grid containers
+        private Checkbox _useGridContainers, _gridScaleItems, _gridPreview, _gridUseContainerHue, _gridHideBorder;
+        private HSliderBar _gridScale, _gridOpacity, _gridColumns, _gridRows;
+        private Combobox _gridSearchMode, _gridBorderStyle;
 
 
         //counters
@@ -3504,6 +3508,39 @@ namespace ClassicUO.Game.UI.Gumps
             startX = 5;
             startY += _overrideContainerLocation.Height + 2 + 10;
 
+            // MobileUO: TazUO grid containers
+            _useGridContainers = AddCheckBox(rightArea, "Use grid containers", _currentProfile.UseGridLayoutContainerGumps, startX, startY);
+            startY += _useGridContainers.Height + 2;
+            _gridScaleItems = AddCheckBox(rightArea, "Grid: scale items", _currentProfile.GridContainerScaleItems, startX, startY);
+            startY += _gridScaleItems.Height + 2;
+            _gridPreview = AddCheckBox(rightArea, "Grid: preview containers under the pointer", _currentProfile.GridEnableContPreview, startX, startY);
+            startY += _gridPreview.Height + 2;
+            _gridUseContainerHue = AddCheckBox(rightArea, "Grid: use container hue", _currentProfile.Grid_UseContainerHue, startX, startY);
+            startY += _gridUseContainerHue.Height + 2;
+            _gridHideBorder = AddCheckBox(rightArea, "Grid: hide border", _currentProfile.Grid_HideBorder, startX, startY);
+            startY += _gridHideBorder.Height + 2;
+
+            const int GRID_CONTROL_X = 150;
+
+            text = AddLabel(rightArea, "Grid: scale", startX, startY);
+            _gridScale = AddHSlider(rightArea, 50, 200, _currentProfile.GridContainersScale, GRID_CONTROL_X, startY, 200);
+            startY += text.Height + 2;
+            text = AddLabel(rightArea, "Grid: opacity", startX, startY);
+            _gridOpacity = AddHSlider(rightArea, 0, 100, _currentProfile.ContainerOpacity, GRID_CONTROL_X, startY, 200);
+            startY += text.Height + 2;
+            text = AddLabel(rightArea, "Grid: default columns", startX, startY);
+            _gridColumns = AddHSlider(rightArea, 2, 20, _currentProfile.Grid_DefaultColumns, GRID_CONTROL_X, startY, 200);
+            startY += text.Height + 2;
+            text = AddLabel(rightArea, "Grid: default rows", startX, startY);
+            _gridRows = AddHSlider(rightArea, 1, 20, _currentProfile.Grid_DefaultRows, GRID_CONTROL_X, startY, 200);
+            startY += text.Height + 2;
+            AddLabel(rightArea, "Grid: search style", startX, startY);
+            _gridSearchMode = AddCombobox(rightArea, new[] { "Only show matches", "Highlight matches" }, _currentProfile.GridContainerSearchMode, GRID_CONTROL_X, startY, 200);
+            startY += _gridSearchMode.Height + 2;
+            AddLabel(rightArea, "Grid: border style", startX, startY);
+            _gridBorderStyle = AddCombobox(rightArea, Enum.GetNames(typeof(GridContainer.BorderStyle)), _currentProfile.Grid_BorderStyle, GRID_CONTROL_X, startY, 200);
+            startY += _gridBorderStyle.Height + 2 + 10;
+
             NiceButton button = new NiceButton
             (
                 startX,
@@ -3791,6 +3828,19 @@ namespace ClassicUO.Game.UI.Gumps
                     _overrideContainerLocationSetting.SelectedIndex = 0;
                     _backpackStyle.SelectedIndex = 0;
                     _hueContainerGumps.IsChecked = true;
+
+                    // MobileUO: TazUO grid containers
+                    _useGridContainers.IsChecked = true;
+                    _gridScaleItems.IsChecked = true;
+                    _gridPreview.IsChecked = true;
+                    _gridUseContainerHue.IsChecked = false;
+                    _gridHideBorder.IsChecked = false;
+                    _gridScale.Value = 100;
+                    _gridOpacity.Value = 50;
+                    _gridColumns.Value = 5;
+                    _gridRows.Value = 5;
+                    _gridSearchMode.SelectedIndex = 1;
+                    _gridBorderStyle.SelectedIndex = 0;
 
                     break;
 
@@ -4354,6 +4404,20 @@ namespace ClassicUO.Game.UI.Gumps
             _currentProfile.RelativeDragAndDropItems = _relativeDragAnDropItems.IsChecked;
             _currentProfile.HighlightContainerWhenSelected = _highlightContainersWhenMouseIsOver.IsChecked;
             _currentProfile.HueContainerGumps = _hueContainerGumps.IsChecked;
+
+            // MobileUO: TazUO grid containers
+            _currentProfile.UseGridLayoutContainerGumps = _useGridContainers.IsChecked;
+            _currentProfile.GridContainerScaleItems = _gridScaleItems.IsChecked;
+            _currentProfile.GridEnableContPreview = _gridPreview.IsChecked;
+            _currentProfile.Grid_UseContainerHue = _gridUseContainerHue.IsChecked;
+            _currentProfile.Grid_HideBorder = _gridHideBorder.IsChecked;
+            _currentProfile.GridContainersScale = (byte) _gridScale.Value;
+            _currentProfile.ContainerOpacity = (byte) _gridOpacity.Value;
+            _currentProfile.Grid_DefaultColumns = _gridColumns.Value;
+            _currentProfile.Grid_DefaultRows = _gridRows.Value;
+            _currentProfile.GridContainerSearchMode = _gridSearchMode.SelectedIndex;
+            _currentProfile.Grid_BorderStyle = _gridBorderStyle.SelectedIndex;
+            GridContainer.UpdateAllGridContainers();
 
             if (_currentProfile.BackpackStyle != _backpackStyle.SelectedIndex)
             {

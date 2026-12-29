@@ -251,6 +251,13 @@ namespace ClassicUO.Game.Managers
 
                                         break;
 
+                                    // MobileUO: TazUO grid containers
+                                    case GridContainer grid when g.LocalSerial == it.Container:
+                                        grid.HandleObjectMessage(parent, text, hue);
+                                        found = true;
+
+                                        break;
+
                                     case TradingGump trade when trade.ID1 == it.Container || trade.ID2 == it.Container:
                                         trade.AddText(msg);
                                         found = true;

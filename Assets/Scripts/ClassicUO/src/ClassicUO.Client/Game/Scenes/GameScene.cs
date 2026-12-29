@@ -315,6 +315,8 @@ namespace ClassicUO.Game.Scenes
             UIManager.GetGump<WorldMapGump>()?.SaveSettings();
 
             ProfileManager.CurrentProfile?.Save(_world, ProfileManager.ProfilePath);
+            // MobileUO: TazUO grid containers. Must run after the profile save, which updates the entries of open containers
+            GridContainerSaveData.Instance.Save();
 
             _world.Macros.Save();
             _world.Macros.Clear();
@@ -332,6 +334,8 @@ namespace ClassicUO.Game.Scenes
             _world.CommandManager.UnRegisterAll();
             _world.Weather.Reset();
             UIManager.Clear();
+            // MobileUO: TazUO grid containers. Must run after the open containers are disposed
+            GridContainerSaveData.Reset();
             _world.Clear();
             _world.ChatManager.Clear();
             _world.DelayedObjectClickManager.Clear();

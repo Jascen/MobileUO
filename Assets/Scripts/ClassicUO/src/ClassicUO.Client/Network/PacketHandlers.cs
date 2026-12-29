@@ -1070,6 +1070,8 @@ namespace ClassicUO.Network
                     }
 
                     UIManager.GetGump<ContainerGump>(cont)?.RequestUpdateContents();
+                    // MobileUO: TazUO grid containers
+                    UIManager.GetGump<GridContainer>(cont)?.RequestUpdateContents();
 
                     if (
                         top != null
@@ -1511,28 +1513,53 @@ namespace ClassicUO.Network
                         }
                     }
 
-                    if (container != null)
+                    // MobileUO: TazUO grid containers. Game boards need the original view
+                    if (ProfileManager.CurrentProfile.UseGridLayoutContainerGumps && graphic != 0x091A && graphic != 0x092E)
                     {
-                        x = container.ScreenCoordinateX;
-                        y = container.ScreenCoordinateY;
-                        container.Dispose();
+                        GridContainer gridContainer = UIManager.GetGump<GridContainer>(serial);
+
+                        if (gridContainer != null)
+                        {
+                            gridContainer.RequestUpdateContents();
+                            gridContainer.SetInScreen();
+                            gridContainer.BringOnTop();
+                        }
+                        else
+                        {
+                            gridContainer = new GridContainer(world, serial, graphic);
+
+                            if (!gridContainer.IsDisposed)
+                            {
+                                container?.Dispose();
+                                UIManager.Add(gridContainer);
+                            }
+                        }
                     }
                     else
                     {
-                        world.ContainerManager.CalculateContainerPosition(serial, graphic);
-                        x = world.ContainerManager.X;
-                        y = world.ContainerManager.Y;
-                        playsound = true;
-                    }
-
-                    UIManager.Add(
-                        new ContainerGump(world, item, graphic, playsound)
+                        if (container != null)
                         {
-                            X = x,
-                            Y = y,
-                            InvalidateContents = true
+                            x = container.ScreenCoordinateX;
+                            y = container.ScreenCoordinateY;
+                            container.Dispose();
                         }
-                    );
+                        else
+                        {
+                            world.ContainerManager.CalculateContainerPosition(serial, graphic);
+                            x = world.ContainerManager.X;
+                            y = world.ContainerManager.Y;
+                            playsound = true;
+                        }
+
+                        UIManager.Add(
+                            new ContainerGump(world, item, graphic, playsound)
+                            {
+                                X = x,
+                                Y = y,
+                                InvalidateContents = true
+                            }
+                        );
+                    }
 
                     UIManager.RemovePosition(serial);
                 }
@@ -4384,6 +4411,8 @@ namespace ClassicUO.Network
 
                         case 0x0C: //container
                             UIManager.GetGump<ContainerGump>(serial)?.Dispose();
+                            // MobileUO: TazUO grid containers
+                            UIManager.GetGump<GridContainer>(serial)?.Dispose();
 
                             break;
                     }
@@ -6117,6 +6146,9 @@ namespace ClassicUO.Network
                         {
                             ((ContainerGump)gump).CheckItemControlPosition(item);
                         }
+
+                        // MobileUO: TazUO grid containers
+                        UIManager.GetGump<GridContainer>(containerSerial)?.RequestUpdateContents();
 
                         if (ProfileManager.CurrentProfile.GridLootType > 0)
                         {
