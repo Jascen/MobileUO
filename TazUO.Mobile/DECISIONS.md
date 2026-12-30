@@ -406,7 +406,8 @@ Still open from decision 45: interface text is slightly soft. It is readable on 
 - **Size:** the window keeps one size on every page, so the tabs and close button stay in place.
 - **Lists inside a page:** a drag scrolls the list, and then the page when the list is at its end.
 - **Greyed out:** Game scale (View Scale does this) and the Title Bar page, which needs a desktop window.
-- **Import and Export** use the clipboard, which the Unity layer never had connected. That is in shared code, so copying text works in the current MobileUO app too.
+- **Import and Export** use the clipboard, which the Unity layer never had connected. That is in shared code, so copying text should work in the current MobileUO app too; it wasn't run with this.
+- **Copying with a real keyboard** in a Myra text box stays inside the app (`UseLocalClipboard`), because Myra's own clipboard code is for a Mac or a PC. Not tried.
 
 ### 61. Status of the Assistant
 
@@ -421,6 +422,7 @@ Still open from decision 45: interface text is slightly soft. It is readable on 
 
 - 60 frames a second on both, about 550 MB. All 38 Options pages were opened again with these changes, on Xcode 27.3. Before them, 550 stored values were still the same after a restart.
 - **How:** against the stand-in shard, by what TazUO sent it. A real shard has rules, delays and messages the stand-in doesn't.
+- **Test steps** in `TazUOGame.cs`: `assistant tour` opens every page and reports what is cut off, like `options tour` (both in `WindowTour.cs`). `press Add Entry` taps what has that text, so a test doesn't depend on positions.
 - **Not tried:** filters, macros, hotkeys and the item database beyond opening their pages; the skinning part of auto loot; bandaging friends or pets; scrolling on from a list to the page around it; the item browsers.
 - **For the maintainer:** `.github/workflows/tazuoBuild.yml` has no step that fetches the TazUO submodule or builds the DLL, so it needs one before this branch can be merged.
 
