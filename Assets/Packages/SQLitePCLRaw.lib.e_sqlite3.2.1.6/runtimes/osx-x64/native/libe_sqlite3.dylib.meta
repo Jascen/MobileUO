@@ -20,7 +20,7 @@ PluginImporter:
         Exclude Android: 1
         Exclude Bratwurst: 1
         Exclude CloudRendering: 1
-        Exclude Editor: 1
+        Exclude Editor: 0
         Exclude EmbeddedLinux: 1
         Exclude GameCoreScarlett: 1
         Exclude GameCoreXboxOne: 1
@@ -42,6 +42,7 @@ PluginImporter:
     Editor:
       enabled: 1
       settings:
+        CPU: x86_64
         DefaultValueInitialized: true
         OS: OSX
     Linux64:

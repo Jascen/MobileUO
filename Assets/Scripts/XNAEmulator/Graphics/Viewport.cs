@@ -130,6 +130,10 @@ namespace Microsoft.Xna.Framework.Graphics
             maxDepth = 0;
             titleSafeArea = new Rectangle(x, y, width, height);
 		}
+        public Viewport(Rectangle bounds) : this(bounds.X, bounds.Y, bounds.Width, bounds.Height)
+        {
+        }
+
         #region Public Methods
 
         public Vector3 Project(Vector3 source, Matrix projection, Matrix view, Matrix world)

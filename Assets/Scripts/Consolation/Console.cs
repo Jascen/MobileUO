@@ -180,6 +180,7 @@ namespace Consolation
         void Update()
         {
             UpdateQueuedLogs();
+            MobileOverlay.ConsoleVisible = isVisible;
 
             if (WasToggleKeyPressed())
             {
@@ -530,8 +531,9 @@ namespace Consolation
 
             if (openLastStackTrace)
             {
-                var lastLogIndex = logs.Count - 1;
-                selectedLogIndex = lastLogIndex;
+                // The error that opened the console may still be waiting to be added
+                UpdateQueuedLogs();
+                selectedLogIndex = logs.Count > 0 ? logs.Count - 1 : (int?)null;
                 stackTraceScrollPosition = Vector2.zero;
             }
             else

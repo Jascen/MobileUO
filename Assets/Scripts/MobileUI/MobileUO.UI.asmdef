@@ -1,0 +1,7 @@
+{
+    "name": "MobileUO.UI",
+    "references": [
+        "UnityEngine.UI"
+    ],
+    "autoReferenced": true
+}

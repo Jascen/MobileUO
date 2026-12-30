@@ -5,12 +5,15 @@ using static SDL3.SDL;
 
 namespace SDL3
 {
-    public static class SDL
+    // TazUO.dll adds more members in TazUO.Mobile/Additions/Game/SDL.cs
+    public static partial class SDL
     {
+#if !MOBILEUO_DLL
         public enum SDL_MessageBoxFlags
         {
             SDL_MESSAGEBOX_ERROR
         }
+#endif
 
         public enum SDL_bool
         {
@@ -1508,6 +1511,7 @@ namespace SDL3
             [FieldOffset(0)] public SDL_GamepadAxisEvent gaxis;
         }
 
+#if !MOBILEUO_DLL
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
         public delegate bool SDL_EventFilter(IntPtr userdata, IntPtr sdlevent);
 
@@ -1516,6 +1520,7 @@ namespace SDL3
 
         public static void SDL_SetEventFilter(SDL.SDL_EventFilter filter, IntPtr userdata)
         { }
+#endif
 
         public struct SDL_Keysym
         {
@@ -1651,10 +1656,13 @@ namespace SDL3
             }
         }
 
+#if !MOBILEUO_DLL
         public static void SDL_ShowSimpleMessageBox(SDL_MessageBoxFlags sdlMessageboxError, string error, string msg, IntPtr windowHandle)
         {
         }
+#endif
 
+#if !MOBILEUO_DLL
         public static SDL_MouseButtonFlags SDL_GetGlobalMouseState(out float i, out float i1)
         {
             i = 0;
@@ -1662,6 +1670,7 @@ namespace SDL3
 
             return new SDL_MouseButtonFlags();
         }
+#endif
 
         public static void SDL_GetWindowPosition(IntPtr windowHandle, out int i, out int i1)
         {
@@ -1669,6 +1678,7 @@ namespace SDL3
             i1 = 0;
         }
 
+#if !MOBILEUO_DLL
         public static SDL_MouseButtonFlags SDL_GetMouseState(out float positionX, out float positionY)
         {
             positionX = 0;
@@ -1676,6 +1686,7 @@ namespace SDL3
 
             return new SDL_MouseButtonFlags();
         }
+#endif
 
         public static void SDL_GetWindowBordersSize(IntPtr windowHandle, out int i, out int i1, out int i2, out int i3)
         {
@@ -1697,7 +1708,12 @@ namespace SDL3
 
         public static SDL_WindowFlags SDL_GetWindowFlags(IntPtr windowHandle)
         {
+#if MOBILEUO_DLL
+            // MobileUO: a phone's window always fills the screen
+            return SDL_WindowFlags.SDL_WINDOW_MAXIMIZED;
+#else
             return SDL_WindowFlags.SDL_WINDOW_BORDERLESS;
+#endif
         }
 
         public static void SDL_SetWindowBordered(IntPtr window, SDLBool bordered)
@@ -1793,10 +1809,12 @@ namespace SDL3
             return IntPtr.Zero;
         }
 
+#if !MOBILEUO_DLL
         public static IntPtr SDL_CreateSurfaceFrom(int width, int height, SDL_PixelFormat format, IntPtr pixels, int pitch)
         {
             return IntPtr.Zero;
         }
+#endif
 
         public static SDLBool SDL_SetHint(string name, string value)
         {
@@ -1824,10 +1842,12 @@ namespace SDL3
             return new SDLBool();
         }
 
+#if !MOBILEUO_DLL
         public static SDLBool SDL_PushEvent(ref SDL_Event @event)
         {
             return new SDLBool();
         }
+#endif
 
         public static void SDL_WarpMouseInWindow(IntPtr window, float x, float y)
         {

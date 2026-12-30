@@ -68,6 +68,8 @@ public class ClientRunner : MonoBehaviour
 		UserPreferences.ShowModifierKeyButtons.ValueChanged += OnShowModifierKeyButtonsChanged;
 		UserPreferences.EnableAssistant.ValueChanged += OnEnableAssistantChanged;
 		UserPreferences.EnlargeSmallButtons.ValueChanged += OnEnlargeSmallButtonsChanged;
+		UserPreferences.UseSpriteSheet.ValueChanged += OnSpriteSheetChanged;
+		UserPreferences.SpriteSheetSize.ValueChanged += OnSpriteSheetChanged;
 		OnCustomScaleSizeChanged(UserPreferences.ScaleSize.CurrentValue);
 		OnForceUseXbrChanged(UserPreferences.ForceUseXbr.CurrentValue);
 		OnShowCloseButtonsChanged(UserPreferences.ShowCloseButtons.CurrentValue);
@@ -90,6 +92,18 @@ public class ClientRunner : MonoBehaviour
 		{
 			modifierKeyButtonsParent.SetActive(false);
 		}
+	}
+
+	// Reset sprite info since we are toggling between using a sprite sheet or not, or adjust the sprite sheet size
+	// MobileUO: TODO: we can remove this setting and functions once we get sprite sheets working correctly
+	private static void OnSpriteSheetChanged(int currentValue)
+	{
+		Client.Game?.UO?.Animations?.ClearSpriteInfo();
+		Client.Game?.UO?.Arts?.ClearSpriteInfo();
+		Client.Game?.UO?.Gumps?.ClearSpriteInfo();
+		Client.Game?.UO?.Lights?.ClearSpriteInfo();
+		Client.Game?.UO?.Texmaps?.ClearSpriteInfo();
+		Debug.Log("Cleared sprite info!");
 	}
 
 	private void OnEscButtonClicked()
