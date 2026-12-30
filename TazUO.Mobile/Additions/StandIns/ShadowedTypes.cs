@@ -172,3 +172,30 @@ namespace ClassicUO.Game.Processes
         public Timer(TimeSpan interval) : base(interval.TotalMilliseconds) { }
     }
 }
+
+namespace ClassicUO.Game.Managers.EnhancedMap
+{
+    /// <summary>
+    /// When nothing has arrived within the time to wait, Unity's socket says "would block" where .NET says "timed out".
+    /// The EnhancedMap client takes the first for a lost connection, so it would drop every connection after half a second.
+    /// </summary>
+    internal sealed class Socket : System.Net.Sockets.Socket
+    {
+        public Socket(System.Net.Sockets.AddressFamily family, System.Net.Sockets.SocketType type, System.Net.Sockets.ProtocolType protocol)
+            : base(family, type, protocol)
+        {
+        }
+
+        public new int Receive(byte[] buffer)
+        {
+            try
+            {
+                return base.Receive(buffer);
+            }
+            catch (System.Net.Sockets.SocketException e) when (e.SocketErrorCode == System.Net.Sockets.SocketError.WouldBlock)
+            {
+                throw new System.Net.Sockets.SocketException((int)System.Net.Sockets.SocketError.TimedOut);
+            }
+        }
+    }
+}
