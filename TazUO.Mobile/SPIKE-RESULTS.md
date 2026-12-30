@@ -156,12 +156,12 @@ Apple's review isn't part of that. Python's iOS build is laid out for the App St
 1. Measure speed, memory and battery on a real iPad. That it runs there is confirmed.
 2. Decide how the Python files are kept and delivered to whoever builds the app.
 3. Android: the library's name and loading, unpacking the standard library, a build step, and all tests again.
-4. Move the Constants window to Python's own parser, then drop IronPython's DLLs.
+4. Move the Constants window to Python's own parser, then drop IronPython's DLLs. Until then it works with IronPython's parser alone (decision 74).
 5. Run the public scripts, and call every member of the API once.
 6. Decide what happens to scripts when the app goes to the background.
 7. In the Unity editor, scripts don't run: there is no Python for it yet.
-8. Script hotkeys (`API.OnHotKey`) have no way to be pressed by touch.
-9. Small buttons in windows made by scripts are hard to hit. Let a tap just beside one count, as in TazUO's Myra windows.
+8. Done: script hotkeys (`API.OnHotKey`) have buttons on the screen (decision 76). `API.IsKeyPressed` still needs a keyboard.
+9. Done: a tap just beside a small button in a script's window counts (decision 75).
 
 ## Repeating the tests
 

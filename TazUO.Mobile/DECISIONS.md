@@ -514,6 +514,68 @@ Decision 68, about IronPython, is on the branch `spike/tazuo-ironpython`.
 - **Cost:** a script that calls the game without a pause takes about 8 ms of each 16 ms frame. The simulator still held 60 frames a second. Battery use, and a slower phone, weren't measured. With no script running nothing changes.
 - **Tried with:** the player's own script, unchanged. See "A real script" in [SPIKE-RESULTS.md](SPIKE-RESULTS.md). On 2026-12-30 the player confirmed it on the iPad, on the real shard: the radar is instant, chopping copes with the shard's delays, logs are moved when overweight, and the game stays smooth.
 
+### 71. Script Manager: import, and what can't work is greyed out
+- **Problem:** on a phone there was no way to bring in a script except typing it. **Edit Externally** and **Open Location** did nothing, and nothing said why.
+- **Import from Files:** a new line in TazUO's own **Add +** menu, and in the menu of each group. It opens the phone's file picker, which MobileUO already uses to import game files. It takes `.py` and `.zip`, never overwrites a script, and says in the game what it added.
+- **The app has to supply the picker,** through `TazUOHost.PickFile`, because the DLL can't use Unity's plugins. For now only the test menu does (`Assets/TazUOTests/TazUOMenu.cs`). Without it, the line says that files can't be picked here.
+- **Open Location** opens the scripts folder in iOS's Files app. Scripts put there show up when the player comes back.
+- **Greyed out, with the reason:** **Edit Externally**, and **Play** and **Download** for C# scripts, which need a compiler that phones don't allow.
+- **Autostart is saved when the app is left.** TazUO only saves it on closing, which a phone often skips.
+- **No TazUO file was copied.** The menus are changed after TazUO has made them (`Additions/Game/TouchScripts.cs`), by their translated text. If TazUO renames an entry, that change is lost and the original one shows.
+
+### 72. Public scripts and TazUO's two script gumps on a small screen
+- **Public Script Browser:** worked, but the preview opened below the screen and couldn't be scrolled. On a phone it now takes the place of the list until it is closed.
+- **Script Recording** ran off the bottom of a phone, with **Save Script** out of reach. **Scripting Info** did the same after it was dragged down. Both now open within the screen.
+- **An X on both,** because TazUO only closes them with a right click.
+
+### 73. Editing a script on a phone
+- **Problem:** **Save Changes** was below the screen, long lines were cut off, and the keyboard covered the code. Tapping a line put the cursor at the end of the script.
+- **Choice:** the buttons moved above the code: **Save Changes**, **Paste**, **Indent**, **Outdent**, and **Done** while typing. The code scrolls by itself, both ways. With the keyboard open the window shrinks to what is left, about six lines on an iPhone 17 Pro, and grows back after.
+- **Return keeps the indentation,** and adds a step after a colon. Deleting at the start of a line takes a whole step.
+- **iOS's help is undone:** no capitals, no curly quotes, and two spaces stay two spaces instead of ". ".
+- **The keyboard only knows the last 200 characters** before the cursor, and isn't corrected while the player types: iOS then takes back what was typed last. Only the changes it reports are used (`UnityInput.TypeInBox`).
+- **iOS asks before each Paste.** That is iOS's own question for any app.
+- **Not there:** undo, and choosing part of the text. Closing without saving leaves the script as it was.
+
+### 74. The Constants window, with a hollow IronPython
+- **Problem:** it never worked in a real build. It asks IronPython for a parser, IronPython builds itself from classes it finds by name, and Unity had removed those. Keeping them breaks the build: `Default value for length must be null`.
+- **Choice:** the parser needs very little of the rest. The stand-in in `Additions/Python/Python.cs` hands it an IronPython context that was never started, with only the options filled in. No script code runs in it.
+- **Risk:** it sets private fields of IronPython 3.4.2. A new version can break it, which shows as an error in the log and an empty window.
+- **Still open:** Python's own parser instead, which would let IronPython's DLLs go. See [SPIKE-RESULTS.md](SPIKE-RESULTS.md).
+
+### 75. Small buttons in windows that scripts make
+- **Problem:** such windows are of TazUO's older kind, and a script may make buttons 14 units wide, for a mouse.
+- **Choice:** a tap beside a button counts for the nearest one that can be seen and pressed, up to 0.12 inch away, as in Myra windows (47-51). A tap on a button is always that button's. A tap on a greyed out one does nothing.
+- **Dragging still moves the window,** also from right beside a button.
+- **Only for script windows,** and TazUO's own two from 72. The game's and the shard's gumps are left alone.
+- **How:** `Additions/Game/TouchGumps.cs`. The pointer moves one frame before it presses, because TazUO looks only once per frame at what is under it.
+
+### 76. Buttons for the keys a script waits for
+- **Problem:** a script can wait for a key with `API.OnHotKey`, and a phone has none. The lumberjack radar's `E` had no other way.
+- **Choice:** while such a script runs, each key gets a button above **Heal** at the right edge, with the script's own name for it, such as "E: harvest closest ...". It goes when the script stops, and hides under a window as **Heal** does.
+- **Keys with a combination,** such as `CTRL+SHIFT+F1`, get one too. Two scripts with the same key share a button.
+- **Set Hotkey,** which starts and stops a script, still needs a keyboard. Its window now says so, and points to **Create Macro Button** in the same menu. Such a button needs a double tap, unless TazUO's single click option is on. TazUO puts each new one in the middle of the screen, on top of the last.
+- **Doesn't help with:** scripts that ask whether a key is held down (`API.IsKeyPressed`), or that let the player choose a key.
+
+| 71-76 | iPhone simulator | iPad simulator | Real iPad | Android |
+|---|---|---|---|---|
+| All 8 script windows open and fit | yes | yes | not tried | not tried |
+| Add, group, search, rename, delete | rename; the menus of a script and a group | add, group, search and delete | not tried | not tried |
+| Import from Files | yes, a `.zip`; a `.txt` is refused with a message | yes, a `.py` | not tried | not tried |
+| Open Location | not tried | yes | not tried | not tried |
+| Autostart, kept after a restart | not tried | yes | not tried | not tried |
+| Create Macro Button | not tried | yes, it ran the script | not tried | not tried |
+| Public scripts | list, view, download | list, view | not tried | not tried |
+| Record and save a script | yes, walking and speech | opened only | not tried | not tried |
+| Typing with the on-screen keyboard, Save | yes, also Paste, Indent and Outdent | yes | not tried | not tried |
+| Saved text is there after a restart | yes | not tried | not tried | not tried |
+| Constants | opens | yes, changed and saved one, and the script ran with it | not tried | not tried |
+| Near misses, and dragging beside a button | yes | yes | not tried | not tried |
+| Script keys | yes, `Q` and `E` of the radar | yes, the same | not tried | not tried |
+| Speed | 60 frames a second, also with the 955-line radar open in the editor | 60 with a script window open | not tried | not tried |
+| 29 windows from milestone 9 | yes | yes | - | - |
+| 24 Assistant pages | yes | yes | - | - |
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
@@ -534,14 +596,16 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 | 2026-12-30 | Options couldn't be opened | Myra windows draw and work by touch, and Options fits the screen | 43-54 | yes, 2026-12-30 |
 | 2026-12-30 | Settings that don't work on a phone were hidden, so nobody would know they exist | Shown greyed out, with the reason on a tap | 53 | yes, 2026-12-30 |
 | 2026-12-30 | A script's window took seconds to open (found in the simulator, with the player's own script) | Scripts are answered in the spare time of a frame | 70 | yes, 2026-12-30 |
-| 2026-12-30 | The squares of that script's radar are a little small for a finger, even on an iPad | Nothing yet. The script makes them 14 units wide, for a mouse | - | open |
+| 2026-12-30 | The squares of that script's radar are a little small for a finger, even on an iPad | A tap just beside a square counts for the nearest one | 75 | not yet |
 
 ### To verify later
 
 - [x] **Footsteps on the iPad.** The player heard them there on 2026-12-30, in a later build. Why they were missing before was never found. Earlier note: On 2026-12-30 the player heard music and item sounds there, but no footsteps. In the iPad simulator footsteps are asked for and the player heard them, and the iPad's saved settings have them on at volume 50. Check again on the iPad, with music off, on the real shard. The test step `sounds` writes what was played and how loud it was.
 - [ ] **Typing in the Options search box.** Once in eight tries on the iPhone simulator, scripted text didn't arrive in the box. It was right after the app was installed, and five more tries after restarting the simulator all worked. Watch for it with a real keyboard on a phone. Typing there worked for the player on the iPad on 2026-12-30.
-- [ ] **Small buttons in windows that scripts make.** In TazUO's Myra windows a tap just beside a button counts (47-51). Windows made by scripts are of the older kind, where it doesn't. See if the nearest button can take such a tap there too, so that scripts needn't be changed.
-- [ ] **Script hotkeys by touch.** The player's lumberjack radar harvests the closest tree with `E`, and has no button for it. Scripts that use `API.OnHotKey` need something to tap, which milestone 11 could add.
+- [ ] **Small buttons in windows that scripts make (75).** Works in both simulators. Whether 0.12 inch feels right for the radar's squares needs a real finger.
+- [ ] **Script hotkeys by touch (76).** Works in both simulators with the lumberjack radar. See on the iPad if the buttons are in the way.
+- [ ] **Editing on a real device (73).** Real keyboards differ: third-party ones, dictation, sliding over the keys, and the iPad's floating keyboard weren't tried.
+- [ ] **Import (71)** from iCloud Drive.
 - [ ] **An Assistant agent on the iPad.** The player tried everything else in that session, but not this.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.
