@@ -4,10 +4,12 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading;
 using ClassicUO.LegionScripting.CPython;
 using ClassicUO.Utility.Logging;
+using global::IronPython.Runtime;
 using Microsoft.Scripting;
 using static ClassicUO.LegionScripting.CPython.PythonLibrary;
 
@@ -166,25 +168,66 @@ namespace ClassicUO.LegionScripting
     }
 }
 
-// The Constants window reads scripts with IronPython's parser, which runs no code. It still gets the real one.
+// The Constants window reads scripts with IronPython's parser, which runs no code. The engine around the parser finds its
+// parts by name, and IL2CPP can't build all of them. The parser only asks it for the language's options, so it gets one that
+// was never started, which holds just those.
 namespace ClassicUO.LegionScripting.Analysis.Python
 {
     internal sealed class ScriptEngine
     {
-        internal readonly Microsoft.Scripting.Hosting.ScriptEngine Real = global::IronPython.Hosting.Python.CreateEngine();
+        internal readonly PythonContext Language = Hollow<PythonContext>();
 
-        public ScriptSource CreateScriptSourceFromString(string source, SourceCodeKind kind) => new ScriptSource { Real = Real.CreateScriptSourceFromString(source, kind) };
+        public ScriptEngine()
+        {
+            Set(Language, LanguageContext.Python);
+
+            // A formatted string is parsed on its own, with this one
+            var module = Hollow<ModuleContext>();
+            var context = Hollow<CodeContext>();
+            Set(module, Language);
+            Set(context, module);
+            const string Default = "_default";
+            (typeof(DefaultContext).GetField(Default, BindingFlags.Static | BindingFlags.NonPublic)
+                ?? throw new MissingFieldException(nameof(DefaultContext), Default)).SetValue(null, context);
+        }
+
+        private static T Hollow<T>() => (T)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(T));
+
+        private static void Set<T>(object owner, T value)
+        {
+            foreach (FieldInfo field in owner.GetType().GetFields(BindingFlags.Instance | BindingFlags.NonPublic))
+            {
+                if (field.FieldType != typeof(T))
+                    continue;
+
+                field.SetValue(owner, value);
+                return;
+            }
+
+            throw new MissingFieldException(owner.GetType().Name, typeof(T).Name);
+        }
+
+        public ScriptSource CreateScriptSourceFromString(string source, SourceCodeKind kind) => new ScriptSource { Unit = Language.CreateSnippet(source, kind) };
     }
 
     internal sealed class ScriptSource
     {
-        internal Microsoft.Scripting.Hosting.ScriptSource Real;
+        internal SourceUnit Unit;
     }
 
     internal static class HostingHelpers
     {
-        public static SourceUnit GetSourceUnit(ScriptSource source) => Microsoft.Scripting.Hosting.Providers.HostingHelpers.GetSourceUnit(source.Real);
-        public static Microsoft.Scripting.Runtime.LanguageContext GetLanguageContext(ScriptEngine engine) => Microsoft.Scripting.Hosting.Providers.HostingHelpers.GetLanguageContext(engine.Real);
+        public static SourceUnit GetSourceUnit(ScriptSource source) => source.Unit;
+        public static LanguageContext GetLanguageContext(ScriptEngine engine) => new LanguageContext();
+    }
+
+    // Nothing ever starts IronPython's own, so the build leaves its methods out
+    internal sealed class LanguageContext
+    {
+        internal static readonly PythonOptions Python = new PythonOptions();
+
+        public LanguageOptions Options => Python;
+        public CompilerOptions GetCompilerOptions() => new global::IronPython.Compiler.PythonCompilerOptions();
     }
 }
 
