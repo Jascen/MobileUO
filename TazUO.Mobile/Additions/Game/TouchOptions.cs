@@ -14,6 +14,7 @@ using ClassicUO.Game.UI.MyraWindows.Widgets.Search;
 using ClassicUO.Utility;
 using Microsoft.Xna.Framework;
 using Myra.Graphics2D.UI;
+using Myra.Graphics2D.UI.WrapPanel;
 
 namespace ClassicUO
 {
@@ -174,6 +175,29 @@ namespace ClassicUO
             root.Width = Math.Min(size.X, width);
             root.Height = Math.Min(size.Y, height);
             window.SetPosition((width - root.Width.Value) / 2, ScaleHelper.LogicalWindowHeight - height + (height - root.Height.Value) / 2);
+        }
+
+        /// <summary>
+        /// A table of rules, such as those of the visual effects. Its rows are what a finger selects, and Delete is right
+        /// beside Edit and doesn't ask.
+        /// </summary>
+        public static void FitRules(Panel table, WrapPanel toolbar)
+        {
+            toolbar.HorizontalSpacing = Math.Max(toolbar.HorizontalSpacing, (int)(MyraTouch.RowHeight * MyraTouch.Inch / 3));
+
+            // A grid doesn't look at what spans columns, and that leaves the panels that hold centered cells. The header has none.
+            var rows = (Grid)table.Widgets[0];
+            rows.Widgets.CollectionChanged += (_, change) =>
+            {
+                if (change.NewItems == null)
+                    return;
+
+                foreach (Widget widget in change.NewItems)
+                {
+                    if (widget is Panel)
+                        widget.MinHeight = (int)(MyraTouch.RowHeight * MyraTouch.Inch);
+                }
+            };
         }
 
         public static bool IsCover(Widget widget) => widget is Unavailable.Cover;

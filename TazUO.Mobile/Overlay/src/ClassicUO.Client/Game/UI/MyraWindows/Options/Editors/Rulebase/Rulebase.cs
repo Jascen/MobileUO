@@ -137,6 +137,7 @@ public class Rulebase<TRule> : Container, INotifyPropertyChanged where TRule : c
         InitializeToolbar();
 
         _tableView = new RulebaseTableView<TRule>(Columns, TableStyleOptions);
+        TouchOptions.FitRules(_tableView, _toolbar); // MobileUO: rows and buttons for fingers
         _contentPanel = CreateContentPanel();
 
         ConfigureContainer();

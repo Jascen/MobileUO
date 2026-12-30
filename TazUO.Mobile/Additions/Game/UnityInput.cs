@@ -42,6 +42,7 @@ namespace ClassicUO
         private int _lastPress; // the frame of the last press or release
         private TextBox _keyboardBox; // the box inside it, if the owner is a Myra window
         private bool _tapped;
+        private Widget _pressedList; // the list that was open at the last press
         private string _typed = string.Empty;
 
         private readonly TouchInput _touch;
@@ -52,6 +53,9 @@ namespace ClassicUO
 
         /// <summary>How far the picture is moved up to clear the on-screen keyboard, in pixels.</summary>
         public int Lift { get; set; }
+
+        /// <summary>Whether the left button, or a finger that acts as one, is down.</summary>
+        public bool Pressed => _held[0];
 
         public void Send()
         {
@@ -210,6 +214,9 @@ namespace ClassicUO
             _lastPress = UnityEngine.Time.frameCount;
             _tapped |= unityButton == 0 && !down;
 
+            if (unityButton == 0 && down)
+                _pressedList = UIManager.MouseOverControl is MyraControl window ? MyraTouch.DesktopOf(window)?.ContextMenu : null;
+
             var button = new SDL_Event
             {
                 type = (uint)(down ? SDL_EventType.SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EventType.SDL_EVENT_MOUSE_BUTTON_UP)
@@ -302,7 +309,7 @@ namespace ClassicUO
 
             if (_keyboard == null && wanted && tapped && box != null)
             {
-                if (box.ContainsGlobalPoint(Input.Mouse.Position))
+                if (box.ContainsGlobalPoint(Input.Mouse.Position) && !IsInNewList(box))
                     OpenForBox(focus, box);
             }
             else if (_keyboard == null && wanted && tapped && IsUnderPointer(focus))
@@ -316,6 +323,19 @@ namespace ClassicUO
                 _keyboard = TouchScreenKeyboard.Open(_typed, type, false, false, IsPassword(focus));
                 Press(SDL_Keycode.SDLK_END);
             }
+        }
+
+        // A list with a search box puts the cursor in it when it opens, and can open right under the finger. The keyboard would
+        // cover what it lists, so that takes a tap on the box.
+        private bool IsInNewList(TextBox box)
+        {
+            for (Widget widget = box; widget != null; widget = widget.Parent)
+            {
+                if (widget == box.Desktop?.ContextMenu)
+                    return widget != _pressedList;
+            }
+
+            return false;
         }
 
         private void OpenForBox(IGui window, TextBox box)

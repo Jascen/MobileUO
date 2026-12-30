@@ -29,7 +29,7 @@ namespace ClassicUO
         public const float Reach = 0.12f; // how far beside a control a finger may land
         private const float CornerReach = 0.17f; // for dragging a window's corner
         private const float BarReach = 0.05f; // beside a scroll bar, which is thin and often right at a window's edge
-        private const float RowHeight = 0.2f;
+        public const float RowHeight = 0.2f;
 
         // MyraControl keeps its desktop to itself, and has no other way to ask what is inside a window
         private static readonly FieldInfo DesktopField = typeof(MyraControl).GetField("_desktop", BindingFlags.Instance | BindingFlags.NonPublic)
@@ -42,6 +42,7 @@ namespace ClassicUO
         private static bool _scrolled;
 
         private static readonly ConditionalWeakTable<MyraControl, object> Known = new ConditionalWeakTable<MyraControl, object>();
+        private static readonly ConditionalWeakTable<Window, object> PlacedDialogs = new ConditionalWeakTable<Window, object>();
         private static MyraControl _pressed; // the window a finger went down on
         private static bool _pressSpent;
 
@@ -210,6 +211,8 @@ namespace ClassicUO
                 // An open list, or a menu
                 if (DesktopOf(window).ContextMenu is { BorderBounds.Height: > 0 } menu)
                     KeepOnScreen(menu, menu.ToGlobal(menu.BorderBounds.Location).Y);
+
+                PlaceDialogs(DesktopOf(window));
             }
         }
 
@@ -282,6 +285,29 @@ namespace ClassicUO
             }
 
             KeepOnScreen(tooltip, top);
+        }
+
+        // Myra puts a dialog in the middle of its window's desktop, which can be off the screen
+        private static void PlaceDialogs(Desktop desktop)
+        {
+            foreach (Widget widget in desktop.Widgets)
+            {
+                if (widget is not Window { Visible: true, IsModal: true, BorderBounds: { Width: > 0, Height: > 0 } } dialog)
+                    continue;
+
+                Point start = dialog.ToGlobal(dialog.BorderBounds.Location);
+
+                if (!PlacedDialogs.TryGetValue(dialog, out _))
+                {
+                    PlacedDialogs.Add(dialog, dialog);
+                    dialog.Left += (ScaleHelper.LogicalWindowWidth - dialog.BorderBounds.Width) / 2 - start.X;
+                    dialog.Top += (ScaleHelper.LogicalWindowHeight - dialog.BorderBounds.Height) / 2 - start.Y;
+                }
+                else
+                {
+                    KeepOnScreen(dialog, start.Y);
+                }
+            }
         }
 
         private static void KeepOnScreen(Widget widget, int top)

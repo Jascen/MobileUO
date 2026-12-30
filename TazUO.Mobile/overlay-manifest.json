@@ -63,7 +63,7 @@
     {
       "path": "src/ClassicUO.Client/Game/UI/MyraWindows/Options/Editors/Rulebase/Rulebase.cs",
       "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
-      "reason": "Static interface methods need runtime support Unity lacks"
+      "reason": "Static interface methods need runtime support Unity lacks; taller rows and more space between the buttons"
     },
     {
       "path": "src/ClassicUO.Client/Game/UI/UiEffects.cs",

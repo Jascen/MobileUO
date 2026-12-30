@@ -432,7 +432,11 @@ namespace ClassicUO
             if (Mathf.Abs(scale - Client.Game.RenderScale) > 0.001f)
                 Client.Game.SetScale(scale);
 
-            _input.Lift = login ? 0 : Math.Max(0, _input.HiddenByKeyboard ?? 0);
+            int lift = login ? 0 : Math.Max(0, _input.HiddenByKeyboard ?? 0);
+
+            // A press elsewhere closes the keyboard. What was pressed must stay under the finger until it lets go.
+            if (lift > _input.Lift || !_input.Pressed)
+                _input.Lift = lift;
 
             if (login)
             {
