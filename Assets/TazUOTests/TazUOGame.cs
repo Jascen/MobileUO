@@ -157,6 +157,36 @@ namespace MobileUO.TazUOTests
                         yield return new WaitForSecondsRealtime(0.3f);
                         Debug.Log($"[TazUO test] {step.Trim()}: {TazUOHost.DescribeMyraTestWindow()}");
                         break;
+                    // "options tour" checks and pictures every page of the Options window, "options change" also changes
+                    // every value on the way. "options list" writes all settings, "options profile" all saved values.
+                    case "options":
+                        if (words[1] is "tour" or "change")
+                        {
+                            Debug.Log($"[TazUO test] options {TazUOHost.Options("open")}");
+                            yield return new WaitForSecondsRealtime(0.5f);
+
+                            for (int page = 1; TazUOHost.Options("next") is { } title; page++)
+                            {
+                                yield return new WaitForSecondsRealtime(0.15f);
+
+                                if (words[1] == "tour")
+                                    SaveShot($"options{page:00}.png");
+
+                                Debug.Log($"[TazUO test] page {page} {title}: {TazUOHost.Options(words[1] == "tour" ? "check" : "change")}");
+                                yield return null;
+                            }
+                        }
+                        else if (words[1] is "list" or "profile")
+                        {
+                            File.WriteAllText(Path.Combine(Application.persistentDataPath, $"options-{words[1]}.txt"), TazUOHost.Options(words[1]));
+                        }
+                        else
+                        {
+                            Debug.Log($"[TazUO test] options {TazUOHost.Options(words[1])}");
+                        }
+
+                        yield return new WaitForSecondsRealtime(0.3f);
+                        break;
                     case "error":
                         Debug.LogError(words[1]);
                         break;
@@ -235,6 +265,9 @@ namespace MobileUO.TazUOTests
 
             try
             {
+                if (Application.targetFrameRate != TazUOHost.FrameRate)
+                    Application.targetFrameRate = TazUOHost.FrameRate;
+
                 double began = Time.realtimeSinceStartupAsDouble;
                 _running = TazUOHost.Tick(Time.unscaledDeltaTime);
                 _busy += Time.realtimeSinceStartupAsDouble - began;
