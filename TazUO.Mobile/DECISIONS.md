@@ -348,13 +348,16 @@ Still open from decision 45: interface text is slightly soft. It is readable on 
 - **Choice:** `TouchOptions.cs` puts each page in a scrolling view of its own, without a bottom to break at. The window opens at one size instead of growing past the screen's edge with each page.
 - **No overlay file for the window itself:** two of its private fields are read by reflection, and the first use fails with the field's name if TazUO renames one. Copying its 1,192 lines would have been much more to keep up to date.
 
-### 53. Settings that can't work on a phone are left out
-- **Choice:** `TouchOptions.cs` lists them by TazUO's text keys, so it works in every language. Search leaves them out too. Two short overlay files ask that list, and a third skips pages left empty (Experimental).
+### 53. Settings that can't work on a phone are greyed out
+- **First choice, changed:** they were left out. The player asked to see them, so that people know they exist and can't be changed here.
+- **Choice:** `TouchOptions.cs` lists them by TazUO's text keys, so it works in every language, each with a reason. A tap on one shows that reason. Search finds them and greys them out too. Two short overlay files ask that list.
 - **Need keys:** hold Tab, Shift, Alt or Ctrl for something, WASD, assigning hotkeys, opening chat with Enter, turning keys off. The on-screen keyboard only types text.
 - **Need a desktop window:** VSync, full screen, borderless, slower or silent in the background, a separate mouse thread.
-- **Already in MobileUO's menu:** global scaling (View Scale) and the full size viewport (Game View Size). The other viewport settings are left out on phones only, where the game always fills the screen.
-- **Not in this app yet:** voice to text and controllers. Neither was tried; bring the settings back with the feature.
+- **Already in MobileUO's menu:** global scaling (View Scale) and the full size viewport (Game View Size). Their reasons point there. The other viewport settings are greyed out on phones only, where the game always fills the screen.
+- **Not in this app yet:** voice to text and controllers. Neither was tried; take them off the list with the feature.
 - **Crash reports:** TazUO's source has no address to send them to, so the setting does nothing in a build of our own.
+- **Myra stays as it is.** Its own slider ignores being disabled, but TazUO uses one of its own that doesn't. Only the reason needed something new: a cover on top of the setting.
+- **Near misses:** a tap on a greyed out setting went to the nearest working one and changed it. It now stays where it landed.
 - **Also:** settings that take something away until a key is held are turned off in every profile, including one made on a computer. "Alt to close anchored windows" is on in a new profile, and left them impossible to close. Pinching zooms whatever the mouse wheel setting says.
 
 ### 54. What the settings needed to work
@@ -368,12 +371,13 @@ Still open from decision 45: interface text is slightly soft. It is readable on 
 | | iPhone 17 Pro simulator | iPad Pro 11 simulator | Real iPad | Android |
 |---|---|---|---|---|
 | Opens from the paperdoll by touch | yes | not tried | not tried | not tried |
-| All 37 pages open, nothing cut off, scroll only up and down | yes | yes | not tried | not tried |
+| All 38 pages open, nothing cut off, scroll only up and down | yes | yes | not tried | not tried |
 | Tabs, scrolling, a check box and search by finger | yes | yes | not tried | not tried |
 | 550 stored values the same after a restart | yes | yes | not tried | not tried |
+| Tapping six greyed out settings changes nothing and says why | yes | yes | not tried | not tried |
 | FPS Cap at 30 gives 30 | yes | not tried | not tried | not tried |
 
-- 60 frames a second, about 585 MB after opening every page. 266 of 298 search entries are left on a phone, and 5 more on a tablet.
+- 60 frames a second, about 585 MB after opening every page. All 298 search entries are there; about 30 of them are greyed out.
 - **How the restart was checked:** the test step `options change` changed check boxes, sliders and most lists on every page in code, not by finger. The numbers, switches and choices in the profile and both settings files were then compared before and after starting the app again. Colors, text, macros and the info bar's entries weren't compared.
 - **Not checked:** what each setting does in the game, links, which need a browser, and a screenshot on death.
 - With very large interface text, long labels need a sideways scroll again.
@@ -395,9 +399,11 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 | 2026-12-30 | The world map couldn't be closed | Its menu scrolls with a finger, down to Save & Close. An X on the map and a toggle in the top bar were tried and removed | 42 | yes, 2026-12-30 |
 | 2026-12-30 | The world map was hard to resize | A larger corner on every resizable window | 42 | yes, 2026-12-30 |
 | 2026-12-30 | Options couldn't be opened | Myra windows draw and work by touch, and Options fits the screen | 43-54 | not yet |
+| 2026-12-30 | Settings that don't work on a phone were hidden, so nobody would know they exist | Shown greyed out, with the reason on a tap | 53 | not yet |
 
 ### To verify later
 
 - [ ] **Footsteps on the iPad.** On 2026-12-30 the player heard music and item sounds there, but no footsteps. In the iPad simulator footsteps are asked for and the player heard them, and the iPad's saved settings have them on at volume 50. Check again on the iPad, with music off, on the real shard. The test step `sounds` writes what was played and how loud it was.
+- [ ] **Typing in the Options search box.** Once in eight tries on the iPhone simulator, scripted text didn't arrive in the box. It was right after the app was installed, and five more tries after restarting the simulator all worked. Watch for it with a real keyboard on a phone.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.
