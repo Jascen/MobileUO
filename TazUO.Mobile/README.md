@@ -19,6 +19,10 @@ Needs the .NET 10 SDK and the project's Unity version.
 
 The DLL and two libraries it needs are copied to `Assets/Plugins/TazUO`. They are build output and not in git, so build before opening the project in Unity.
 
+### Python, for scripts (iOS)
+
+Scripts need CPython, which isn't in git. Download `python-3.15.3-iOS-XCframework.tar.gz` from [python.org](https://www.python.org/ftp/python/3.15.3/), unpack it anywhere, and set `MOBILEUO_PYTHON` to the folder that holds `Python.xcframework` before building the app in Unity. Xcode reads it from there too. Without it the app still builds, but scripts can't run.
+
 ## Test
 
 Open `Assets/TazUOTests/GameFileTest.unity` and press Play. It reads the first UO folder in the app's data folder, or the one set on the "Game file test" object.
