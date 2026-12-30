@@ -26,7 +26,7 @@ namespace ClassicUO
     internal static class MyraTouch
     {
         // In inches
-        private const float Reach = 0.12f; // how far beside a control a finger may land
+        public const float Reach = 0.12f; // how far beside a control a finger may land
         private const float CornerReach = 0.17f; // for dragging a window's corner
         private const float RowHeight = 0.2f;
 

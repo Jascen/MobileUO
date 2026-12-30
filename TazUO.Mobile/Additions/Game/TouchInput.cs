@@ -67,6 +67,7 @@ namespace ClassicUO
         private MyraTouch.Spot _list;
         private Microsoft.Xna.Framework.Point _listFrom, _outerFrom;
         private bool _looked, _listMoving;
+        private bool _nearButton; // in a script's window
 
         public TouchInput(UnityInput mouse)
         {
@@ -186,7 +187,7 @@ namespace ClassicUO
                 _pressed = false;
                 _scrolled = null;
                 _list = default;
-                _looked = _listMoving = false;
+                _looked = _listMoving = _nearButton = false;
                 _pressOffset = Vector2.zero;
                 _landed = finger.Position;
                 _landedAt = UnityEngine.Time.unscaledTime;
@@ -264,6 +265,7 @@ namespace ClassicUO
             {
                 _looked = true;
                 MyraTouch.TryGetScroller(UIManager.MouseOverControl, Input.Mouse.Position, out _list);
+                _nearButton = GumpOffset(_landed) != Vector2.zero;
             }
 
             // Like a menu, a list in a Myra window scrolls with the finger, and only a finger that stayed in place presses
@@ -299,6 +301,10 @@ namespace ClassicUO
 
             // Pressed where it landed, so that a drag picks up what was under the finger
             bool moved = (finger.Position - _landed).magnitude > StickRadius * 0.08f;
+
+            // Beside a button in a script's window. A tap is meant for the button, but a drag moves the window.
+            if (_nearButton && !moved)
+                return;
 
             if (moved || UnityEngine.Time.unscaledTime - _landedAt >= PressDelay)
             {
@@ -337,10 +343,22 @@ namespace ClassicUO
 
             _taps.Enqueue(() =>
             {
-                _mouse.MovePointer(spot + MyraOffset(spot));
-                _mouse.SendButton(0, true);
+                Vector2 offset = GumpOffset(spot);
+
+                if (offset != Vector2.zero)
+                {
+                    // TazUO needs a frame to see that the pointer is on another control now
+                    _mouse.MovePointer(spot + offset);
+                    _taps.Enqueue(() => _mouse.SendButton(0, true));
+                }
+                else
+                {
+                    _mouse.MovePointer(spot + MyraOffset(spot));
+                    _mouse.SendButton(0, true);
+                }
+
+                _taps.Enqueue(() => _mouse.SendButton(0, false));
             });
-            _taps.Enqueue(() => _mouse.SendButton(0, false));
         }
 
         private void ScrollList(Finger finger)
@@ -368,10 +386,15 @@ namespace ClassicUO
         }
 
         /// <summary>How far to move a press so that it lands on the control beside it, in pixels.</summary>
-        private Vector2 MyraOffset(Vector2 spot)
+        private Vector2 MyraOffset(Vector2 spot) => Offset(spot, MyraTouch.Snap);
+
+        /// <summary>The same for the windows that scripts make.</summary>
+        private Vector2 GumpOffset(Vector2 spot) => Offset(spot, TouchGumps.Snap);
+
+        private Vector2 Offset(Vector2 spot, Func<IGui, Microsoft.Xna.Framework.Point, Microsoft.Xna.Framework.Point> snap)
         {
             Microsoft.Xna.Framework.Point from = ToGame(spot + Vector2.up * _mouse.Lift);
-            Microsoft.Xna.Framework.Point to = MyraTouch.Snap(UIManager.MouseOverControl, from);
+            Microsoft.Xna.Framework.Point to = snap(UIManager.MouseOverControl, from);
             return new Vector2(to.X - from.X, to.Y - from.Y) * Client.Game.RenderScale;
         }
 
