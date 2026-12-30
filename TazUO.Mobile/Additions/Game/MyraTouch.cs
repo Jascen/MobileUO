@@ -34,7 +34,9 @@ namespace ClassicUO
             ?? throw new MissingFieldException(nameof(MyraControl), "_desktop");
 
         private static readonly List<Widget> Under = new List<Widget>();
+        private static readonly List<MyraControl> Uncovering = new List<MyraControl>();
         private static Thickness? _buttonPadding;
+        private static bool _targeting;
         private static bool _scrolled;
 
         /// <summary>What a finger that landed somewhere can do there.</summary>
@@ -42,6 +44,9 @@ namespace ClassicUO
         {
             /// <summary>What a drag scrolls, if anything.</summary>
             public ScrollViewer Scroller;
+
+            /// <summary>What scrolls on when that is at its end: the page around a list.</summary>
+            public ScrollViewer Outer;
 
             /// <summary>On a slider, which only a sideways drag moves.</summary>
             public bool Slider;
@@ -85,27 +90,32 @@ namespace ClassicUO
                 {
                     spot.Slider = true;
                 }
-                else if (widget is VerticalSlider or SplitPane)
+                else if (widget is VerticalSlider or SplitPane && spot.Scroller == null)
                 {
                     return false;
                 }
                 else if (widget is ScrollViewer viewer && viewer.ScrollMaximum != Point.Zero)
                 {
+                    if (spot.Scroller != null)
+                    {
+                        spot.Outer = viewer;
+                        return true;
+                    }
+
                     Point local = viewer.ToLocal(point);
 
                     if (IsOnThumb(viewer, local))
                         return false;
 
                     spot.Scroller = viewer;
-                    return true;
                 }
-                else if (widget.IsDraggable && widget is not Window)
+                else if (widget.IsDraggable && widget is not Window && spot.Scroller == null)
                 {
                     return false;
                 }
             }
 
-            return false;
+            return spot.Scroller != null;
         }
 
         /// <summary>A finger that scrolls comes to rest on a setting by chance, and doesn't ask for its explanation.</summary>
@@ -132,7 +142,7 @@ namespace ClassicUO
 
             foreach (Widget widget in Under)
             {
-                if (IsControl(widget) || TouchOptions.IsCover(widget))
+                if (IsControl(widget) || TouchOptions.IsCover(widget) || TouchAssistant.IsDisabled(widget))
                     return point;
             }
 
@@ -149,6 +159,8 @@ namespace ClassicUO
         {
             FitButtons();
             TouchOptions.FitProfile();
+            TouchButtons.Update();
+            UncoverTargets();
 
             for (LinkedListNode<IGui> node = UIManager.Gumps.First; node != null; node = node.Next)
             {
@@ -221,6 +233,44 @@ namespace ClassicUO
                 widget.Top += top - start.Y;
         }
 
+        // On a phone, a window hides most of what one of its own buttons may ask to target. It comes back when that is
+        // done. One opened while targeting stays.
+        private static void UncoverTargets()
+        {
+            bool targeting = World.Instance?.TargetManager?.IsTargeting == true;
+
+            // Not during a tap: the window's button acts when it is pressed, and letting go would then target what is behind it
+            if (targeting == _targeting || Input.Mouse.LButtonPressed)
+                return;
+
+            _targeting = targeting;
+
+            if (!targeting)
+            {
+                foreach (MyraControl window in Uncovering)
+                {
+                    if (window.IsDisposed || window.IsClosing)
+                        continue;
+
+                    window.IsVisible = true;
+                    window.BringOnTop(); // what was targeted came to the front, and may cover it
+                }
+
+                Uncovering.Clear();
+                return;
+            }
+
+            for (LinkedListNode<IGui> node = UIManager.Gumps.First; node != null; node = node.Next)
+            {
+                if (node.Value is MyraControl { IsVisible: true, IsDisposed: false } window
+                    && window.Width * window.Height > ScaleHelper.LogicalWindowWidth * ScaleHelper.LogicalWindowHeight / 3)
+                {
+                    window.IsVisible = false;
+                    Uncovering.Add(window);
+                }
+            }
+        }
+
         /// <summary>Whether a Myra window covers a point, in TazUO's coordinates.</summary>
         public static bool IsWindowAt(Point point)
         {
@@ -246,6 +296,8 @@ namespace ClassicUO
 
             if (window is OptionsWindow options)
                 TouchOptions.Fit(options, root, width, height - top);
+            else if (window is AssistantWindow assistant)
+                TouchAssistant.Fit(assistant, root, width, height - top);
 
             if (window.Width > width)
                 root.Width = width;

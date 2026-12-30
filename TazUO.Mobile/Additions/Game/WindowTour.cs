@@ -1,5 +1,5 @@
-// MobileUO: goes through every page of TazUO's Options window, to find settings that can't be reached or don't stick.
-// Only the test scene uses it, through TazUOHost.Options.
+// MobileUO: goes through every page of TazUO's Options or Assistant window, to find controls that can't be reached or
+// settings that don't stick. Only the test scene uses it, through TazUOHost.Tour.
 
 using System;
 using System.Collections.Generic;
@@ -9,34 +9,49 @@ using System.Text;
 using ClassicUO.Configuration;
 using ClassicUO.Game;
 using ClassicUO.Game.Managers;
+using ClassicUO.Game.UI;
+using ClassicUO.Game.UI.Controls;
+using ClassicUO.Game.UI.MyraWindows;
 using ClassicUO.Game.UI.MyraWindows.Options;
 using ClassicUO.Game.UI.MyraWindows.Widgets;
 using ClassicUO.Game.UI.MyraWindows.Widgets.Search;
 using Microsoft.Xna.Framework;
 using Myra.Events;
 using Myra.Graphics2D.UI;
+using Label = Myra.Graphics2D.UI.Label;
+using TextBox = Myra.Graphics2D.UI.TextBox;
 
 namespace ClassicUO
 {
-    internal static class OptionsTour
+    internal static class WindowTour
     {
         private static IEnumerator<string> _pages;
 
-        private static OptionsWindow Window => UIManager.GetGump<OptionsWindow>();
+        private static bool _assistant;
+
+        private static OptionsWindow Options => UIManager.GetGump<OptionsWindow>();
+
+        private static MyraControl Window => _assistant ? UIManager.GetGump<AssistantWindow>() : Options;
 
         private static T Get<T>(string field) =>
-            (T)typeof(OptionsWindow).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Window);
+            (T)typeof(OptionsWindow).GetField(field, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Options);
 
         /// <summary>
         /// "open", "close", "list" (every setting), "next" (shows the next page, or returns null), "check" (what is out of reach
         /// on this page), "change" (every value on this page) or "profile" (all saved values).
         /// </summary>
-        public static string Run(string command)
+        public static string Run(string window, string command)
         {
+            _assistant = window == "assistant";
+
             switch (command)
             {
                 case "open":
-                    GameActions.OpenSettings(World.Instance);
+                    if (_assistant)
+                        AssistantWindow.Show();
+                    else
+                        GameActions.OpenSettings(World.Instance);
+
                     _pages = null;
                     return Window == null ? "not open" : $"{Window.Width}x{Window.Height}";
                 case "close":
@@ -62,9 +77,17 @@ namespace ClassicUO
 
         private static IEnumerable<string> Pages()
         {
+            if (_assistant)
+            {
+                foreach (string page in Pages(MyraTouch.DesktopOf(Window).Root, "Assistant"))
+                    yield return page;
+
+                yield break;
+            }
+
             foreach (string category in Get<SearchIndex>("_searchIndex").Entries.Select(e => e.Path[0]).Distinct().ToList())
             {
-                Window.NavigateTo(category);
+                Options.NavigateTo(category);
 
                 foreach (string page in Pages(Get<Widget>("_optionsPanel"), category))
                     yield return page;
@@ -199,6 +222,69 @@ namespace ClassicUO
             return $"{count} controls, window {Window.Width}x{Window.Height}, scrolls by [{scroll}]{text}";
         }
 
+        /// <summary>
+        /// Where something with this text is in the Myra window in front, scrolled into view: a button, a tab, a check box,
+        /// or a text box by its text or hint. "Edit#2" is the second one.
+        /// </summary>
+        public static Rectangle Find(string text)
+        {
+            int skip = 0;
+
+            if (text.LastIndexOf('#') is > 0 and var mark && int.TryParse(text.Substring(mark + 1), out int which))
+            {
+                skip = which - 1;
+                text = text.Substring(0, mark);
+            }
+
+            for (LinkedListNode<IGui> node = UIManager.Gumps.First; node != null; node = node.Next)
+            {
+                if (node.Value is not MyraControl { IsVisible: true, IsDisposed: false, IsClosing: false } window)
+                    continue;
+
+                Desktop desktop = MyraTouch.DesktopOf(window);
+                Widget found = (desktop.ContextMenu == null ? null : Find(desktop.ContextMenu, text, ref skip)) ?? Find(desktop.Root, text, ref skip);
+
+                if (found == null)
+                    continue;
+
+                for (Widget parent = found.Parent; parent != null; parent = parent.Parent)
+                {
+                    if (parent is not ScrollViewer view || view.ScrollMaximum == Point.Zero)
+                        continue;
+
+                    Rectangle area = Bounds(view), spot = Bounds(found);
+
+                    if (spot.Top < area.Top || spot.Bottom > area.Bottom)
+                    {
+                        view.ScrollPosition = MyraTouch.Clamp(view, new Point(view.ScrollPosition.X, view.ScrollPosition.Y + spot.Center.Y - area.Center.Y));
+                        window.Update();
+                        desktop.UpdateLayout();
+                    }
+                }
+
+                return Bounds(found);
+            }
+
+            throw new ArgumentException($"No \"{text}\" in any window");
+        }
+
+        private static Widget Find(Widget widget, string text, ref int skip)
+        {
+            if (!widget.Visible)
+                return null;
+
+            if ((widget is Label label && label.Text == text || widget is TextBox box && (box.Text == text || box.HintText == text)) && skip-- == 0)
+                return widget;
+
+            foreach (Widget child in new List<Widget>(widget.ChildrenCopy))
+            {
+                if (Find(child, text, ref skip) is { } found)
+                    return found;
+            }
+
+            return null;
+        }
+
         private static IEnumerable<ScrollViewer> Viewers(Widget widget)
         {
             if (widget is ScrollViewer viewer)
@@ -228,7 +314,7 @@ namespace ClassicUO
             int changed = 0;
 
             // A group's check box can rebuild what is below it, so take the list first
-            foreach (Widget control in Controls(Get<Widget>("_optionsPanel")).ToList())
+            foreach (Widget control in Controls(_assistant ? MyraTouch.DesktopOf(Window).Root : Get<Widget>("_optionsPanel")).ToList())
             {
                 switch (control)
                 {

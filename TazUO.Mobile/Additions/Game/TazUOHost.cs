@@ -1,6 +1,8 @@
 // MobileUO: the one door between Unity scripts and TazUO. Everything else in the DLL is internal to it.
 
 using System;
+using System.IO;
+using System.Text.Json;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using ClassicUO.Game;
@@ -10,6 +12,8 @@ using ClassicUO.Game.Scenes;
 using ClassicUO.Game.UI;
 using ClassicUO.Game.UI.Gumps;
 using ClassicUO.Configuration;
+using ClassicUO.Game.Managers.SpellVisualRange;
+using ClassicUO.Utility;
 using ClassicUO.Utility.Logging;
 using UnityEngine;
 
@@ -72,11 +76,21 @@ namespace ClassicUO
             return new Rect(found.X, found.Y, found.Width, found.Height);
         }
 
-        /// <summary>For tests: goes through TazUO's Options window. See <see cref="OptionsTour.Run"/> for the commands.</summary>
-        public static string Options(string command)
+        /// <summary>For tests: goes through TazUO's "options" or "assistant" window. See <see cref="WindowTour.Run"/> for the commands.</summary>
+        public static string Tour(string window, string command)
         {
             using (new DesktopThreading())
-                return OptionsTour.Run(command);
+                return WindowTour.Run(window, command);
+        }
+
+        /// <summary>For tests: where something is in a Myra window, by its text. See <see cref="WindowTour.Find"/>.</summary>
+        public static Rect FindText(string text)
+        {
+            using (new DesktopThreading())
+            {
+                Microsoft.Xna.Framework.Rectangle found = WindowTour.Find(text);
+                return new Rect(found.X, found.Y, found.Width, found.Height);
+            }
         }
 
         /// <summary>The FPS Cap in TazUO's options, for the app to apply.</summary>
@@ -98,6 +112,9 @@ namespace ClassicUO
         /// <summary>Starts TazUO and returns once its first screen has loaded. Set AppPaths.WritableRoot first.</summary>
         public static void Start(TazUOOptions options)
         {
+            // Copying with a real keyboard in a Myra text box: its own way to the clipboard is for a Mac or a PC
+            TextCopy.Clipboard.UseLocalClipboard = true;
+
             if (IsRunning)
                 throw new InvalidOperationException("TazUO is already running.");
 
@@ -214,11 +231,42 @@ namespace ClassicUO
                 ProfileManager.ServerSettings?.Save();
                 ProfileManager.AccountSettings?.Save();
                 Settings.GlobalSettings.Save(); // the frame rate and login music. TazUO writes these when it closes
+                SaveAgents();
             }
             catch (Exception e)
             {
                 Log.Error("Couldn't save before going to the background: " + e);
             }
+        }
+
+        // What the Assistant and some lists only write when the player logs out. TazUO's own methods for that also let go
+        // of them, so take the part that saves.
+        private static void SaveAgents()
+        {
+            AutoLootManager.Instance.Save();
+            ScavengerManager.Instance.Save();
+            OrganizerAgent.Instance?.Save();
+            BuySellAgent shop = BuySellAgent.Instance;
+
+            if (shop.SellConfigs != null)
+                FileSystemHelper.WriteAllTextSafe(Path.Combine(ProfileManager.ProfilePath, "SellAgentConfig.json"),
+                    JsonSerializer.Serialize(shop.SellConfigs, BuySellAgentJsonContext.Default.ListBuySellItemConfig));
+
+            if (shop.BuyConfigs != null)
+                FileSystemHelper.WriteAllTextSafe(Path.Combine(ProfileManager.ProfilePath, "BuyAgentConfig.json"),
+                    JsonSerializer.Serialize(shop.BuyConfigs, BuySellAgentJsonContext.Default.ListBuySellItemConfig));
+
+            GraphicsReplacement.Save();
+            JournalFilterManager.Instance.Save(false);
+            SpellVisualRangeManager.Instance.Save();
+            GridHighlightsConfig.Current.Save();
+            CooldownBarsConfig.Current.Save();
+            TooltipOverridesConfig.Current.Char.Save();
+            TooltipOverridesConfig.Current.Account.Save();
+            TooltipOverridesConfig.Current.Server.Save();
+            TooltipOverridesConfig.Current.Global.Save();
+            GridContainerSaveData.Instance.Save();
+            TileMarkerManager.Instance.Save();
         }
 
         public static void Stop()

@@ -68,7 +68,7 @@ namespace MobileUO.TazUOTests
                     ServerAddress = Argument("-uoServer") ?? server,
                     ServerPort = ushort.Parse(Argument("-uoPort") ?? port.ToString()),
                     UseEncryption = useEncryption,
-                    TouchControls = touchControls || Application.isMobilePlatform
+                    TouchControls = touchControls || Argument("-uoTouch") != null || Application.isMobilePlatform
                 });
 
                 Debug.Log($"[TazUO test] started in {Time.realtimeSinceStartup - began:0.00} s, {TazUOHost.Status}");
@@ -159,33 +159,45 @@ namespace MobileUO.TazUOTests
                         break;
                     // "options tour" checks and pictures every page of the Options window, "options change" also changes
                     // every value on the way. "options list" writes all settings, "options profile" all saved values.
+                    // "assistant" does the same for the Assistant, which has no list.
                     case "options":
+                    case "assistant":
                         if (words[1] is "tour" or "change")
                         {
-                            Debug.Log($"[TazUO test] options {TazUOHost.Options("open")}");
+                            Debug.Log($"[TazUO test] {words[0]} {TazUOHost.Tour(words[0], "open")}");
                             yield return new WaitForSecondsRealtime(0.5f);
 
-                            for (int page = 1; TazUOHost.Options("next") is { } title; page++)
+                            for (int page = 1; TazUOHost.Tour(words[0], "next") is { } title; page++)
                             {
                                 yield return new WaitForSecondsRealtime(0.15f);
 
                                 if (words[1] == "tour")
-                                    SaveShot($"options{page:00}.png");
+                                    SaveShot($"{words[0]}{page:00}.png");
 
-                                Debug.Log($"[TazUO test] page {page} {title}: {TazUOHost.Options(words[1] == "tour" ? "check" : "change")}");
+                                Debug.Log($"[TazUO test] page {page} {title}: {TazUOHost.Tour(words[0], words[1] == "tour" ? "check" : "change")}");
                                 yield return null;
                             }
                         }
                         else if (words[1] is "list" or "profile")
                         {
-                            File.WriteAllText(Path.Combine(Application.persistentDataPath, $"options-{words[1]}.txt"), TazUOHost.Options(words[1]));
+                            File.WriteAllText(Path.Combine(Application.persistentDataPath, $"{words[0]}-{words[1]}.txt"), TazUOHost.Tour(words[0], words[1]));
                         }
                         else
                         {
-                            Debug.Log($"[TazUO test] options {TazUOHost.Options(words[1])}");
+                            Debug.Log($"[TazUO test] {words[0]} {TazUOHost.Tour(words[0], words[1])}");
                         }
 
                         yield return new WaitForSecondsRealtime(0.3f);
+                        break;
+                    // "press Add Entry" taps what has that text in a Myra window, a text box also by its hint. "press Edit#2"
+                    // taps the second one.
+                    case "press":
+                        Rect button = TazUOHost.FindText(words[1]);
+                        yield return null; // it may have scrolled
+                        TazUOHost.Finger(1, (int)button.center.x, (int)button.center.y, false);
+                        yield return new WaitForSecondsRealtime(0.15f);
+                        TazUOHost.Finger(1, (int)button.center.x, (int)button.center.y, true);
+                        yield return new WaitForSecondsRealtime(0.35f);
                         break;
                     case "error":
                         Debug.LogError(words[1]);

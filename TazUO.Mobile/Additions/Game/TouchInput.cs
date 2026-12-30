@@ -65,7 +65,7 @@ namespace ClassicUO
         private int _scrolledFrom;
         private Vector2 _pressOffset; // from the finger to the Myra control it was meant for
         private MyraTouch.Spot _list;
-        private Microsoft.Xna.Framework.Point _listFrom;
+        private Microsoft.Xna.Framework.Point _listFrom, _outerFrom;
         private bool _looked, _listMoving;
 
         public TouchInput(UnityInput mouse)
@@ -278,6 +278,7 @@ namespace ClassicUO
                 {
                     _listMoving = true;
                     _listFrom = _list.Scroller.ScrollPosition;
+                    _outerFrom = _list.Outer?.ScrollPosition ?? default;
                     ScrollList(finger);
                     return;
                 }
@@ -348,8 +349,13 @@ namespace ClassicUO
             if (_list.Scroller.Desktop != null)
             {
                 Vector2 dragged = (_landed - finger.Position) / Client.Game.RenderScale;
-                _list.Scroller.ScrollPosition = MyraTouch.Clamp(_list.Scroller,
-                    new Microsoft.Xna.Framework.Point(_listFrom.X + (int)dragged.x, _listFrom.Y + (int)dragged.y));
+                var wanted = new Microsoft.Xna.Framework.Point(_listFrom.X + (int)dragged.x, _listFrom.Y + (int)dragged.y);
+                Microsoft.Xna.Framework.Point reached = MyraTouch.Clamp(_list.Scroller, wanted);
+                _list.Scroller.ScrollPosition = reached;
+
+                if (_list.Outer != null)
+                    _list.Outer.ScrollPosition = MyraTouch.Clamp(_list.Outer, _outerFrom + (wanted - reached));
+
                 MyraTouch.Scrolled(_list.Scroller);
             }
 
