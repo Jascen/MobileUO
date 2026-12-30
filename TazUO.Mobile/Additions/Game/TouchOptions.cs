@@ -1,15 +1,16 @@
-// MobileUO: makes TazUO's Options window fit a touch screen. It leaves out settings that need a keyboard, a mouse or a
-// desktop window, keeps the page list and search box in place, and lets each page scroll down in one column.
+// MobileUO: makes TazUO's Options window fit a touch screen. Settings that need a keyboard, a mouse or a
+// desktop window are shown greyed out and say why. It also keeps the page list and search box in place,
+// and lets each page scroll down in one column.
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using ClassicUO.Configuration;
 using ClassicUO.Game;
 using ClassicUO.Game.UI;
 using ClassicUO.Game.UI.Controls.ResizableComponents;
 using ClassicUO.Game.UI.MyraWindows.Options;
+using ClassicUO.Game.UI.MyraWindows.Widgets.Search;
 using ClassicUO.Utility;
 using Microsoft.Xna.Framework;
 using Myra.Graphics2D.UI;
@@ -18,47 +19,53 @@ namespace ClassicUO
 {
     internal static class TouchOptions
     {
-        // TazUO's text keys, so this works in every language. A group's name leaves out all that is in it.
-        private static readonly string[] Hidden =
+        private const string
+            Keyboard = "Needs a keyboard. It can't be used with the on-screen one.",
+            Computer = "Only works on a computer.",
+            Pinch = "Needs a keyboard and a mouse wheel. Pinch the screen to zoom.",
+            Missing = "Not available in this app yet.",
+            ViewScale = "Use View Scale instead, in the menu at the top right of the screen.",
+            GameViewSize = "Use Game View Size instead, in the menu at the top right of the screen.",
+            Phone = "On a phone, the game always fills the screen.";
+
+        // Why a setting can't be changed, by TazUO's text keys so that it works in every language. The name of a group
+        // covers all that is in it.
+        private static readonly Dictionary<string, string> Reasons = new Dictionary<string, string>
         {
-            // Need keys. The on-screen keyboard only types text.
-            "mog_combattab_combat_holdtabforcombat",
-            "mog_combattab_spells_enablefastspellhotkeyassigning",
-            "mog_movementtab_pathfinding_shiftpathfinding",
-            "mog_movementtab_usewasdmovement",
-            "mog_tazuo_disableautofollow", // Alt and click
-            "mog_gumpstab_altforanchorsgumps",
-            "mog_gumpstab_alttomovegumps",
-            "mog_gumpstab_enablegumpopacityadjustviaaltscroll",
-            "mog_chattab_speech_chatenteractivation",
-            "mog_general_shiftcontext",
-            "mog_general_shiftsplit",
-            "mog_misctab_experimental_label", // turns off keys, and walking by both mouse buttons
-            "mog_videotab_zoom_zoomwheel_no_hotkey", // pinching always works
-            "mog_videotab_zoom_returndefaultzoom",
+            ["mog_combattab_combat_holdtabforcombat"] = Keyboard,
+            ["mog_combattab_spells_enablefastspellhotkeyassigning"] = Keyboard,
+            ["mog_movementtab_pathfinding_shiftpathfinding"] = Keyboard,
+            ["mog_movementtab_usewasdmovement"] = Keyboard,
+            ["mog_tazuo_disableautofollow"] = Keyboard, // Alt and click
+            ["mog_gumpstab_altforanchorsgumps"] = Keyboard,
+            ["mog_gumpstab_alttomovegumps"] = Keyboard,
+            ["mog_gumpstab_enablegumpopacityadjustviaaltscroll"] = Keyboard,
+            ["mog_chattab_speech_chatenteractivation"] = Keyboard,
+            ["mog_general_shiftcontext"] = Keyboard,
+            ["mog_general_shiftsplit"] = Keyboard,
+            ["mog_misctab_experimental_label"] = "These turn off keys and mouse buttons, which a touch screen doesn't have.",
+            ["mog_videotab_zoom_zoomwheel_no_hotkey"] = Pinch,
+            ["mog_videotab_zoom_returndefaultzoom"] = Pinch,
 
-            // Need a desktop window
-            "mog_videotab_gamewindow_backgroundfps",
-            "mog_videotab_gamewindow_enablevsync",
-            "mog_videotab_gamewindow_fullscreen",
-            "video_borderless_window",
-            "mog_videotab_misc_mousethread",
-            "mog_sound_backgroundmusic",
+            ["mog_videotab_gamewindow_backgroundfps"] = Computer,
+            ["mog_videotab_gamewindow_enablevsync"] = Computer,
+            ["mog_videotab_gamewindow_fullscreen"] = Computer,
+            ["video_borderless_window"] = Computer,
+            ["mog_videotab_misc_mousethread"] = Computer,
+            ["mog_sound_backgroundmusic"] = Computer,
 
-            // In MobileUO's own menu, as Game View Size and View Scale
-            "mog_videotab_gamewindow_fullsizeviewport",
-            "mog_videotab_zoom_globalscaling",
-            "mog_apply",
+            ["mog_videotab_zoom_globalscaling"] = ViewScale,
+            ["mog_apply"] = ViewScale,
+            ["mog_videotab_gamewindow_fullsizeviewport"] = GameViewSize,
 
-            // Not in this app
-            "mog_movementtab_controller_label",
-            "mog_soundtab_voicetotext",
-            "mog_misctab_sendcrashreports" // TazUO's source has no address to send them to
+            ["mog_movementtab_controller_label"] = Missing,
+            ["mog_soundtab_voicetotext"] = Missing,
+            ["mog_misctab_sendcrashreports"] = "This app doesn't send crash reports." // TazUO's source has no address for them
         };
 
-        // On a phone the game always fills the screen
-        private static readonly string[] HiddenOnPhones =
+        private static readonly string[] FixedOnPhones =
         {
+            "mog_videotab_gamewindow_fullsizeviewport",
             "mog_videotab_gamewindow_lockviewport",
             "mog_videotab_gamewindow_viewportx",
             "mog_videotab_gamewindow_viewporty",
@@ -68,7 +75,7 @@ namespace ClassicUO
 
         private static readonly FieldInfo MainArea = Field("_mainArea"), OptionsStack = Field("_optionsStack");
 
-        private static HashSet<string> _hidden;
+        private static Dictionary<string, string> _reasons; // by the text on the screen
         private static OptionsWindow _fitted;
         private static Profile _profile;
 
@@ -76,19 +83,46 @@ namespace ClassicUO
             typeof(OptionsWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new MissingFieldException(nameof(OptionsWindow), name);
 
-        /// <summary>Whether a setting, or a group of them, is left out. Called while the window is being made.</summary>
-        public static bool IsHidden(string label, SearchMetadata search = null)
+        /// <summary>Why a setting, or a group of them, can't be changed here. Null if it can.</summary>
+        private static string WhyNot(string label, SearchMetadata search)
         {
             if (!TazUOHost.IsTouch)
-                return false;
+                return null;
 
-            _hidden ??= new HashSet<string>(Hidden.Concat(TazUOHost.HasRoomAroundGame ? Array.Empty<string>() : HiddenOnPhones).Select(key => TazLang.Get(key)));
+            if (_reasons == null)
+            {
+                _reasons = new Dictionary<string, string>();
+
+                foreach (KeyValuePair<string, string> reason in Reasons)
+                    _reasons[TazLang.Get(reason.Key)] = reason.Value;
+
+                if (!TazUOHost.HasRoomAroundGame)
+                {
+                    foreach (string key in FixedOnPhones)
+                        _reasons[TazLang.Get(key)] = Phone;
+                }
+            }
+
+            if (label != null && _reasons.TryGetValue(label, out string why))
+                return why;
 
             // One label names the current hotkey, so that setting is known by its keyword
-            return label != null && _hidden.Contains(label) || search?.Keywords != null && search.Keywords.Any(_hidden.Contains);
+            foreach (string keyword in search?.Keywords ?? Array.Empty<string>())
+            {
+                if (_reasons.TryGetValue(keyword, out why))
+                    return why;
+            }
+
+            return null;
         }
 
-        public static Widget Nothing() => new Panel { Visible = false };
+        /// <summary>Makes a setting or a group, greyed out if it can't be changed here.</summary>
+        public static Widget Render(Func<Widget> make, string label, SearchMetadata search = null) =>
+            WhyNot(label, search) is { } why ? new Unavailable(make(), why) : make();
+
+        /// <summary>Search shows settings by themselves, without the group that covers them.</summary>
+        public static SearchEntry Cover(SearchEntry entry, string group) =>
+            WhyNot(group, null) is { } why && entry.InlineFactory is { } make ? entry with { InlineFactory = () => new Unavailable(make(), why) } : entry;
 
         /// <summary>
         /// These take something away until a key is held, and can come from a profile made on a computer. "Alt to close"
@@ -102,7 +136,7 @@ namespace ClassicUO
                 return;
 
             _profile = profile;
-            _hidden = null; // the language can differ
+            _reasons = null; // the language can differ
             profile.HoldDownKeyAltToCloseAnchored = false;
             profile.HoldAltToMoveGumps = false;
             profile.HoldShiftForContext = false;
@@ -139,6 +173,38 @@ namespace ClassicUO
             root.Width = Math.Min(size.X, width);
             root.Height = Math.Min(size.Y, height);
             window.SetPosition((width - root.Width.Value) / 2, ScaleHelper.LogicalWindowHeight - height + (height - root.Height.Value) / 2);
+        }
+
+        public static bool IsCover(Widget widget) => widget is Unavailable.Cover;
+
+        /// <summary>
+        /// A disabled setting still shows its usual explanation, and some parts have none. The cover lies on top, so that a
+        /// tap anywhere on the setting says why it can't be changed.
+        /// </summary>
+        private sealed class Unavailable : Panel
+        {
+            public Unavailable(Widget content, string why)
+            {
+                HorizontalAlignment = content.HorizontalAlignment;
+                VerticalAlignment = content.VerticalAlignment;
+                content.Enabled = false;
+                content.Opacity = 0.85f; // for the parts without a color of their own for this
+                Widgets.Add(content);
+                Widgets.Add(new Cover
+                {
+                    Tooltip = why,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    VerticalAlignment = VerticalAlignment.Stretch
+                });
+
+                // A check box above it can turn on everything in its group
+                EnabledChanged += (_, _) => content.Enabled = false;
+            }
+
+            public sealed class Cover : Panel
+            {
+                public override bool InputFallsThrough(Point localPos) => false;
+            }
         }
 
         /// <summary>TazUO's pages start another column at the bottom of the window. Here there is no bottom.</summary>

@@ -33,8 +33,8 @@ internal sealed record OptionEntry(Func<Widget> RenderFactory, SearchMetadata? S
     /// <summary>
     /// Renders the option widget by invoking the factory. Each call returns a new widget instance.
     /// </summary>
-    // MobileUO: leaves out what a touch screen has no use for
-    public Widget Render() => TouchOptions.IsHidden(Search?.Label, Search) ? TouchOptions.Nothing() : RenderFactory();
+    // MobileUO: greys out what a touch screen has no use for
+    public Widget Render() => TouchOptions.Render(RenderFactory, Search?.Label, Search);
 
     /// <inheritdoc/>
     public IEnumerable<SearchEntry> Index(OptionIndexContext context)
@@ -43,7 +43,7 @@ internal sealed record OptionEntry(Func<Widget> RenderFactory, SearchMetadata? S
 
         // Whitespace counts as no label: a localization that blanks a key would otherwise index a
         // row with nothing to read in it.
-        if (merged?.Label is not { } label || string.IsNullOrWhiteSpace(label) || TouchOptions.IsHidden(Search?.Label, Search)) // MobileUO
+        if (merged?.Label is not { } label || string.IsNullOrWhiteSpace(label))
             yield break;
 
         yield return new SearchEntry(
@@ -51,7 +51,7 @@ internal sealed record OptionEntry(Func<Widget> RenderFactory, SearchMetadata? S
             context.Path,
             MatchText: merged.SearchText,
             Keywords: merged.MatchTerms,
-            InlineFactory: RenderFactory,
+            InlineFactory: Render, // MobileUO: greyed out in search results too
             Presentation: Presentation
         );
     }

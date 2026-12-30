@@ -122,8 +122,8 @@ namespace ClassicUO
         }
 
         /// <summary>
-        /// Moves a finger that landed beside a small control onto it. A finger that is on a control, or not near
-        /// one, stays where it is.
+        /// Moves a finger that landed beside a small control onto it. A finger that is on a control, even one
+        /// that can't be changed, or not near one, stays where it is.
         /// </summary>
         public static Point Snap(IGui control, Point point)
         {
@@ -132,7 +132,7 @@ namespace ClassicUO
 
             foreach (Widget widget in Under)
             {
-                if (IsControl(widget))
+                if (IsControl(widget) || TouchOptions.IsCover(widget))
                     return point;
             }
 
