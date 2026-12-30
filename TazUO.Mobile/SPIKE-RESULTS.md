@@ -1,4 +1,4 @@
-# TazUO's Python scripts with CPython: it works in the iOS Simulator
+# TazUO's Python scripts with CPython: it works on iOS
 
 TazUO runs its Python scripts with IronPython, which never ran on IL2CPP (decision 68, on the branch `spike/tazuo-ironpython`). This is the same test with CPython, the standard Python, on 2026-12-30. The decision is number 69 in [DECISIONS.md](DECISIONS.md).
 
@@ -6,7 +6,7 @@ TazUO runs its Python scripts with IronPython, which never ran on IL2CPP (decisi
 
 **Go for iOS.** In an IL2CPP build with High stripping, scripts read the player's state, moved items and were stopped safely, through TazUO's real script API. The game stayed at 60 frames a second.
 
-- **A real iPad still has to confirm it.** Everything here ran in the iOS Simulator. A build for a device links, and the app and all 54 frameworks in it have valid signatures, but it was not installed. It was made just before the last fix (number 8 below), which changed one line of Python and was tested in the simulator only.
+- **Confirmed on a real iPad** on 2026-12-30, after the tests below. The player ran four small scripts by touch on the real shard: read, move an item, an endless loop that was stopped, and an error. The loop was also left running while the app was in the background for a few seconds. Speed, memory and battery were not measured there. All numbers below are from the iOS Simulator.
 - **Android was not tried.** The Android tools aren't installed. python.org has CPython for Android too, from 3.14 on, but nothing here says that it works in MobileUO.
 - **Scripts can't use .NET** (`clr`, `System`). None of the 51 public scripts looked at does.
 
@@ -111,16 +111,19 @@ IronPython's DLLs, 5.8 MB as packages, are still in the app. Only TazUO's Consta
 
 ## What only a real iPad can prove
 
-- That iPadOS loads Python and its signed modules.
-- That Python and the bridge run under a real device's memory rules, where code can't be made at run time. The simulator doesn't enforce them.
-- Speed, memory, heat and battery use.
-- What happens to a running script when the app is left and opened again.
+Confirmed there on 2026-12-30:
+
+- iPadOS loads Python and its signed modules.
+- Python and the bridge run under a real device's memory rules, where code can't be made at run time. The simulator doesn't enforce them.
+- An endless loop survives the app being left for a few seconds and opened again. A longer time wasn't tried.
+
+Still open: speed, memory, heat and battery use.
 
 Apple's review isn't part of that. Python's iOS build is laid out for the App Store, but nothing was submitted.
 
 ## What is left for a finished feature
 
-1. Try it on a real iPad, with the user's yes.
+1. Measure speed, memory and battery on a real iPad. That it runs there is confirmed.
 2. Decide how the Python files are kept and delivered to whoever builds the app.
 3. Android: the library's name and loading, unpacking the standard library, a build step, and all tests again.
 4. Move the Constants window to Python's own parser, then drop IronPython's DLLs.

@@ -370,11 +370,11 @@ Still open from decision 45: interface text is slightly soft. It is readable on 
 
 | | iPhone 17 Pro simulator | iPad Pro 11 simulator | Real iPad | Android |
 |---|---|---|---|---|
-| Opens from the paperdoll by touch | yes | not tried | not tried | not tried |
+| Opens from the paperdoll by touch | yes | not tried | yes | not tried |
 | All 38 pages open, nothing cut off, scroll only up and down | yes | yes | not tried | not tried |
-| Tabs, scrolling, a check box and search by finger | yes | yes | not tried | not tried |
+| Tabs, scrolling, a check box and search by finger | yes | yes | search and changing a setting | not tried |
 | 550 stored values the same after a restart | yes | yes | not tried | not tried |
-| Tapping six greyed out settings changes nothing and says why | yes | yes | not tried | not tried |
+| Tapping six greyed out settings changes nothing and says why | yes | yes | says why | not tried |
 | FPS Cap at 30 gives 30 | yes | not tried | not tried | not tried |
 
 - 60 frames a second, about 585 MB after opening every page. All 298 search entries are there; about 30 of them are greyed out.
@@ -481,7 +481,7 @@ Decision 68, about IronPython, is on the branch `spike/tazuo-ironpython`.
 
 ### 69. Run TazUO's scripts with CPython instead of IronPython
 - **Question:** can a script read the player's state, move an item and be stopped safely in an IL2CPP build?
-- **Result: go for iOS,** in the simulator. A real iPad still has to confirm it. Android wasn't tried. All results are in [SPIKE-RESULTS.md](SPIKE-RESULTS.md).
+- **Result: go for iOS.** It works in the simulator, and the player confirmed it on a real iPad on 2026-12-30. Android wasn't tried. All results are in [SPIKE-RESULTS.md](SPIKE-RESULTS.md).
 - **Choice:** the official CPython 3.15.3 for iOS, unchanged. Stand-ins in `Additions/Python` take the place of IronPython's classes, so no TazUO file had to be copied for it.
 - **One interpreter for each script,** each with its own lock. Scripts run side by side, and one that hangs doesn't hold up the others or the game.
 - **The bridge uses reflection** and generates no code, so a TazUO update needs no extra step.
@@ -494,17 +494,19 @@ Decision 68, about IronPython, is on the branch `spike/tazuo-ironpython`.
 
 | | iPhone simulator | iPad simulator | Real iPad | Android |
 |---|---|---|---|---|
-| Builds with IL2CPP, High stripping | yes | yes | links and is signed; not installed | not tried |
-| Reads player state, moves an item | yes | yes | not tried | not tried |
-| Stops endless loops, waits and threads | yes | yes | not tried | not tried |
+| Builds with IL2CPP, High stripping | yes | yes | yes, installed and played | not tried |
+| Reads player state, moves an item | yes | yes | yes, on the real shard | not tried |
+| Stops endless loops, waits and threads | yes | yes | an endless loop; the others not tried | not tried |
 | Gump button, callbacks, shared variables | yes | yes | not tried | not tried |
-| Script error is shown, game goes on | yes | yes | not tried | not tried |
+| Script error is shown, game goes on | yes | yes | yes | not tried |
 | Several scripts at 60 frames a second | yes | yes | not tried | not tried |
 | Every member of the API | a sample | a sample | not tried | not tried |
 | Public scripts | read, not run | read, not run | not tried | not tried |
-| Script left running in the background | not tried | not tried | not tried | not tried |
+| Script left running in the background | not tried | not tried | yes, an endless loop, for a few seconds | not tried |
 
-- **Revisit:** after trying it on a real iPad, and before Android.
+- **On the real iPad** the player ran four small scripts from TazUO's own Script Manager, by touch: read, move an item they tapped, an endless loop stopped with **Stop**, and one that fails on purpose. Speed, memory and battery were not measured there.
+- **Line numbers in errors can be too low.** TazUO removes `import API` and the blank lines after it before a script runs. That is TazUO's own code, so a desktop should have it too; that wasn't tried.
+- **Revisit:** before Android.
 
 ## Found by playing on the iPad
 
@@ -523,12 +525,13 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 | 2026-12-30 | The resize gem moved away from the corner near the screen's edge | It stays in the corner; the space beside it can be dragged too | 42 | yes, 2026-12-30 |
 | 2026-12-30 | The world map couldn't be closed | Its menu scrolls with a finger, down to Save & Close. An X on the map and a toggle in the top bar were tried and removed | 42 | yes, 2026-12-30 |
 | 2026-12-30 | The world map was hard to resize | A larger corner on every resizable window | 42 | yes, 2026-12-30 |
-| 2026-12-30 | Options couldn't be opened | Myra windows draw and work by touch, and Options fits the screen | 43-54 | not yet |
-| 2026-12-30 | Settings that don't work on a phone were hidden, so nobody would know they exist | Shown greyed out, with the reason on a tap | 53 | not yet |
+| 2026-12-30 | Options couldn't be opened | Myra windows draw and work by touch, and Options fits the screen | 43-54 | yes, 2026-12-30 |
+| 2026-12-30 | Settings that don't work on a phone were hidden, so nobody would know they exist | Shown greyed out, with the reason on a tap | 53 | yes, 2026-12-30 |
 
 ### To verify later
 
-- [ ] **Footsteps on the iPad.** On 2026-12-30 the player heard music and item sounds there, but no footsteps. In the iPad simulator footsteps are asked for and the player heard them, and the iPad's saved settings have them on at volume 50. Check again on the iPad, with music off, on the real shard. The test step `sounds` writes what was played and how loud it was.
-- [ ] **Typing in the Options search box.** Once in eight tries on the iPhone simulator, scripted text didn't arrive in the box. It was right after the app was installed, and five more tries after restarting the simulator all worked. Watch for it with a real keyboard on a phone.
+- [x] **Footsteps on the iPad.** The player heard them there on 2026-12-30, in a later build. Why they were missing before was never found. Earlier note: On 2026-12-30 the player heard music and item sounds there, but no footsteps. In the iPad simulator footsteps are asked for and the player heard them, and the iPad's saved settings have them on at volume 50. Check again on the iPad, with music off, on the real shard. The test step `sounds` writes what was played and how loud it was.
+- [ ] **Typing in the Options search box.** Once in eight tries on the iPhone simulator, scripted text didn't arrive in the box. It was right after the app was installed, and five more tries after restarting the simulator all worked. Watch for it with a real keyboard on a phone. Typing there worked for the player on the iPad on 2026-12-30.
+- [ ] **An Assistant agent on the iPad.** The player tried everything else in that session, but not this.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.
