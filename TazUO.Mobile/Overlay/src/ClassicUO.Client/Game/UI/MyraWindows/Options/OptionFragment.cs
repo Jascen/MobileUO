@@ -46,11 +46,15 @@ internal sealed class OptionFragment(Func<Widget> renderFactory, IEnumerable<Opt
     /// <summary>
     /// Renders the fragment's container widget. Each call returns a new widget instance.
     /// </summary>
-    public Widget Render() => renderFactory();
+    // MobileUO: leaves out groups a touch screen has no use for
+    public Widget Render() => TouchOptions.IsHidden(Label) ? TouchOptions.Nothing() : renderFactory();
 
     /// <inheritdoc/>
     public IEnumerable<SearchEntry> Index(OptionIndexContext context)
     {
+        if (TouchOptions.IsHidden(Label)) // MobileUO
+            yield break;
+
         SearchMetadata? own = InheritsSearch ? SearchMetadata.Merge(Search, context.Inherited) : Search;
 
         if (IsSearchGroup)

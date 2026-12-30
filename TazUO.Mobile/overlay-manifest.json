@@ -104,6 +104,26 @@
       "path": "src/ClassicUO.Utility/Collections/LeaseCache.cs",
       "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
       "reason": "Dictionary references aren't available in .NET Standard 2.1"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/UI/MyraWindows/Options/OptionEntry.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "Settings that need a keyboard, mouse or desktop window are left out on touch screens"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/UI/MyraWindows/Options/OptionFragment.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "Groups of such settings are left out on touch screens"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/UI/MyraWindows/Options/OptionPageGroup.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "Pages left empty on touch screens are skipped"
+    },
+    {
+      "path": "src/ClassicUO.Utility/Platforms/PlatformHelper.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "Phones open links through Unity"
     }
   ]
 }

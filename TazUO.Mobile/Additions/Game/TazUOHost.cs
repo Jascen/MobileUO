@@ -72,6 +72,16 @@ namespace ClassicUO
             return new Rect(found.X, found.Y, found.Width, found.Height);
         }
 
+        /// <summary>For tests: goes through TazUO's Options window. See <see cref="OptionsTour.Run"/> for the commands.</summary>
+        public static string Options(string command)
+        {
+            using (new DesktopThreading())
+                return OptionsTour.Run(command);
+        }
+
+        /// <summary>The FPS Cap in TazUO's options, for the app to apply.</summary>
+        public static int FrameRate => Settings.GlobalSettings?.FPS ?? 60;
+
         internal static bool IsTouch => _input?.Touch != null;
 
         /// <summary>How far from the screen's edge a finger can start a drag without the system taking it: half an inch.</summary>
@@ -203,6 +213,7 @@ namespace ClassicUO
                 ProfileManager.GlobalSettings?.Save();
                 ProfileManager.ServerSettings?.Save();
                 ProfileManager.AccountSettings?.Save();
+                Settings.GlobalSettings.Save(); // the frame rate and login music. TazUO writes these when it closes
             }
             catch (Exception e)
             {
@@ -355,7 +366,7 @@ namespace ClassicUO
             Microsoft.Xna.Framework.Rectangle game = Client.Game.Scene.Camera.Bounds;
 
             // DisableAutoMove is off only in a profile that was never used here. Full size has no corner to
-            // drag, and no way to turn it off until the options window works.
+            // drag.
             if (profile.GameWindowFullSize || !profile.DisableAutoMove)
                 _newGameViewSize ??= 1;
 

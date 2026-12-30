@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using ClassicUO.Game.UI.MyraWindows.Widgets;
 using ClassicUO.Game.UI.MyraWindows.Widgets.Search;
 using Myra.Graphics2D.UI;
@@ -100,6 +101,9 @@ internal sealed class OptionPageGroup(SearchMetadata? search = null) : IOptionSo
 
     private PageControl BuildPageControl()
     {
+        // MobileUO: a page with every setting left out would be blank
+        List<OptionPageDefinition> _pages = this._pages.Where(page => page.ContentFactory().Index(new OptionIndexContext(SearchPath.Empty)).Any()).ToList();
+
         var widgets = new Widget[_pages.Count];
         var labels = new string[_pages.Count];
 

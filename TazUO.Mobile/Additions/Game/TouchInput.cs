@@ -350,6 +350,7 @@ namespace ClassicUO
                 Vector2 dragged = (_landed - finger.Position) / Client.Game.RenderScale;
                 _list.Scroller.ScrollPosition = MyraTouch.Clamp(_list.Scroller,
                     new Microsoft.Xna.Framework.Point(_listFrom.X + (int)dragged.x, _listFrom.Y + (int)dragged.y));
+                MyraTouch.Scrolled(_list.Scroller);
             }
 
             if (finger.Lifted)
@@ -404,7 +405,7 @@ namespace ClassicUO
                 return;
             }
 
-            if (_pinchFrom < 1 || ProfileManager.CurrentProfile?.EnableMousewheelScaleZoom != true)
+            if (_pinchFrom < 1)
                 return;
 
             float apart = Mathf.Max(1, (second.Position - PositionOf(_main)).magnitude);

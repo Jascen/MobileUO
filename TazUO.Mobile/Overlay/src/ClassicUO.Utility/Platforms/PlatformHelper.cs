@@ -34,7 +34,15 @@ namespace ClassicUO.Utility.Platforms
                     }
                 }
 
-                if (IsWindows)
+                // MobileUO: phones can't start programs
+                if (UnityEngine.Application.isMobilePlatform)
+                {
+                    if (skipValidation)
+                        Log.Warn($"A phone has no program to open {url}");
+                    else
+                        UnityEngine.Application.OpenURL(url);
+                }
+                else if (IsWindows)
                 {
                     // Use shell execute - secure and prevents command injection
                     var psi = new ProcessStartInfo

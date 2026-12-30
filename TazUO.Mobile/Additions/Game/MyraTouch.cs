@@ -12,7 +12,9 @@ using ClassicUO.Game.UI.Controls;
 using ClassicUO.Game.UI.Controls.ResizableComponents;
 using ClassicUO.Game.UI.Gumps;
 using ClassicUO.Game.UI.MyraWindows;
+using ClassicUO.Game.UI.MyraWindows.Options;
 using Microsoft.Xna.Framework;
+using Myra;
 using Myra.Graphics2D;
 using Myra.Graphics2D.UI;
 using Myra.Graphics2D.UI.Styles;
@@ -33,6 +35,7 @@ namespace ClassicUO
 
         private static readonly List<Widget> Under = new List<Widget>();
         private static Thickness? _buttonPadding;
+        private static bool _scrolled;
 
         /// <summary>What a finger that landed somewhere can do there.</summary>
         internal struct Spot
@@ -71,6 +74,7 @@ namespace ClassicUO
         public static bool TryGetScroller(IGui control, Point point, out Spot spot)
         {
             spot = default;
+            _scrolled = false;
 
             if (control is not MyraControl window || !FindUnder(window, point) || IsOnResizer(window, point))
                 return false;
@@ -102,6 +106,13 @@ namespace ClassicUO
             }
 
             return false;
+        }
+
+        /// <summary>A finger that scrolls comes to rest on a setting by chance, and doesn't ask for its explanation.</summary>
+        public static void Scrolled(ScrollViewer viewer)
+        {
+            _scrolled = true;
+            viewer.Desktop?.HideTooltip();
         }
 
         public static Point Clamp(ScrollViewer viewer, Point position)
@@ -137,6 +148,7 @@ namespace ClassicUO
         public static void Prepare(bool fingerDown)
         {
             FitButtons();
+            TouchOptions.FitProfile();
 
             for (LinkedListNode<IGui> node = UIManager.Gumps.First; node != null; node = node.Next)
             {
@@ -151,7 +163,62 @@ namespace ClassicUO
 
                 if (!fingerDown)
                     FitWindow(window, root);
+
+                if (DesktopOf(window).Tooltip is { } tooltip)
+                    PlaceTooltip(tooltip);
+
+                // An open list, or a menu
+                if (DesktopOf(window).ContextMenu is { BorderBounds.Height: > 0 } menu)
+                    KeepOnScreen(menu, menu.ToGlobal(menu.BorderBounds.Location).Y);
             }
+        }
+
+        // Myra makes one long line of it, which can be wider than the screen
+        private static Widget MakeTooltip(Widget widget)
+        {
+            if (_scrolled)
+                return null;
+
+            var label = new Myra.Graphics2D.UI.Label(null) { Text = widget.Tooltip, Tag = widget };
+            label.ApplyLabelStyle(Stylesheet.Current.TooltipStyle); // also resets the width
+            label.Wrap = true;
+            label.MaxWidth = (int)Math.Min(ScaleHelper.LogicalWindowWidth * 0.6f, 3 * Inch);
+            return label;
+        }
+
+        // Above what it explains if there is room: below are the finger, and the choices of an open list
+        private static void PlaceTooltip(Widget tooltip)
+        {
+            Rectangle bounds = tooltip.BorderBounds;
+
+            if (bounds.Height < 1)
+                return; // not laid out yet
+
+            int top = tooltip.ToGlobal(bounds.Location).Y;
+
+            if (tooltip.Tag is Widget { Desktop: not null } explained)
+            {
+                int above = explained.ToGlobal(explained.BorderBounds.Location).Y - bounds.Height - 4;
+
+                if (above >= 0)
+                    top = above;
+            }
+
+            KeepOnScreen(tooltip, top);
+        }
+
+        private static void KeepOnScreen(Widget widget, int top)
+        {
+            Rectangle bounds = widget.BorderBounds;
+            Point start = widget.ToGlobal(bounds.Location);
+            top = Math.Clamp(top, 0, Math.Max(0, ScaleHelper.LogicalWindowHeight - bounds.Height));
+            int left = Math.Clamp(start.X, 0, Math.Max(0, ScaleHelper.LogicalWindowWidth - bounds.Width));
+
+            if (left != start.X)
+                widget.Left += left - start.X;
+
+            if (top != start.Y)
+                widget.Top += top - start.Y;
         }
 
         /// <summary>Whether a Myra window covers a point, in TazUO's coordinates.</summary>
@@ -176,6 +243,9 @@ namespace ClassicUO
             if (UIManager.GetGump<TopBarGump>() is { IsVisible: true, IsDisposed: false } bar && bar.Y < title
                 && window.X < bar.X + bar.Width && window.X + window.Width > bar.X)
                 top = Math.Max(0, bar.Y + bar.Height);
+
+            if (window is OptionsWindow options)
+                TouchOptions.Fit(options, root, width, height - top);
 
             if (window.Width > width)
                 root.Width = width;
@@ -207,7 +277,8 @@ namespace ClassicUO
 
             int tall = Math.Max(5, (int)((RowHeight * Inch - MyraStyle.UiFontSize * 1.3f) / 2));
             int less = Math.Max(3, tall - 2);
-            _buttonPadding = style.ButtonStyle.Padding = new Thickness(Math.Max(5, tall), tall);
+            _buttonPadding = style.ButtonStyle.Padding = new Thickness(5, tall); // some have a fixed width
+            MyraEnvironment.TooltipCreator = MakeTooltip;
             style.TextBoxStyle.Padding = new Thickness(3, less);
             style.ComboBoxStyle.Padding = new Thickness(3, less);
             style.ComboBoxStyle.ListBoxStyle.ListItemStyle.Padding = new Thickness(4, less);
