@@ -385,6 +385,7 @@ Still open from decision 45: interface text is slightly soft. It is readable on 
 ## Milestone 8: the Assistant
 
 ### 56. Full-screen effects are greyed out
+- **Changed by decision 79 in milestone 12:** they work now and can be turned on.
 - **Problem:** their shader (`ScreenOverlay.fx`) isn't converted to Unity yet, so turning them on would fail in every frame. Milestone 7 had left these settings available.
 - **Choice:** greyed out with a reason, and turned off in every profile. They are off by default in TazUO. Converting the shader belongs to milestone 12.
 
@@ -591,6 +592,62 @@ Decision 68, about IronPython, is on the branch `spike/tazuo-ironpython`.
 - **For all Myra windows,** in `MyraTouch.cs` and `TouchInput.cs`. No TazUO file was copied.
 - **Tested** in both simulators with the 955-line radar in the editor: the upright bar with a sideways drift, the side edge, and the code itself. The lower corner and the level bar were only tried on the iPad simulator, and the left edge only with an earlier build. All 37 windows still open on the iPhone. Not yet on the real iPad.
 
+## Milestone 12: screen effects
+
+**Result:** all of TazUO's screen effects and the screen shake work in both simulators, with TazUO's own rules, profiles and editor. They are off until the player turns them on, as in TazUO.
+
+**Different from the plan:** the plan also asks for frame rate and heat on an older phone. That needs a real one, so it is still open. Until then the default is off, and that costs nothing.
+
+### 78. The effect shader is converted by hand, and compared with the original
+- **Choice:** `ScreenOverlayEffect.shader` in `Assets/Resources/TazUO`, with the same maths and names as `ScreenOverlay.fx`. Each of its 18 techniques is a Unity pass with the technique's name, and `Effect.Techniques` finds a pass by that name. Nothing in TazUO's compositor or manager had to change.
+- **How "correct" was judged:** TazUO's own compiled shader was run on a Mac through FNA, and ours in Unity, on the same picture with the same noise, time and settings. 108 pictures: every technique, every layer of every built-in look, and each look with all its layers together, both across a whole target and in a part of a larger one.
+- **Result:** 98 of 108 differ by at most 1 of 255 in any pixel, and 2 by at most 2.
+- **The other 8 use the swirl.** It has a grain made from a `sin` of very large numbers, which every graphics chip rounds differently. The grain differs, by up to 110 in single pixels. Averaged over 12 by 12 pixels the pictures are within 5 of 255, so it looks the same. The same happens between two PCs.
+
+### 79. Effects can be turned on, and stay off by default
+- **Where:** Options > Video > Visual Effects. **General** has the switches, **Rules** says what starts an effect, **Profiles** says how one looks. The three built-in rules (poisoned, dead, earthquake) are also off until chosen.
+- **TazUO's seizure warning** comes up the first time a character turns effects on.
+- **Saved** in `screen_decorations.json` in the character's folder, by TazUO's own code.
+- **Covering windows:** an effect lies over the world and under all windows, unless its profile says "Draw over the whole window". Then it can hide the options too. Its preview ends when Options close.
+
+### 80. Rules and profiles by finger
+- **Rows of a rule table** were 0.12 inch tall on a phone, and are 0.2 now, as other lists. **Edit and Delete** have a gap between them, because Delete on a rule doesn't ask. This also goes for the cooldown bars, which use the same table. It is one line in the overlay copy of `Rulebase.cs`; the rest is in `TouchOptions.cs`.
+- **The colour picker** opened outside the screen on a phone. Such dialogs now open in the middle and stay on the screen.
+- **Lists with a search box** opened the keyboard over what they listed, and the entry that was tapped wasn't chosen: closing the keyboard moved the picture down under the finger. Now the keyboard opens only for a tap on the search box, and the picture doesn't move down until the finger lets go. This helps every such list, not only here.
+
+### 81. What the effects cost
+Measured in the simulators, so the graphics part was drawn by the Mac.
+
+| | iPhone simulator | iPad simulator |
+|---|---|---|
+| Effects off | 60 frames a second, 1.5 ms of work a frame, 527 MB | 60, 1.2 ms, 730 MB |
+| On, nothing showing | 60, 1.5 ms, 537 MB | 60, 1.2 ms, 729 MB |
+| Poison | 60, 1.5 ms, 538 MB | 60, 1.2 ms, 731 MB |
+| Poison, death and one over the whole window | 60, 1.6 ms, 548 MB | 60, 1.4 ms, 751 MB |
+
+- **What it means:** the processor's part is next to nothing. The graphics chip's part on a real phone is **not measured**. An effect over the world covers about 0.6 million pixels on an iPhone 17 Pro, and one over the whole window about 3.2 million, some five times as much. The blurs are the dearest.
+- **Slow frames:** when the first effect appeared, one frame took 0.05 seconds. Frames of 0.12 to 0.17 seconds only came right after the test saved a picture.
+- **Default:** off, as in TazUO. For slow phones: use few effects at once, and leave "Draw over the whole window" off.
+
+### 82. Milestone 12: what was tested
+
+| | iPhone simulator | iPad simulator | Real iPad | Android |
+|---|---|---|---|---|
+| Poison and death, started by the character's state | yes | yes | not tried | not tried |
+| Earthquake shake, started by its sound | yes, up to about 40 screen pixels, windows stay still | yes | not tried | not tried |
+| Every other built-in look, with Preview | yes, concussion as a copy over the whole window | yes | not tried | not tried |
+| An effect over the whole window | yes | yes, also its shake: the windows move too | not tried | not tried |
+| Copy, rename and change a profile; colour picker | yes | copy | not tried | not tried |
+| Make and edit a rule, started by a word in chat | yes | yes | not tried | not tried |
+| Move and delete a rule, build a condition | not tried | yes, the condition was not triggered | not tried | not tried |
+| Settings, rule and profile kept after a restart | yes, the file is identical | yes, by eye | not tried | not tried |
+| xBR and FSR with poison and death, and the shake with xBR | yes | yes | not tried | not tried |
+| 38 Options pages, 37 windows, 24 Assistant pages | yes | yes | - | - |
+
+- **No errors** in the log of any run.
+- **Not tried:** effects started by a buff, by using an object or by an item's properties, and effects made by a script.
+- **Not tried:** heat, battery, and any real phone.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
@@ -625,6 +682,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **Editing on a real device (73).** Real keyboards differ: third-party ones, dictation, sliding over the keys, and the iPad's floating keyboard weren't tried.
 - [ ] **Import (71).** It worked for the player on the iPad on 2026-12-30. Still open: from iCloud Drive, and of a script whose name is already taken.
 - [ ] **First letters in the script editor (73).** Once on the iPhone simulator, scripted text sent right after the tap that opens the keyboard didn't arrive. Sent again with the keyboard open, it did. Probably it came too early, but that wasn't checked. See if a fast typist loses letters.
+- [ ] **Screen effects on a real device (81).** Speed and heat with poison, and with an effect over the whole window, best on an older phone.
 - [ ] **An Assistant agent on the iPad.** The player tried everything else in that session, but not this.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.
