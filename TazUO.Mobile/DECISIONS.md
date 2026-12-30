@@ -475,6 +475,37 @@ Still open from decision 45: interface text is slightly soft. It is readable on 
 - **After a restart,** names and settings were compared, but not the colours picked for highlighting and bands.
 - **Not tried:** Import in the XML gump editor past iOS's question, pressing Create for a new action bar, OK on "Delete All" for tooltip overrides, voting in a poll, which would reach TazUO's real one; map alerts beyond their menu; moving markers between files, and converting old marker files; a real keyboard.
 
+## Milestone 10: scripts (go/no-go)
+
+Decision 68, about IronPython, is on the branch `spike/tazuo-ironpython`.
+
+### 69. Run TazUO's scripts with CPython instead of IronPython
+- **Question:** can a script read the player's state, move an item and be stopped safely in an IL2CPP build?
+- **Result: go for iOS,** in the simulator. A real iPad still has to confirm it. Android wasn't tried. All results are in [SPIKE-RESULTS.md](SPIKE-RESULTS.md).
+- **Choice:** the official CPython 3.15.3 for iOS, unchanged. Stand-ins in `Additions/Python` take the place of IronPython's classes, so no TazUO file had to be copied for it.
+- **One interpreter for each script,** each with its own lock. Scripts run side by side, and one that hangs doesn't hold up the others or the game.
+- **The bridge uses reflection** and generates no code, so a TazUO update needs no extra step.
+- **Stopping:** 250 ms to end by itself, then an error inside the script, then after another second every line fails. It hangs on TazUO's own stop button. Only a lock awaited with no time limit can't be stopped; that script can't start again until the app is closed.
+- **Given up:** scripts can't use .NET (`clr`, `System`). None of the 51 public scripts looked at does. They get a message that says so.
+- **Errors on the main thread:** a wrong call, such as `API.FindLayer(None)`, threw the player back to the login screen. A stand-in for `MainThreadQueue`, used only by scripts, hands the error to the script.
+- **App size:** about 36 MB more on the device, 12 MB compressed.
+- **The Python files aren't in git.** `MOBILEUO_PYTHON` says where they are when building. Without it the app builds as before and scripts say that Python is missing.
+- **Still there:** IronPython's DLLs, because the Constants window reads a script's settings with IronPython's parser.
+
+| | iPhone simulator | iPad simulator | Real iPad | Android |
+|---|---|---|---|---|
+| Builds with IL2CPP, High stripping | yes | yes | links and is signed; not installed | not tried |
+| Reads player state, moves an item | yes | yes | not tried | not tried |
+| Stops endless loops, waits and threads | yes | yes | not tried | not tried |
+| Gump button, callbacks, shared variables | yes | yes | not tried | not tried |
+| Script error is shown, game goes on | yes | yes | not tried | not tried |
+| Several scripts at 60 frames a second | yes | yes | not tried | not tried |
+| Every member of the API | a sample | a sample | not tried | not tried |
+| Public scripts | read, not run | read, not run | not tried | not tried |
+| Script left running in the background | not tried | not tried | not tried | not tried |
+
+- **Revisit:** after trying it on a real iPad, and before Android.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
