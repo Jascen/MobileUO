@@ -89,7 +89,7 @@ namespace ClassicUO
             using (new DesktopThreading())
             {
                 Microsoft.Xna.Framework.Rectangle found = WindowTour.Find(text);
-                return new Rect(found.X, found.Y, found.Width, found.Height);
+                return new Rect(found.X, found.Y - _input.Lift / Client.Game.RenderScale, found.Width, found.Height); // as Finger takes it
             }
         }
 

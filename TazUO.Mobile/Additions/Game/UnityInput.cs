@@ -101,10 +101,21 @@ namespace ClassicUO
             _script.Enqueue(() => SendButton(0, false));
         }
 
-        /// <summary>Queues typing, as if from the keyboard.</summary>
+        /// <summary>Queues typing, as if from the keyboard. Each \b that it starts with deletes a character.</summary>
         public void Type(string text, bool pressReturn) => _script.Enqueue(() =>
         {
-            SendText(text);
+            string rest = text.TrimStart('\b');
+
+            for (int i = rest.Length; i < text.Length; i++)
+            {
+                // Myra would see only one key in a frame
+                if (MyraTouch.FocusedBox(UIManager.KeyboardFocusControl) is { } box)
+                    box.OnKeyDown(XKeys.Back);
+                else
+                    Press(SDL_Keycode.SDLK_BACKSPACE);
+            }
+
+            SendText(rest);
 
             if (pressReturn)
                 Press(SDL_Keycode.SDLK_RETURN);

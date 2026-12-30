@@ -114,7 +114,7 @@ namespace MobileUO.TazUOTests
                         TazUOHost.PushStick(float.Parse(push[0]), float.Parse(push[1]));
                         break;
                     case "type":
-                        TazUOHost.Type(words[1]);
+                        TazUOHost.Type(words[1].Replace('<', '\b')); // "type <<ab" deletes two characters first
                         yield return new WaitForSecondsRealtime(0.2f);
                         break;
                     // Types into the chat line and sends it
