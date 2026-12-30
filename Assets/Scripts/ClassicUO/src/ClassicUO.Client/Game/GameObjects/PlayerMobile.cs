@@ -390,6 +390,8 @@ namespace ClassicUO.Game.GameObjects
                 }
 
                 UIManager.GetGump<ContainerGump>(bank.Serial)?.Dispose();
+                // MobileUO: TazUO grid containers
+                UIManager.GetGump<GridContainer>(bank.Serial)?.Dispose();
 
                 bank.Opened = false;
             }
@@ -443,6 +445,8 @@ namespace ClassicUO.Game.GameObjects
                         break;
 
                     case ContainerGump _:
+                    // MobileUO: TazUO grid containers
+                    case GridContainer _:
                         distance = int.MaxValue;
 
                         ent = World.Get(gump.LocalSerial);

@@ -196,6 +196,8 @@ namespace ClassicUO.Game.GameObjects
             if (Opened)
             {
                 UIManager.GetGump<ContainerGump>(Serial)?.Dispose();
+                // MobileUO: TazUO grid containers
+                UIManager.GetGump<GridContainer>(Serial)?.Dispose();
                 UIManager.GetGump<SpellbookGump>(Serial)?.Dispose();
                 UIManager.GetGump<MapGump>(Serial)?.Dispose();
 

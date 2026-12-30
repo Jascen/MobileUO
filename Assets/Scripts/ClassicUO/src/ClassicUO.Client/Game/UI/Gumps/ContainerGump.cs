@@ -111,6 +111,14 @@ namespace ClassicUO.Game.UI.Gumps
             }
         }
 
+        // MobileUO: TazUO grid containers
+        private readonly bool _showGridToggle;
+
+        public ContainerGump(World world, uint serial, ushort gumpid, bool playsound, bool showGridToggle) : this(world, serial, gumpid, playsound)
+        {
+            _showGridToggle = showGridToggle;
+        }
+
         public ushort Graphic { get; }
 
         public override GumpType GumpType => GumpType.Container;
@@ -198,6 +206,27 @@ namespace ClassicUO.Game.UI.Gumps
 
             Width = _gumpPicContainer.Width = (int)(_gumpPicContainer.Width * scale);
             Height = _gumpPicContainer.Height = (int)(_gumpPicContainer.Height * scale);
+
+            // MobileUO: TazUO grid containers
+            if (_showGridToggle)
+            {
+                NiceButton returnToGridView = new NiceButton(0, 0, 20, 20, ButtonAction.Default, "#") { IsSelectable = false };
+                // Leave room for the mobile close button
+                returnToGridView.X = CloseButtonsEnabled ? 40 : 0;
+                returnToGridView.SetTooltip("Return to grid container view");
+                returnToGridView.MouseUp += (sender, e) =>
+                {
+                    if (e.Button == MouseButtonType.Left)
+                    {
+                        UIManager.GetGump<GridContainer>(LocalSerial)?.Dispose();
+                        UIManager.Add(new GridContainer(World, LocalSerial, Graphic, true));
+                        Dispose();
+                        item.Opened = true;
+                    }
+                };
+
+                Add(returnToGridView);
+            }
         }
 
         private void HitBoxOnMouseUp(object sender, MouseEventArgs e)

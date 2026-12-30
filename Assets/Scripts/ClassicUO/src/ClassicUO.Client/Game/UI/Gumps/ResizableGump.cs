@@ -69,6 +69,8 @@ namespace ClassicUO.Game.UI.Gumps
                 _button.Width *= 2;
                 _button.Height *= 2;
                 _button.ContainsByBounds = true;
+                // Keep the button reachable when a scroll bar overlaps it
+                _button.Priority = ClickPriority.High;
             }
 
             _button.MouseDown += (sender, e) => { 
@@ -100,6 +102,9 @@ namespace ClassicUO.Game.UI.Gumps
             get => _borderControl.IsVisible;
             set => _borderControl.IsVisible = _button.IsVisible = value;
         }
+
+        // MobileUO: added for TazUO grid containers
+        public BorderControl BorderControl => _borderControl;
 
         public int BoderSize
         {

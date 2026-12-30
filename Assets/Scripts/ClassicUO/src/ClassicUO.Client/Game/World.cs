@@ -282,6 +282,8 @@ namespace ClassicUO.Game
                             else if (SerialHelper.IsItem(container.Serial))
                             {
                                 UIManager.GetGump<ContainerGump>(container.Serial)?.RequestUpdateContents();
+                                // MobileUO: TazUO grid containers
+                                UIManager.GetGump<GridContainer>(container.Serial)?.RequestUpdateContents();
 
                                 if (container.Graphic == 0x2006)
                                 {
@@ -498,6 +500,8 @@ namespace ClassicUO.Game
                 else if (SerialHelper.IsItem(containerSerial))
                 {
                     UIManager.GetGump<ContainerGump>(containerSerial)?.RequestUpdateContents();
+                    // MobileUO: TazUO grid containers
+                    UIManager.GetGump<GridContainer>(containerSerial)?.RequestUpdateContents();
                 }
 
                 Entity container = Get(containerSerial);

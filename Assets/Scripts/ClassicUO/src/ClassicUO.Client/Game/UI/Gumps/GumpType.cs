@@ -32,7 +32,10 @@ namespace ClassicUO.Game.UI.Gumps
 
         // MobileUO: Assisstant buttons
         AssistantMacroButton,
-        AssistantHotkeyButton
+        AssistantHotkeyButton,
+
+        // MobileUO: TazUO grid containers
+        GridContainer = 8787
 
     }
 }

@@ -849,6 +849,12 @@ namespace ClassicUO.Game.Managers
 
                                     if (backpack != null)
                                     {
+                                        // MobileUO: TazUO grid containers
+                                        if (macro.Code == MacroType.Close)
+                                        {
+                                            UIManager.GetGump<GridContainer>(backpack.Serial)?.Dispose();
+                                        }
+
                                         ContainerGump backpackGump = UIManager.GetGump<ContainerGump>(backpack.Serial);
 
                                         if (backpackGump != null)
@@ -1740,6 +1746,12 @@ namespace ClassicUO.Game.Managers
                         foreach (var containerGump in containerGumps)
                         {
                             containerGump.Dispose();
+                        }
+
+                        // MobileUO: TazUO grid containers
+                        foreach (var gridContainer in UIManager.Gumps.OfType<GridContainer>().Where(gc => gc.IsCorpse))
+                        {
+                            gridContainer.Dispose();
                         }
                     }
                     if (gridLootType == 1 || gridLootType == 2)
