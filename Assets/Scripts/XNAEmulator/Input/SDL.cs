@@ -1112,28 +1112,18 @@ namespace SDL3
 
         public static SDLBool SDL_HasClipboardText()
         {
-            return new SDLBool();
-            //return SDL_bool.SDL_FALSE;
-        }
-
-        private static IntPtr INTERNAL_SDL_GetClipboardText()
-        {
-            return IntPtr.Zero;
+            return !string.IsNullOrEmpty(UnityEngine.GUIUtility.systemCopyBuffer);
         }
 
         public static string SDL_GetClipboardText()
         {
-            return UTF8_ToManaged(INTERNAL_SDL_GetClipboardText());
-        }
-
-        private static int INTERNAL_SDL_SetClipboardText(byte[] text)
-        {
-            return 1;
+            return UnityEngine.GUIUtility.systemCopyBuffer;
         }
 
         public static int SDL_SetClipboardText(string text)
         {
-            return INTERNAL_SDL_SetClipboardText(UTF8_ToNative(text));
+            UnityEngine.GUIUtility.systemCopyBuffer = text;
+            return 1;
         }
 
         public static SDLBool SDL_CaptureMouse(SDLBool enabled)
