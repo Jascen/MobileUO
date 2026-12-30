@@ -83,7 +83,7 @@
     {
       "path": "src/ClassicUO.Client/LegionScripting/LegionScripting.cs",
       "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
-      "reason": "Preloading Python fails on iOS; log a warning instead of an unhandled error"
+      "reason": "Python may be missing from the build; log a warning when preloading it fails instead of an unhandled error"
     },
     {
       "path": "src/ClassicUO.Client/Main.cs",

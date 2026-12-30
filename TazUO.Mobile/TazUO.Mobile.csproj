@@ -84,6 +84,7 @@
     <EmbeddedResource Include="$(TazRoot)src/ClassicUO.Assets/gumpartassets/*.png" LogicalName="TazUO.gumpartassets.%(Filename)%(Extension)" />
     <EmbeddedResource Include="$(TazRoot)src/ClassicUO.Client/Game/Managers/DefaultSpellIndicatorConfig.json" LogicalName="ClassicUO.Game.Managers.DefaultSpellIndicatorConfig.json" />
     <EmbeddedResource Include="$(TazRoot)src/ClassicUO.Client/Configuration/language.ini" LogicalName="ClassicUO.Configuration.language.ini" />
+    <EmbeddedResource Include="Additions/Python/Bridge.py" LogicalName="TazUO.Python.Bridge.py" />
     <EmbeddedResource Include="$(TazRoot)external/Myra/src/Myra/Resources/**/*.*" LogicalName="TazUO.Resources.%(Filename)%(Extension)" />
   </ItemGroup>
 

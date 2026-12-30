@@ -115,6 +115,9 @@ namespace ClassicUO
             // Copying with a real keyboard in a Myra text box: its own way to the clipboard is for a Mac or a PC
             TextCopy.Clipboard.UseLocalClipboard = true;
 
+            // Put there when the app is built, see iOSPython.cs. Scripts say so if it is missing.
+            LegionScripting.Python.Home = Path.Combine(Path.GetDirectoryName(Application.dataPath), "python");
+
             if (IsRunning)
                 throw new InvalidOperationException("TazUO is already running.");
 
