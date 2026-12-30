@@ -555,6 +555,7 @@ Decision 68, about IronPython, is on the branch `spike/tazuo-ironpython`.
 - **Choice:** while such a script runs, each key gets a button above **Heal** at the right edge, with the script's own name for it, such as "E: harvest closest ...". It goes when the script stops, and hides under a window as **Heal** does.
 - **Keys with a combination,** such as `CTRL+SHIFT+F1`, get one too. Two scripts with the same key share a button.
 - **Set Hotkey,** which starts and stops a script, still needs a keyboard. Its window now says so, and points to **Create Macro Button** in the same menu. Such a button needs a double tap, unless TazUO's single click option is on. TazUO puts each new one in the middle of the screen, on top of the last.
+- **Not settled:** the player didn't ask for these buttons and was surprised by them. The milestone's task asked for a way to press script keys by touch; showing them by themselves was the developer's choice. Open: keep them, turn them off by default with a setting, let the player hide them, or remove them. Without them the radar's `E` has no button, but its squares can still be tapped.
 - **Doesn't help with:** scripts that ask whether a key is held down (`API.IsKeyPressed`), or that let the player choose a key.
 
 | 71-76 | iPhone simulator | iPad simulator | Real iPad | Android |
@@ -608,7 +609,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [x] **Footsteps on the iPad.** The player heard them there on 2026-12-30, in a later build. Why they were missing before was never found. Earlier note: On 2026-12-30 the player heard music and item sounds there, but no footsteps. In the iPad simulator footsteps are asked for and the player heard them, and the iPad's saved settings have them on at volume 50. Check again on the iPad, with music off, on the real shard. The test step `sounds` writes what was played and how loud it was.
 - [ ] **Typing in the Options search box.** Once in eight tries on the iPhone simulator, scripted text didn't arrive in the box. It was right after the app was installed, and five more tries after restarting the simulator all worked. Watch for it with a real keyboard on a phone. Typing there worked for the player on the iPad on 2026-12-30.
 - [ ] **Small buttons in windows that scripts make (75).** Works in both simulators. Whether 0.12 inch feels right for the radar's squares needs a real finger.
-- [ ] **Script hotkeys by touch (76).** Works in both simulators with the lumberjack radar. See on the iPad if the buttons are in the way.
+- [ ] **Script hotkeys by touch (76).** Works in both simulators with the lumberjack radar. The player still has to decide whether they show by themselves. If they stay, see on the iPad if they are in the way.
 - [ ] **Editing on a real device (73).** Real keyboards differ: third-party ones, dictation, sliding over the keys, and the iPad's floating keyboard weren't tried.
 - [ ] **Import (71)** from iCloud Drive, and of a script whose name is already taken.
 - [ ] **First letters in the script editor (73).** Once on the iPhone simulator, scripted text sent right after the tap that opens the keyboard didn't arrive. Sent again with the keyboard open, it did. Probably it came too early, but that wasn't checked. See if a fast typist loses letters.
