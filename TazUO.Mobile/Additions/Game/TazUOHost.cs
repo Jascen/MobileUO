@@ -53,6 +53,15 @@ namespace ClassicUO
         /// <summary>Says whether something of Unity's, such as a menu, is at a point. Touches there aren't TazUO's. From the bottom left.</summary>
         public static Func<Vector2, bool> IsCovered { get; set; }
 
+        /// <summary>For tests: opens a window with basic Myra widgets, its list scrolled by some pixels.</summary>
+        public static void ShowMyraTestWindow(int scroll = 0)
+        {
+            using (new DesktopThreading())
+                ClassicUO.Game.UI.MyraWindows.MyraTestWindow.Show(scroll);
+        }
+
+        public static void CloseMyraTestWindow() => ClassicUO.Game.UI.MyraWindows.MyraTestWindow.Close();
+
         internal static bool IsTouch => _input?.Touch != null;
 
         /// <summary>How far from the screen's edge a finger can start a drag without the system taking it: half an inch.</summary>

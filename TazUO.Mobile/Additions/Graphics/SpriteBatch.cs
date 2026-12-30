@@ -2,6 +2,7 @@
 // mode 4 multiplies the texture by the vertex normal, which carries the tint, and hue.z is the opacity.
 
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using ClassicUO.Renderer.Effects;
 
@@ -33,10 +34,45 @@ namespace Microsoft.Xna.Framework.Graphics
             new VertexElement(24, VertexElementFormat.Vector3, VertexElementUsage.TextureCoordinate, 0),
             new VertexElement(36, VertexElementFormat.Vector3, VertexElementUsage.TextureCoordinate, 1));
 
-        private readonly Vertex[] _vertices = new Vertex[MaxSprites * 4];
-        private readonly DynamicVertexBuffer _buffer;
-        private readonly IndexBuffer _indices;
-        private readonly BasicUOEffect _effect;
+        /// <summary>
+        /// What it takes to draw, about 1 MB. Every Myra window has a SpriteBatch of its own but only one draws at a
+        /// time, so they borrow this between Begin and End. It also leaves nothing for Dispose to destroy, which Myra
+        /// may call from a finalizer, where Unity objects can't be touched.
+        /// </summary>
+        private sealed class Tools
+        {
+            public readonly GraphicsDevice Device;
+            public readonly Vertex[] Vertices = new Vertex[MaxSprites * 4];
+            public readonly DynamicVertexBuffer Buffer;
+            public readonly IndexBuffer Indices;
+            public readonly BasicUOEffect Effect;
+
+            public Tools(GraphicsDevice device)
+            {
+                Device = device;
+                Buffer = new DynamicVertexBuffer(device, Declaration, MaxSprites * 4, BufferUsage.WriteOnly);
+                Indices = new IndexBuffer(device, IndexElementSize.SixteenBits, MaxSprites * 6, BufferUsage.WriteOnly);
+                Effect = new BasicUOEffect(device);
+
+                var indices = new ushort[MaxSprites * 6];
+
+                for (int i = 0, v = 0; i < indices.Length; i += 6, v += 4)
+                {
+                    indices[i] = (ushort)v;
+                    indices[i + 1] = (ushort)(v + 1);
+                    indices[i + 2] = (ushort)(v + 2);
+                    indices[i + 3] = (ushort)(v + 1);
+                    indices[i + 4] = (ushort)(v + 3);
+                    indices[i + 5] = (ushort)(v + 2);
+                }
+
+                Indices.SetData(indices);
+            }
+        }
+
+        private static readonly Stack<Tools> Spare = new Stack<Tools>();
+
+        private Tools _tools; // only between Begin and End
         private Texture2D _texture;
         private int _count;
         private bool _begun;
@@ -47,26 +83,7 @@ namespace Microsoft.Xna.Framework.Graphics
         private Effect _custom;
         private Matrix _transform;
 
-        public SpriteBatch(GraphicsDevice device) : base(device)
-        {
-            _buffer = new DynamicVertexBuffer(device, Declaration, MaxSprites * 4, BufferUsage.WriteOnly);
-            _indices = new IndexBuffer(device, IndexElementSize.SixteenBits, MaxSprites * 6, BufferUsage.WriteOnly);
-            _effect = new BasicUOEffect(device);
-
-            var indices = new ushort[MaxSprites * 6];
-
-            for (int i = 0, v = 0; i < indices.Length; i += 6, v += 4)
-            {
-                indices[i] = (ushort)v;
-                indices[i + 1] = (ushort)(v + 1);
-                indices[i + 2] = (ushort)(v + 2);
-                indices[i + 3] = (ushort)(v + 1);
-                indices[i + 4] = (ushort)(v + 3);
-                indices[i + 5] = (ushort)(v + 2);
-            }
-
-            _indices.SetData(indices);
-        }
+        public SpriteBatch(GraphicsDevice device) : base(device) { }
 
         public void Begin() => Begin(SpriteSortMode.Deferred, null, null, null, null, null, Matrix.Identity);
 
@@ -82,6 +99,18 @@ namespace Microsoft.Xna.Framework.Graphics
             if (sort != SpriteSortMode.Deferred && sort != SpriteSortMode.Immediate)
                 throw new NotSupportedException($"Sprite sorting {sort} isn't supported.");
 
+            // A new device means TazUO was restarted; the old one's tools are no use to it
+            while (_tools == null && Spare.Count > 0)
+            {
+                Tools spare = Spare.Pop();
+
+                if (spare.Device == GraphicsDevice)
+                    _tools = spare;
+                else
+                    Release(spare);
+            }
+
+            _tools ??= new Tools(GraphicsDevice);
             _begun = true;
             _blend = blend ?? BlendState.AlphaBlend;
             _sampler = sampler ?? SamplerState.LinearClamp;
@@ -98,6 +127,8 @@ namespace Microsoft.Xna.Framework.Graphics
 
             Flush();
             _begun = false;
+            Spare.Push(_tools);
+            _tools = null;
         }
 
         public void Draw(Texture2D texture, Vector2 position, Color color) =>
@@ -179,7 +210,7 @@ namespace Microsoft.Xna.Framework.Graphics
 
             void Set(int index, float x, float y, float u, float v)
             {
-                ref Vertex vertex = ref _vertices[index];
+                ref Vertex vertex = ref _tools.Vertices[index];
                 vertex.Position = new Vector3(position.X + x * cos - y * sin, position.Y + x * sin + y * cos, 0f);
                 vertex.Normal = tint;
                 vertex.TexCoord = new Vector3(u, v, 0f);
@@ -201,20 +232,20 @@ namespace Microsoft.Xna.Framework.Graphics
             Viewport view = device.Viewport;
             Matrix.CreateOrthographicOffCenter(0f, view.Width, view.Height, 0f, -1f, 1f, out Matrix projection);
             Matrix.Multiply(ref _transform, ref projection, out Matrix matrix);
-            _effect.WorldMatrix.SetValue(Matrix.Identity);
-            _effect.Viewport.SetValue(new Vector2(view.Width, view.Height));
-            _effect.MatrixTransform.SetValue(matrix);
+            _tools.Effect.WorldMatrix.SetValue(Matrix.Identity);
+            _tools.Effect.Viewport.SetValue(new Vector2(view.Width, view.Height));
+            _tools.Effect.MatrixTransform.SetValue(matrix);
 
-            fixed (Vertex* p = _vertices)
-                _buffer.SetDataPointerEXT(0, (IntPtr)p, _count * 4 * sizeof(Vertex), SetDataOptions.Discard);
+            fixed (Vertex* p = _tools.Vertices)
+                _tools.Buffer.SetDataPointerEXT(0, (IntPtr)p, _count * 4 * sizeof(Vertex), SetDataOptions.Discard);
 
-            device.Indices = _indices;
-            device.SetVertexBuffer(_buffer);
+            device.Indices = _tools.Indices;
+            device.SetVertexBuffer(_tools.Buffer);
 
             // Slots 1 and 2 hold TazUO's hue tables and must stay as they are
             device.Textures[0] = _texture;
 
-            foreach (EffectPass pass in (_custom ?? _effect).CurrentTechnique.Passes)
+            foreach (EffectPass pass in (_custom ?? _tools.Effect).CurrentTechnique.Passes)
             {
                 pass.Apply();
                 device.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, 0, _count * 4, 0, _count * 2);
@@ -224,10 +255,12 @@ namespace Microsoft.Xna.Framework.Graphics
             _texture = null;
         }
 
-        public override void Dispose()
+        private static void Release(Tools tools)
         {
-            _buffer.Dispose();
-            _effect.Dispose();
+            tools.Buffer.Dispose();
+            tools.Effect.Dispose();
         }
+
+        public override void Dispose() { }
     }
 }

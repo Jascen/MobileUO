@@ -280,6 +280,33 @@ The simulator uses the Mac's processor, so its frame rate says little about a ph
 - **Memory, iPad simulator:** the first map adds about 300 MB, and six more rounds of opening and closing add nothing. Repeated long resize drags add nothing. One earlier run went 280 MB higher after the map was reopened and didn't happen again, so watch for it.
 - **Overlay:** `ResizableGump` and `ContextMenuControl`.
 
+## Milestone 5: draw one Myra window
+
+### 43. Draw Myra through TazUO's own sprite shader
+- **Choice:** our `SpriteBatch`, written with the rest of the graphics layer in milestone 3, draws with `BasicUOEffect`. The plan expected to use `UnityBatcher`, which isn't in the DLL (decision 20).
+- **What stopped it:** `Rectangle.Intersect` in the Unity layer only threw an error, and Myra uses it to work out clipping. It and `Union` now do what XNA's do. Other such methods remain, for quaternions and arrays; nothing in Myra or TazUO's Myra windows calls them.
+- **Shared buffers:** each Myra window makes its own `SpriteBatch`, and each held about 1 MB. Memory kept rising as windows were opened and closed. They now borrow one set while drawing. This also leaves nothing to destroy when Myra cleans up from a finalizer, where Unity objects can't be touched.
+- **Code stripping:** already covered by `link.xml` (decision 26).
+
+### 44. A test window
+- **Choice:** `MyraTestWindow.cs` has a label, button, text box, check box and scrolling list, made with TazUO's own widgets and theme. Only the test scene opens it, with the step `myra 37`; the number scrolls the list so that rows are cut mid-letter. Milestone 6 uses it to check touch.
+
+### 45. Text is as soft as the rest of the interface
+- **Problem:** TazUO draws its whole interface at a small size and enlarges the finished picture, about 1.9 times on an iPad at View Scale 1.5. Myra's letters are smooth and easy to read, but not as crisp as the screen allows.
+- **Choice:** leave it for now. Drawing at the screen's full resolution would change how every window and the game's pixel art look, so it needs a decision of its own.
+- **Revisit in milestone 6,** with phone scaling.
+
+### 46. Status of the Myra window
+
+| | Draws over the game | List cut cleanly | Opens and closes |
+|---|---|---|---|
+| Unity editor (Mac) | yes | yes | yes |
+| iOS Simulator (iPhone 17 Pro and iPad Pro 11) | yes | yes | 48 times on the iPad: memory levels off at 483 MB, 472 MB on the iPhone with no window opened |
+| iPad Pro (M4) | not tried | not tried | not tried |
+| Android | not tried | not tried | not tried |
+
+60 frames a second with the window open. The iOS half of milestone 5 is done in the simulator; the plan also asks for Android. Pressing, typing and scrolling by finger belong to milestone 6 and weren't checked.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.

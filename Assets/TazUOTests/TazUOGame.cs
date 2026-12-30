@@ -122,10 +122,19 @@ namespace MobileUO.TazUOTests
                         TazUOHost.Type(words[1], true);
                         yield return new WaitForSecondsRealtime(0.5f);
                         break;
-                    // Goes to the background and back
+                    // "myra 50" opens the Myra test window with its list scrolled 50 pixels; "myra close" closes it
+                    case "myra":
+                        if (words[1] == "close")
+                            TazUOHost.CloseMyraTestWindow();
+                        else
+                            TazUOHost.ShowMyraTestWindow(int.Parse(words[1]));
+
+                        yield return new WaitForSecondsRealtime(0.5f);
+                        break;
                     case "error":
                         Debug.LogError(words[1]);
                         break;
+                    // Goes to the background and back
                     case "leave":
                         TazUOHost.FocusChanged(false);
                         yield return new WaitForSecondsRealtime(0.3f);
