@@ -501,7 +501,7 @@ Decision 68, about IronPython, is on the branch `spike/tazuo-ironpython`.
 | Script error is shown, game goes on | yes | yes | yes | not tried |
 | Several scripts at 60 frames a second | yes | yes | not tried | not tried |
 | Every member of the API | a sample | a sample | not tried | not tried |
-| Public scripts | read, not run | read, not run | not tried | not tried |
+| Public scripts | 51 read, not run; a copy of the lumberjack radar that times itself ran | 51 read, not run; the lumberjack radar ran | the lumberjack radar | not tried |
 | Script left running in the background | not tried | not tried | yes, an endless loop, for a few seconds | not tried |
 
 - **On the real iPad** the player ran four small scripts from TazUO's own Script Manager, by touch: read, move an item they tapped, an endless loop stopped with **Stop**, and one that fails on purpose. Speed, memory and battery were not measured there.
@@ -541,6 +541,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [x] **Footsteps on the iPad.** The player heard them there on 2026-12-30, in a later build. Why they were missing before was never found. Earlier note: On 2026-12-30 the player heard music and item sounds there, but no footsteps. In the iPad simulator footsteps are asked for and the player heard them, and the iPad's saved settings have them on at volume 50. Check again on the iPad, with music off, on the real shard. The test step `sounds` writes what was played and how loud it was.
 - [ ] **Typing in the Options search box.** Once in eight tries on the iPhone simulator, scripted text didn't arrive in the box. It was right after the app was installed, and five more tries after restarting the simulator all worked. Watch for it with a real keyboard on a phone. Typing there worked for the player on the iPad on 2026-12-30.
 - [ ] **Small buttons in windows that scripts make.** In TazUO's Myra windows a tap just beside a button counts (47-51). Windows made by scripts are of the older kind, where it doesn't. See if the nearest button can take such a tap there too, so that scripts needn't be changed.
+- [ ] **Script hotkeys by touch.** The player's lumberjack radar harvests the closest tree with `E`, and has no button for it. Scripts that use `API.OnHotKey` need something to tap, which milestone 11 could add.
 - [ ] **An Assistant agent on the iPad.** The player tried everything else in that session, but not this.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.

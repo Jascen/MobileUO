@@ -14,7 +14,7 @@ TazUO runs its Python scripts with IronPython, which never ran on IL2CPP (decisi
 
 | | IronPython 3.4.2 | CPython 3.15.3 |
 |---|---|---|
-| Runs in an IL2CPP build | never did | yes, in the simulator |
+| Runs in an IL2CPP build | never did | yes, in the simulator and on a real iPad |
 | Changes inside Python itself | private members, generated types, changed DLLs | none, the official build as it is |
 | TazUO's real script API | not tried | yes |
 | The 51 test scripts | 48, on a Mac with run-time code forbidden | 42. Of the other 9, 6 need the old test's stand-in API and 3 need .NET |
@@ -85,6 +85,13 @@ It showed a problem that small scripts hid. It makes well over a thousand calls 
 | Calls a second, from a script that does nothing else | not measured | about 59,000 |
 | Frames a second meanwhile | 60 | 60 |
 
+The other two scripts used to measure this were a copy of it that prints how long each step took, and an endless loop of `API.Player.X` and `API.FindType`.
+
+Two things a player may notice, both from the script itself:
+
+- **"Failed to find a Hatchet in backpack"** can appear while the hatchet is being equipped. The script looks again before the shard has confirmed the move, and then goes on.
+- **The radar's squares are 14 units wide.** `button_size` in the script makes them larger, but the window grows with it: at 20 it would be 505 units high, nearly all of an iPhone 17 Pro's 512.
+
 ## Stopping a script
 
 TazUO's stop button works as it is. Behind it, 250 ms are given for the script to end by itself. Then an error is raised inside it, so that its `finally` still runs. After another second, every line it tries to run fails.
@@ -128,7 +135,7 @@ IronPython's DLLs, 5.8 MB as packages, are still in the app. Only TazUO's Consta
 - Lists from the API are copies. Adding to `profile.Layers` changes nothing; `AddLayer` works.
 - Scripts can share numbers, text, lists, dictionaries and the game's objects. Sharing a function or an object of the script's own gives an error.
 - These modules don't import: `faulthandler`, `tracemalloc`, `grp`, `pwd`, `readline`, `syslog`, and those left out to save space.
-- **Public scripts:** 51 from PlayTazUO/PublicLegionScripts were read. All are valid for Python 3.15 and import only common modules. They were not run.
+- **Public scripts:** 51 from PlayTazUO/PublicLegionScripts were read. All are valid for Python 3.15 and import only common modules. They were not run. The lumberjack radar above is from another collection.
 - **Examples in TazUO's own source:** none of the 194 use .NET. 14 are fragments that aren't valid Python by themselves.
 - Python 3.15 is stricter and newer than IronPython's 3.4 in places. That wasn't looked at further.
 
@@ -153,5 +160,11 @@ Apple's review isn't part of that. Python's iOS build is laid out for the App St
 5. Run the public scripts, and call every member of the API once.
 6. Decide what happens to scripts when the app goes to the background.
 7. In the Unity editor, scripts don't run: there is no Python for it yet.
+8. Script hotkeys (`API.OnHotKey`) have no way to be pressed by touch.
+9. Small buttons in windows made by scripts are hard to hit. Let a tap just beside one count, as in TazUO's Myra windows.
+
+## Repeating the tests
+
+The test scene has steps for scripts: `script play name.py`, `script stop name.py`, `script status`, and `script wait 5`, which waits until none is running, but no longer than 5 seconds. They run what is in the app's `LegionScripts` folder. The test scripts and the stand-in shard are not in git.
 
 The script windows are milestone 11.
