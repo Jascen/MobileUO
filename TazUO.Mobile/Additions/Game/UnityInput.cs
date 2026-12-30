@@ -7,9 +7,13 @@ using ClassicUO.Game.Managers;
 using ClassicUO.Game.Scenes;
 using ClassicUO.Game.UI;
 using ClassicUO.Game.UI.Controls;
+using ClassicUO.Game.UI.MyraWindows.Widgets;
+using Myra.Graphics2D.UI;
 using SDL3;
 using UnityEngine;
 using static SDL3.SDL;
+using TextBox = Myra.Graphics2D.UI.TextBox;
+using XKeys = Microsoft.Xna.Framework.Input.Keys;
 
 namespace ClassicUO
 {
@@ -33,6 +37,8 @@ namespace ClassicUO
 
         private TouchScreenKeyboard _keyboard;
         private IGui _keyboardOwner;
+        private readonly List<bool> _boxTook = new List<bool>(); // for each character of _typed
+        private TextBox _keyboardBox; // the box inside it, if the owner is a Myra window
         private bool _tapped;
         private string _typed = string.Empty;
 
@@ -80,6 +86,9 @@ namespace ClassicUO
                 if (!focused && _held[i])
                     SendButton(i, false);
             }
+
+            if (!focused)
+                Microsoft.Xna.Framework.Input.Keyboard.keys.Clear();
 
             Raise(focused ? SDL_EventType.SDL_EVENT_WINDOW_FOCUS_GAINED : SDL_EventType.SDL_EVENT_WINDOW_FOCUS_LOST);
         }
@@ -152,6 +161,9 @@ namespace ClassicUO
                 var wheel = new SDL_Event { type = (uint)SDL_EventType.SDL_EVENT_MOUSE_WHEEL };
                 wheel.wheel.y = scroll > 0 ? 1 : -1;
                 SDL.Send(ref wheel);
+
+                // Myra reads the wheel itself, in Windows' units
+                Microsoft.Xna.Framework.Input.Mouse.INTERNAL_MouseWheel += scroll > 0 ? 120 : -120;
             }
         }
 
@@ -165,7 +177,10 @@ namespace ClassicUO
 
                 // Android doesn't report the size
                 float height = TouchScreenKeyboard.area.height > 0 ? TouchScreenKeyboard.area.height : Screen.height * 0.5f;
-                float bottom = (_keyboardOwner.ScreenCoordinateY + _keyboardOwner.Height + 8) * Client.Game.RenderScale;
+                int end = _keyboardBox != null
+                    ? _keyboardBox.ToGlobal(new Microsoft.Xna.Framework.Point(0, _keyboardBox.Bounds.Height)).Y
+                    : _keyboardOwner.ScreenCoordinateY + _keyboardOwner.Height;
+                float bottom = (end + 8) * Client.Game.RenderScale;
                 return Mathf.CeilToInt(bottom - (Screen.height - height));
             }
         }
@@ -215,17 +230,28 @@ namespace ClassicUO
         private void SendScreenKeyboard()
         {
             IGui focus = UIManager.KeyboardFocusControl;
-            bool wanted = focus != null && focus.IsEditable && !focus.IsDisposed && TryGetText(focus, out _);
+            TextBox box = MyraTouch.FocusedBox(focus);
+            bool wanted = box != null || focus != null && focus.IsEditable && !focus.IsDisposed && TryGetText(focus, out _);
 
             if (_keyboard != null)
             {
-                Type(_keyboard.text ?? string.Empty);
+                // What was typed belongs to the box it was typed for, even if another has the focus by now
+                if (_keyboardBox == null)
+                    Type(_keyboard.text ?? string.Empty);
+                else if (_keyboardBox.Desktop != null)
+                    TypeInBox(_keyboard.text ?? string.Empty);
 
-                if (focus != _keyboardOwner || !wanted || _keyboard.status != TouchScreenKeyboard.Status.Visible)
+                if (focus != _keyboardOwner || box != _keyboardBox || !wanted || _keyboard.status != TouchScreenKeyboard.Status.Visible)
                 {
-                    bool done = _keyboard.status == TouchScreenKeyboard.Status.Done && focus == _keyboardOwner;
+                    bool done = _keyboard.status == TouchScreenKeyboard.Status.Done && focus == _keyboardOwner && box == _keyboardBox;
                     _keyboard.active = false;
                     _keyboard = null;
+
+                    if (_keyboardBox != null)
+                    {
+                        CloseBox(done);
+                        return;
+                    }
 
                     // On the login screen Return logs in, so it has to wait for the password
                     if (done && (!(Client.Game.Scene is LoginScene) || IsPassword(focus)))
@@ -243,16 +269,109 @@ namespace ClassicUO
             bool tapped = _tapped;
             _tapped = false;
 
-            if (_keyboard == null && wanted && tapped && IsUnderPointer(focus))
+            if (_keyboard == null && wanted && tapped && box != null)
+            {
+                if (box.ContainsGlobalPoint(Input.Mouse.Position))
+                    OpenForBox(focus, box);
+            }
+            else if (_keyboard == null && wanted && tapped && IsUnderPointer(focus))
             {
                 TryGetText(focus, out _typed);
                 // The e-mail keyboard doesn't capitalise the first letter, which would change an account name
                 TouchScreenKeyboardType type = Client.Game.Scene is LoginScene ? TouchScreenKeyboardType.EmailAddress : TouchScreenKeyboardType.Default;
                 _keyboardOwner = focus;
+                _keyboardBox = null;
                 TouchScreenKeyboard.hideInput = true; // TazUO shows the text itself
                 _keyboard = TouchScreenKeyboard.Open(_typed, type, false, false, IsPassword(focus));
                 Press(SDL_Keycode.SDLK_END);
             }
+        }
+
+        private void OpenForBox(IGui window, TextBox box)
+        {
+            TouchScreenKeyboardType type = box is IntegerInputBox or UIntInputBox or FloatInputBox || box.Parent is SpinButton || box.Parent?.Parent is SpinButton
+                ? TouchScreenKeyboardType.NumbersAndPunctuation
+                : TouchScreenKeyboardType.Default;
+
+            _keyboardOwner = window;
+            _keyboardBox = box;
+            _typed = box.Text ?? string.Empty;
+            _boxTook.Clear();
+
+            for (int i = 0; i < _typed.Length; i++)
+                _boxTook.Add(true);
+
+            TouchScreenKeyboard.hideInput = true;
+            _keyboard = TouchScreenKeyboard.Open(_typed, type, false, box.Multiline, box.PasswordField);
+            box.CursorPosition = _typed.Length;
+        }
+
+        /// <summary>
+        /// Myra looks at the keyboard once per frame, which is too slow for a whole word. So this hands the box
+        /// its characters and keys directly, the way Myra does. The box may refuse some, such as letters in a
+        /// number. Those stay in the on-screen keyboard's own text, where deleting them must not delete another:
+        /// correcting that text instead makes iOS lose what is typed next.
+        /// </summary>
+        private void TypeInBox(string text)
+        {
+            if (text == _typed)
+                return;
+
+            int same = SameStart(text, _typed);
+
+            for (int i = _typed.Length - 1; i >= same; i--)
+            {
+                if (_boxTook[i])
+                    _keyboardBox.OnKeyDown(XKeys.Back);
+            }
+
+            _boxTook.RemoveRange(same, _boxTook.Count - same);
+
+            for (int i = same; i < text.Length; i++)
+            {
+                string before = _keyboardBox.Text;
+                int cursor = _keyboardBox.CursorPosition;
+
+                if (text[i] == '\n')
+                    _keyboardBox.OnKeyDown(XKeys.Enter);
+                else
+                    _keyboardBox.OnChar(text[i]);
+
+                bool took = _keyboardBox.Text != before;
+                _boxTook.Add(took);
+
+                // Myra moves the cursor even past a character that was refused
+                if (!took)
+                    _keyboardBox.CursorPosition = cursor;
+            }
+
+            _typed = text;
+        }
+
+        private void CloseBox(bool done)
+        {
+            TextBox box = _keyboardBox;
+            _keyboardBox = null;
+
+            if (done && !box.Multiline && box.Desktop != null)
+                box.OnKeyDown(XKeys.Enter);
+
+            // Without the focus the box takes the text as final, and the next tap on it opens the keyboard again
+            if (box.Desktop != null && MyraTouch.FocusedBox(_keyboardOwner) == box)
+                box.Desktop.FocusedKeyboardWidget = null;
+
+            if (UIManager.KeyboardFocusControl == _keyboardOwner && MyraTouch.FocusedBox(_keyboardOwner) == null)
+                UIManager.KeyboardFocusControl = null;
+        }
+
+        private static int SameStart(string a, string b)
+        {
+            int same = 0;
+
+            while (same < a.Length && same < b.Length && a[same] == b[same])
+                same++;
+
+            return same;
         }
 
         private static bool IsPassword(IGui control) => control.GetType().Name.StartsWith("Password", StringComparison.Ordinal);
@@ -291,10 +410,7 @@ namespace ClassicUO
             if (text == _typed)
                 return;
 
-            int same = 0;
-
-            while (same < text.Length && same < _typed.Length && text[same] == _typed[same])
-                same++;
+            int same = SameStart(text, _typed);
 
             for (int i = _typed.Length; i > same; i--)
                 Press(SDL_Keycode.SDLK_BACKSPACE);
@@ -314,6 +430,10 @@ namespace ClassicUO
                     input.text.text[i] = bytes[i];
 
                 SDL.Send(ref input);
+
+                // Myra listens here instead
+                foreach (char c in character)
+                    Microsoft.Xna.Framework.Input.TextInputEXT.OnTextInput(c);
             }
         }
 
@@ -345,7 +465,40 @@ namespace ClassicUO
             input.key.mod = Modifiers();
             input.key.repeat = repeat;
             SDL.Send(ref input);
+
+            // Myra asks which keys are down
+            if (ToXna(key) is XKeys known)
+            {
+                List<XKeys> held = Microsoft.Xna.Framework.Input.Keyboard.keys;
+
+                if (!down)
+                    held.Remove(known);
+                else if (!held.Contains(known))
+                    held.Add(known);
+            }
         }
+
+        private static XKeys? ToXna(SDL_Keycode key) => key switch
+        {
+            >= (SDL_Keycode)'a' and <= (SDL_Keycode)'z' => (XKeys)(key - 32),
+            >= (SDL_Keycode)'0' and <= (SDL_Keycode)'9' => (XKeys)key,
+            SDL_Keycode.SDLK_RETURN or SDL_Keycode.SDLK_KP_ENTER => XKeys.Enter,
+            SDL_Keycode.SDLK_BACKSPACE => XKeys.Back,
+            SDL_Keycode.SDLK_DELETE => XKeys.Delete,
+            SDL_Keycode.SDLK_TAB => XKeys.Tab,
+            SDL_Keycode.SDLK_ESCAPE => XKeys.Escape,
+            SDL_Keycode.SDLK_HOME => XKeys.Home,
+            SDL_Keycode.SDLK_END => XKeys.End,
+            SDL_Keycode.SDLK_LEFT => XKeys.Left,
+            SDL_Keycode.SDLK_RIGHT => XKeys.Right,
+            SDL_Keycode.SDLK_UP => XKeys.Up,
+            SDL_Keycode.SDLK_DOWN => XKeys.Down,
+            SDL_Keycode.SDLK_LSHIFT => XKeys.LeftShift,
+            SDL_Keycode.SDLK_RSHIFT => XKeys.RightShift,
+            SDL_Keycode.SDLK_LCTRL => XKeys.LeftControl,
+            SDL_Keycode.SDLK_RCTRL => XKeys.RightControl,
+            _ => null
+        };
 
         private static SDL_Keymod Modifiers()
         {

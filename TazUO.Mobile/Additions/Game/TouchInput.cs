@@ -63,6 +63,10 @@ namespace ClassicUO
         private float _pinchFrom, _zoomFrom;
         private ScrollBarBase _scrolled;
         private int _scrolledFrom;
+        private Vector2 _pressOffset; // from the finger to the Myra control it was meant for
+        private MyraTouch.Spot _list;
+        private Microsoft.Xna.Framework.Point _listFrom;
+        private bool _looked, _listMoving;
 
         public TouchInput(UnityInput mouse)
         {
@@ -88,7 +92,9 @@ namespace ClassicUO
             }
         }
 
-        public static bool StickVisible => Client.Game?.Scene is GameScene && World.Instance != null && World.Instance.InGame;
+        /// <summary>Not under a Myra window: those are large, and their own controls may be right there.</summary>
+        public static bool StickVisible => Client.Game?.Scene is GameScene && World.Instance != null && World.Instance.InGame
+            && !MyraTouch.IsWindowAt(ToGame(StickCentre));
 
         /// <summary>For automated tests: a finger that stays down until lifted.</summary>
         public void Script(int id, Vector2 position, bool lifted) => _scripted[id] = new Finger(id, position, lifted);
@@ -97,6 +103,7 @@ namespace ClassicUO
         public bool Send()
         {
             ReadFingers();
+            MyraTouch.Prepare(_fingers.Count > 0);
             bool busy = _fingers.Count > 0 || _taps.Count > 0;
 
             // The press and release of a quick tap, one per frame
@@ -126,6 +133,8 @@ namespace ClassicUO
             _pressed = false;
             _main = _second = _stick = null;
             _scrolled = null;
+            _list = default;
+            _listMoving = false;
             _taps.Clear();
             _ignored.Clear();
             Stick = Vector2.zero;
@@ -176,6 +185,9 @@ namespace ClassicUO
                 _main = finger.Id;
                 _pressed = false;
                 _scrolled = null;
+                _list = default;
+                _looked = _listMoving = false;
+                _pressOffset = Vector2.zero;
                 _landed = finger.Position;
                 _landedAt = UnityEngine.Time.unscaledTime;
 
@@ -210,7 +222,7 @@ namespace ClassicUO
 
             if (_pressed)
             {
-                _mouse.MovePointer(finger.Position);
+                _mouse.MovePointer(finger.Position + _pressOffset);
 
                 if (finger.Lifted)
                 {
@@ -235,10 +247,40 @@ namespace ClassicUO
                 return;
             }
 
+            if (_listMoving)
+            {
+                ScrollList(finger);
+                return;
+            }
+
             if (finger.Lifted)
             {
                 Lift();
                 return;
+            }
+
+            // A frame after landing, when TazUO knows what is under the pointer
+            if (!_looked)
+            {
+                _looked = true;
+                MyraTouch.TryGetScroller(UIManager.MouseOverControl, Input.Mouse.Position, out _list);
+            }
+
+            // Like a menu, a list in a Myra window scrolls with the finger, and only a finger that stayed in place presses
+            if (_list.Scroller != null)
+            {
+                Vector2 dragged = finger.Position - _landed;
+
+                if (dragged.magnitude <= StickRadius * 0.12f)
+                    return;
+
+                if (!_list.Slider || Mathf.Abs(dragged.y) > Mathf.Abs(dragged.x))
+                {
+                    _listMoving = true;
+                    _listFrom = _list.Scroller.ScrollPosition;
+                    ScrollList(finger);
+                    return;
+                }
             }
 
             // A menu scrolls with the finger, and only a finger that stayed in place picks from it
@@ -260,7 +302,8 @@ namespace ClassicUO
             if (moved || UnityEngine.Time.unscaledTime - _landedAt >= PressDelay)
             {
                 _pressed = true;
-                _mouse.MovePointer(_landed);
+                _pressOffset = MyraOffset(_landed);
+                _mouse.MovePointer(_landed + _pressOffset);
                 _mouse.SendButton(0, true);
             }
         }
@@ -293,11 +336,40 @@ namespace ClassicUO
 
             _taps.Enqueue(() =>
             {
-                _mouse.MovePointer(spot);
+                _mouse.MovePointer(spot + MyraOffset(spot));
                 _mouse.SendButton(0, true);
             });
             _taps.Enqueue(() => _mouse.SendButton(0, false));
         }
+
+        private void ScrollList(Finger finger)
+        {
+            // A list can go away while it is dragged, such as when its window closes
+            if (_list.Scroller.Desktop != null)
+            {
+                Vector2 dragged = (_landed - finger.Position) / Client.Game.RenderScale;
+                _list.Scroller.ScrollPosition = MyraTouch.Clamp(_list.Scroller,
+                    new Microsoft.Xna.Framework.Point(_listFrom.X + (int)dragged.x, _listFrom.Y + (int)dragged.y));
+            }
+
+            if (finger.Lifted)
+            {
+                _list = default;
+                _listMoving = false;
+                _main = null;
+            }
+        }
+
+        /// <summary>How far to move a press so that it lands on the control beside it, in pixels.</summary>
+        private Vector2 MyraOffset(Vector2 spot)
+        {
+            Microsoft.Xna.Framework.Point from = ToGame(spot + Vector2.up * _mouse.Lift);
+            Microsoft.Xna.Framework.Point to = MyraTouch.Snap(UIManager.MouseOverControl, from);
+            return new Vector2(to.X - from.X, to.Y - from.Y) * Client.Game.RenderScale;
+        }
+
+        private static Microsoft.Xna.Framework.Point ToGame(Vector2 pixels) =>
+            new Microsoft.Xna.Framework.Point((int)(pixels.x / Client.Game.RenderScale), (int)(pixels.y / Client.Game.RenderScale));
 
         private void StartGesture(Finger second)
         {
@@ -390,7 +462,8 @@ namespace ClassicUO
                 if (_pressed)
                     _mouse.SendButton(0, false);
 
-                _pressed = false;
+                _pressed = _listMoving = false;
+                _list = default;
                 _main = _second = null;
             }
 

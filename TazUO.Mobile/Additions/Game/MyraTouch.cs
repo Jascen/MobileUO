@@ -1,0 +1,314 @@
+// MobileUO: makes Myra windows usable with a finger. Myra only knows a mouse, so this works out what a finger landed
+// on, scrolls lists that are dragged, moves near misses onto the control they were meant for, and keeps windows and
+// buttons a usable size.
+
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using ClassicUO.Game;
+using ClassicUO.Game.Managers;
+using ClassicUO.Game.UI;
+using ClassicUO.Game.UI.Controls;
+using ClassicUO.Game.UI.Controls.ResizableComponents;
+using ClassicUO.Game.UI.Gumps;
+using ClassicUO.Game.UI.MyraWindows;
+using Microsoft.Xna.Framework;
+using Myra.Graphics2D;
+using Myra.Graphics2D.UI;
+using Myra.Graphics2D.UI.Styles;
+using TextBox = Myra.Graphics2D.UI.TextBox;
+
+namespace ClassicUO
+{
+    internal static class MyraTouch
+    {
+        // In inches
+        private const float Reach = 0.12f; // how far beside a control a finger may land
+        private const float CornerReach = 0.17f; // for dragging a window's corner
+        private const float RowHeight = 0.2f;
+
+        // MyraControl keeps its desktop to itself, and has no other way to ask what is inside a window
+        private static readonly FieldInfo DesktopField = typeof(MyraControl).GetField("_desktop", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new MissingFieldException(nameof(MyraControl), "_desktop");
+
+        private static readonly List<Widget> Under = new List<Widget>();
+        private static Thickness? _buttonPadding;
+
+        /// <summary>What a finger that landed somewhere can do there.</summary>
+        internal struct Spot
+        {
+            /// <summary>What a drag scrolls, if anything.</summary>
+            public ScrollViewer Scroller;
+
+            /// <summary>On a slider, which only a sideways drag moves.</summary>
+            public bool Slider;
+        }
+
+        public static float Inch => UnityEngine.Screen.dpi > 0 ? UnityEngine.Screen.dpi / Client.Game.RenderScale : 170;
+
+        public static Desktop DesktopOf(MyraControl window) => (Desktop)DesktopField.GetValue(window);
+
+        /// <summary>The text box being typed in, if the focus is on one that can be edited.</summary>
+        public static TextBox FocusedBox(IGui focus)
+        {
+            if (focus is not MyraControl { IsDisposed: false, IsClosing: false } window)
+                return null;
+
+            TextBox box = DesktopOf(window)?.FocusedKeyboardWidget switch
+            {
+                TextBox text => text,
+                SpinButton spin => spin.TextBox,
+                _ => null
+            };
+
+            return box is { Enabled: true, Readonly: false } ? box : null;
+        }
+
+        /// <summary>
+        /// Returns false if there is no Myra window at the point, or nothing there that scrolls. Then a finger is
+        /// simply the mouse button.
+        /// </summary>
+        public static bool TryGetScroller(IGui control, Point point, out Spot spot)
+        {
+            spot = default;
+
+            if (control is not MyraControl window || !FindUnder(window, point) || IsOnResizer(window, point))
+                return false;
+
+            foreach (Widget widget in Under)
+            {
+                if (widget is HorizontalSlider)
+                {
+                    spot.Slider = true;
+                }
+                else if (widget is VerticalSlider or SplitPane)
+                {
+                    return false;
+                }
+                else if (widget is ScrollViewer viewer && viewer.ScrollMaximum != Point.Zero)
+                {
+                    Point local = viewer.ToLocal(point);
+
+                    if (IsOnThumb(viewer, local))
+                        return false;
+
+                    spot.Scroller = viewer;
+                    return true;
+                }
+                else if (widget.IsDraggable && widget is not Window)
+                {
+                    return false;
+                }
+            }
+
+            return false;
+        }
+
+        public static Point Clamp(ScrollViewer viewer, Point position)
+        {
+            Point most = viewer.ScrollMaximum;
+            return new Point(Math.Clamp(position.X, 0, most.X), Math.Clamp(position.Y, 0, most.Y));
+        }
+
+        /// <summary>
+        /// Moves a finger that landed beside a small control onto it. A finger that is on a control, or not near
+        /// one, stays where it is.
+        /// </summary>
+        public static Point Snap(IGui control, Point point)
+        {
+            if (control is not MyraControl window || !FindUnder(window, point))
+                return point;
+
+            foreach (Widget widget in Under)
+            {
+                if (IsControl(widget))
+                    return point;
+            }
+
+            float nearest = Reach * Inch;
+            Point result = point;
+
+            // The last one is what holds the rest: the window, a dialog or an open list
+            Search(Under[Under.Count - 1], point, new Rectangle(0, 0, ScaleHelper.LogicalWindowWidth, ScaleHelper.LogicalWindowHeight), ref nearest, ref result);
+            return result;
+        }
+
+        /// <summary>Once per frame, before input.</summary>
+        public static void Prepare(bool fingerDown)
+        {
+            FitButtons();
+
+            for (LinkedListNode<IGui> node = UIManager.Gumps.First; node != null; node = node.Next)
+            {
+                if (node.Value is not MyraControl { IsVisible: true, IsDisposed: false, IsClosing: false } window
+                    || DesktopOf(window)?.Root is not ResizableWindow root)
+                    continue;
+
+                uint corner = (uint)(CornerReach * Inch);
+
+                if (root.Props.Resize.CornerTriggerRadiusPx < corner)
+                    root.Props.Resize.CornerTriggerRadiusPx = corner;
+
+                if (!fingerDown)
+                    FitWindow(window, root);
+            }
+        }
+
+        /// <summary>Whether a Myra window covers a point, in TazUO's coordinates.</summary>
+        public static bool IsWindowAt(Point point)
+        {
+            for (LinkedListNode<IGui> node = UIManager.Gumps.First; node != null; node = node.Next)
+            {
+                if (node.Value is MyraControl { IsVisible: true, IsDisposed: false, IsClosing: false } window && window.Bounds.Contains(point))
+                    return true;
+            }
+
+            return false;
+        }
+
+        // A window larger than the screen would keep its lower part, or its close button, out of reach. Smaller, it scrolls.
+        private static void FitWindow(MyraControl window, ResizableWindow root)
+        {
+            int width = ScaleHelper.LogicalWindowWidth, height = ScaleHelper.LogicalWindowHeight;
+            int title = (int)(0.3f * Inch), top = 0;
+
+            // TazUO's top bar stays in front of everything, so a title bar under it couldn't be reached
+            if (UIManager.GetGump<TopBarGump>() is { IsVisible: true, IsDisposed: false } bar && bar.Y < title
+                && window.X < bar.X + bar.Width && window.X + window.Width > bar.X)
+                top = Math.Max(0, bar.Y + bar.Height);
+
+            if (window.Width > width)
+                root.Width = width;
+
+            if (window.Height > height - top)
+                root.Height = height - top;
+
+            // The title bar has to stay where a finger can take it
+            int x = Math.Clamp(window.X, Math.Min(0, title * 2 - window.Width), Math.Max(0, width - title * 2));
+            int y = Math.Clamp(window.Y, top, Math.Max(top, height - title));
+
+            if (window.Width >= width)
+                x = 0;
+
+            if (window.Height >= height - top)
+                y = top;
+
+            if (window.Width > width || window.Height > height - top || x != window.X || y != window.Y)
+                window.SetPosition(x, y);
+        }
+
+        // TazUO sets its style again whenever a profile loads or the font changes, so look for our own padding
+        private static void FitButtons()
+        {
+            Stylesheet style = Stylesheet.Current;
+
+            if (style?.ButtonStyle == null || style.ButtonStyle.Padding == _buttonPadding)
+                return;
+
+            int tall = Math.Max(5, (int)((RowHeight * Inch - MyraStyle.UiFontSize * 1.3f) / 2));
+            int less = Math.Max(3, tall - 2);
+            _buttonPadding = style.ButtonStyle.Padding = new Thickness(Math.Max(5, tall), tall);
+            style.TextBoxStyle.Padding = new Thickness(3, less);
+            style.ComboBoxStyle.Padding = new Thickness(3, less);
+            style.ComboBoxStyle.ListBoxStyle.ListItemStyle.Padding = new Thickness(4, less);
+            style.TabControlStyle.TabItemStyle.Padding = new Thickness(10, less);
+            style.VerticalMenuStyle.LabelStyle.Margin = new Thickness(4, less);
+        }
+
+        private static bool IsOnResizer(MyraControl window, Point point)
+        {
+            if (DesktopOf(window).Root is not ResizableWindow { IsCurrentlyResizable: true } root || Under[Under.Count - 1] != root)
+                return false;
+
+            Rectangle bounds = window.Bounds;
+            int edge = (int)root.Props.Resize.EdgeTriggerBandWidthPx, corner = (int)root.Props.Resize.CornerTriggerRadiusPx;
+            int x = Math.Min(point.X - bounds.Left, bounds.Right - point.X);
+            int y = Math.Min(point.Y - bounds.Top, bounds.Bottom - point.Y);
+            return x <= edge || y <= edge || x * x + y * y <= corner * corner;
+        }
+
+        private static bool IsOnThumb(ScrollViewer viewer, Point local)
+        {
+            Point thumb = viewer.ThumbPosition;
+            Rectangle vertical = viewer._verticalScrollbarThumb, horizontal = viewer._horizontalScrollbarThumb;
+            vertical.Y += thumb.Y;
+            horizontal.X += thumb.X;
+
+            return viewer._verticalScrollingOn && viewer.ShowVerticalScrollBar && vertical.Contains(local)
+                || viewer._horizontalScrollingOn && viewer.ShowHorizontalScrollBar && horizontal.Contains(local);
+        }
+
+        /// <summary>Lists what is at a point, from the innermost widget out.</summary>
+        private static bool FindUnder(MyraControl window, Point point)
+        {
+            Under.Clear();
+            Desktop desktop = DesktopOf(window);
+
+            if (desktop == null)
+                return false;
+
+            if (desktop.ContextMenu != null && Collect(desktop.ContextMenu, point))
+                return true;
+
+            for (int i = desktop.Widgets.Count - 1; i >= 0; i--)
+            {
+                if (Collect(desktop.Widgets[i], point))
+                    return true;
+
+                if (desktop.Widgets[i] is { Visible: true, IsModal: true })
+                    return false;
+            }
+
+            return false;
+        }
+
+        private static bool Collect(Widget widget, Point point)
+        {
+            if (!widget.Visible || !widget.ContainsGlobalPoint(point))
+                return false;
+
+            var children = new List<Widget>(widget.ChildrenCopy);
+
+            for (int i = children.Count - 1; i >= 0; i--)
+            {
+                if (Collect(children[i], point))
+                    break;
+            }
+
+            Under.Add(widget);
+            return true;
+        }
+
+        private static bool IsControl(Widget widget) =>
+            widget.Enabled && widget is ButtonBase2 or Slider or TextBox or SpinButton or ComboView or ListView;
+
+        private static void Search(Widget widget, Point point, Rectangle visible, ref float nearest, ref Point result)
+        {
+            if (!widget.Visible)
+                return;
+
+            Rectangle inside = widget.BorderBounds;
+            Point from = widget.ToGlobal(inside.Location), to = widget.ToGlobal(new Point(inside.Right, inside.Bottom));
+            Rectangle bounds = Rectangle.Intersect(new Rectangle(from.X, from.Y, to.X - from.X, to.Y - from.Y), visible);
+
+            if (bounds.Width < 3 || bounds.Height < 3)
+                return;
+
+            var closest = new Point(Math.Clamp(point.X, bounds.Left + 1, bounds.Right - 2), Math.Clamp(point.Y, bounds.Top + 1, bounds.Bottom - 2));
+            float distance = MathF.Sqrt((closest.X - point.X) * (closest.X - point.X) + (closest.Y - point.Y) * (closest.Y - point.Y));
+
+            if (distance > nearest)
+                return; // nothing inside it can be nearer
+
+            if (IsControl(widget))
+            {
+                nearest = distance;
+                result = closest;
+                return;
+            }
+
+            foreach (Widget child in widget.ChildrenCopy)
+                Search(child, point, widget.ClipToBounds ? bounds : visible, ref nearest, ref result);
+        }
+    }
+}
