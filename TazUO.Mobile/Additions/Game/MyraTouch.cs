@@ -151,7 +151,7 @@ namespace ClassicUO
 
             foreach (Widget widget in Under)
             {
-                if (IsControl(widget) || TouchOptions.IsCover(widget) || TouchAssistant.IsDisabled(widget))
+                if (IsControl(widget) || widget is XmlGumpEditorCanvas || TouchOptions.IsCover(widget) || TouchAssistant.IsDisabled(widget))
                     return point;
             }
 
@@ -223,6 +223,7 @@ namespace ClassicUO
 
         private static MouseInfo ReadMouse()
         {
+            FollowPress(); // a button may just have opened this very window
             MouseInfo mouse = Input.Mouse.GetMyraMouseInfo();
 
             if (_pressSpent || _pressed is { IsDisposed: true } or { IsClosing: true })

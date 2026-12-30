@@ -73,6 +73,14 @@ namespace ClassicUO
             if (UIManager.GetGump<XmlGumpEditorWindow>() is not { IsDisposed: false } editor)
                 return;
 
+            // It says where it saved in one long line, which would stretch the window over the preview
+            if (Find<VerticalStackPanel>(MyraTouch.DesktopOf(editor).Root, p => p.Widgets.Count == 3 && p.Widgets[2] is Label) is { } parts)
+            {
+                var status = (Label)parts.Widgets[2];
+                status.Wrap = true;
+                status.MaxWidth = editor.Width - 30;
+            }
+
             editor.SetPosition(0, editor.Y);
             x = editor.Width + 4;
             y = 0;
