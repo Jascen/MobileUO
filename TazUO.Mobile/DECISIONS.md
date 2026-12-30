@@ -1,0 +1,305 @@
+# Decision log: TazUO in MobileUO
+
+What broke, what was chosen, and why. Newest entries go at the end of each milestone.
+"Revisit" says when a choice should be looked at again.
+
+## Milestone 1: read game files in the Unity editor
+
+### 1. Work in the main checkout, on a new branch
+- **Choice:** branch `feature/tazuo-dll`, started from `origin/tazuodev`, in the existing checkout rather than a separate worktree.
+- **Why:** requested by the developer. `tazuodev` has the newer Unity layer (SDL3, FontStashSharp).
+- **Effect:** the grid container work stays on `feature/grid-containers`.
+
+### 2. Pin TazUO to `5ea60c0d3` and never edit it
+- **Choice:** submodule at `external/TazUO`, official repo, December 17, 2026 release from `main`.
+- **Why:** all mobile changes must live in MobileUO, and this is the version the plan was measured against.
+
+### 3. Fill gaps with stand-ins before copying TazUO files
+- **Problem:** TazUO uses .NET types that Unity's .NET Standard 2.1 lacks.
+- **Choice:** small replacements in `Additions/StandIns` for `Lock`, `PriorityQueue`, `FrozenDictionary`, `FrozenSet`, `ZLibStream`, `CollectionsMarshal.AsSpan` and `ArgumentNullException.ThrowIfNull`.
+- **Why:** each one fixes every file that uses the type, and leaves nothing to merge when TazUO updates.
+- **Limits:** they cover only the members TazUO uses. `ZLibStream` does not verify the checksum when reading.
+
+### 4. Copy four files into the overlay
+- **Problem:** `[InlineArray]` needs runtime support Unity lacks (`HuesLoader`, `MapLoader`, `AnimationsLoader`). `LeaseCache` needs references into a `Dictionary`, which .NET Standard 2.1 can't provide.
+- **Choice:** fixed-size structs with a bounds-checked indexer, and a normal dictionary lookup.
+- **Why:** no stand-in can add these from outside the file. Changes are marked `MobileUO:` and listed in `overlay-manifest.json`.
+
+### 5. Redirect "next to the executable" paths without overlay copies
+- **Problem:** TazUO creates folders such as `Fonts` beside its executable. That folder is read-only on phones, and in the editor it could be inside Unity's own install.
+- **Choice:** `ClassicUO.AppContext` and `ClassicUO.IO.AppDomain` hide the System versions and return `AppPaths.WritableRoot`, which Unity must set first. Using TazUO before that throws an error.
+- **Why:** it covers three TazUO files without copying any of them.
+- **Revisit:** milestone 3, when the Client project adds other uses of `AppDomain`.
+
+### 6. Report no system fonts
+- **Problem:** `SixLabors.Fonts` has no .NET Standard build.
+- **Choice:** a stub that lists no system fonts. Embedded and user-added fonts still work.
+
+### 7. Stub the Windows registry check
+- **Choice:** the check in `WindowsSMode` reports "not supported". Phones never need it.
+
+### 8. Compile the Unity layer from its current location
+- **Choice:** the DLL compiles `XNAEmulator`, `FontStashSharp` and `MP3Sharp` straight from `Assets/Scripts`, and references the package DLLs already in `Assets/Packages`.
+- **Why:** one copy of each, and compile-time versions match what Unity ships.
+- **Revisit:** milestone 3, when the old game code leaves `Assets/Scripts`.
+
+### 9. Leave renderer files out, with placeholders until milestone 3
+- **Problem:** the emulator's `SpriteBatch`, `VertexBuffer`, `MeshHolder` and `GamePad` files depend on TazUO's renderer and client, which aren't in the DLL yet.
+- **Choice:** exclude them (`RendererOnly` in `TazUO.Mobile.csproj`) and add minimal placeholders in `Additions/UntilMilestone3`.
+- **Limits:** drawing through the placeholder throws an error.
+- **Remove:** delete the folder and the list in milestone 3.
+
+### 10. Silent audio placeholder
+- **Problem:** TazUO queues sound in several buffers. MobileUO's `DynamicSoundEffectInstance` accepts one and names its clip, and the old game code still uses it that way.
+- **Choice:** the DLL uses a silent placeholder that keeps the queue's counts. Sound files are read and compared, but nothing plays.
+- **Why:** changing the shared class now would risk the existing game for something this milestone doesn't test.
+- **Still to do:** a real buffer queue, in milestone 3 or later.
+
+### 11. Add newer .NET methods as extension members
+- **Problem:** the last compile errors were mostly single methods .NET Standard 2.1 lacks, such as `File.Move(…, overwrite)`, `Enum.GetValues<T>()`, `Environment.ProcessId` and `Stream.ReadExactly`.
+- **Choice:** C# 14 extension members in `Additions/StandIns/NewerDotNetMethods.cs`. TazUO's calls compile unchanged.
+- **Detail:** `File.Move` with overwrite uses `File.Replace`, so the old file is never missing partway through.
+- **Exception:** `AtomicFile` needed an overlay copy, because an extension can't add a `StreamWriter` constructor. That makes five overlay files.
+
+### 12. Make the DLL opt-in for Unity assemblies
+- **Problem:** the DLL and the old game code both define `ClassicUO.*` and `Microsoft.Xna.*` types.
+- **Choice:** turn off "Auto Referenced" on `TazUO.dll`. Only the `TazUO.Tests` assembly references it.
+- **Why:** the old game still compiles beside it, which gives a working reference until TazUO replaces it.
+- **Effect:** player builds from this branch contain both.
+
+### 13. Compare against `dev` with the same report code
+- **Choice:** `GameFileReport.cs` hashes every item. The same file was compiled against `dev`'s loaders in a temporary copy of that branch.
+- **Why:** comparing every item finds errors that a few samples would miss.
+- **Result:** Unity 6000.3.8f1 editor on macOS, the game files of a private shard, read as client 7.0.9.0, no read errors:
+
+| Data | Items | Result |
+|---|---|---|
+| Land and static tile data | 81,920 | identical |
+| Text entries | 49,332 | identical (see below) |
+| Art | 37,337 | identical |
+| Interface images | 4,679 | identical |
+| Animations (first action, bodies 0-2047) | 5,205 | identical |
+| Land textures, lights, hues, multis | 6,126 | identical |
+| Sounds | 1,568 | identical |
+| Maps 0, 2 and 4 | 1,365 columns | identical |
+
+- **Text difference:** for a missing ID, `dev` returns a placeholder message and TazUO returns nothing. A separate parser confirmed TazUO returns every non-empty entry in the file.
+- **Not covered:** `.uop` files, `verdata.mul` patches and compressed text files, because this folder has none. Other animation actions and maps 1, 3 and 5 weren't compared.
+
+### 14. Check the assumptions the stand-ins make
+- **Choice:** the test scene checks the fixed-size struct sizes and the `List` memory layout each time it runs, because those can differ between runtimes.
+- **Also checked:** `ZLibStream` (400 random round trips each way) and `PriorityQueue` (500 random runs) gave the same results as .NET 10's own versions.
+
+## Milestone 2: run it on an iOS device (go/no-go)
+
+### 15. Test on an iPad Pro instead of an iPhone
+- **Problem:** no iPhone was connected. An iPad Pro 11-inch (M4) was.
+- **Choice:** use the iPad, agreed with the developer.
+- **Why:** it runs the same kind of build (IL2CPP, ARM64, High code stripping), so it answers whether TazUO's code works on a real device.
+- **Limits:** it has more memory and a faster processor than many iPhones, so memory and speed still need checking on an older iPhone.
+
+### 16. Give the test app its own ID
+- **Choice:** "TazUO Test", `com.local.mobileuo.tazuotest`, built from a temporary copy of the project with only the test scene.
+- **Why:** it can't replace the MobileUO app already on the device or touch its data.
+
+### 17. Read game files and save results in the app's Documents folder
+- **Problem:** Unity on iOS doesn't pass launch arguments to C#, so the test never received a folder path.
+- **Choice:** the test finds the UO folder in Documents and writes its summary and report there.
+
+### 18. Result: go
+All 187,532 report lines match the editor's exactly, on both the simulator and the iPad. No read errors or crashes.
+
+| | iPad Pro (iPadOS 18.7.8) | Simulator (iOS 26.5) |
+|---|---|---|
+| Load the files | 0.13 s | 0.14 s |
+| Read and check everything | 2.6 s | 2.5 s |
+| Memory after loading | 376 MB | 247 MB |
+| Memory at the end | 355 MB | 299 MB |
+
+- **Memory:** the total includes Unity itself. It hasn't been compared with `dev` on the same device.
+- **Not covered:** Android, drawing, sound playback, and the file formats listed under decision 13.
+
+## Milestone 3: reach the login screen
+
+### 19. Compile the whole client, stub only what can't work
+- **Choice:** the DLL now holds TazUO's Renderer and Client, Myra, XNAssets and FontStashSharp, all built from the submodule.
+- **Stubbed:** C# scripts and their analysis (they need a compiler at runtime), voice, system cursors, `DllMap`.
+- **Not stubbed:** IronPython compiles as it is. Whether scripts run on a phone is milestone 10's question.
+- **Why:** leaving more out would have meant more overlay files than it saved.
+
+### 20. Run TazUO's own batcher, not `UnityBatcher`
+- **Problem:** `Batcher2D` and MobileUO's `UnityBatcher` do the same job, and `UnityBatcher` lacks what newer TazUO code calls.
+- **Choice:** `Additions/Graphics` provides the graphics device, buffers, effects and render targets underneath. TazUO's batcher runs unchanged on top.
+- **Why:** drawing changes in TazUO arrive without a merge.
+- **Detail:** the top row of every texture and render target is row 0. The finished frame is flipped once, when it is shown. Clipping happens in the shader.
+- **Limits:** checked on Metal only. Android's OpenGL ES and Vulkan can differ in both.
+
+### 21. Port three shaders by hand
+- **Choice:** `BasicUOEffect`, `XBREffect` and `FSREffect` are Unity shaders in `Assets/Resources/TazUO`.
+- **When TazUO updates:** compare its `.fx` files with the pinned ones, because nothing else will notice a change.
+- **Difference:** the original's quarter-pixel shift is left out. It is a Direct3D 9 correction, and it drew faint lines between joined pieces at phone scales.
+
+### 22. Generate the code TazUO's own generators can't
+- **Problem:** the regular expression generator emits code that needs newer .NET, and the file-embedding one looks beside the project being built rather than beside TazUO's file.
+- **Choice:** small versions in `TazUO.Mobile/Generators`. TazUO's event generator is compiled there from its own source, unchanged.
+
+### 23. Hide a few System types behind TazUO's namespaces
+- **Problem:** some .NET features exist in Unity but are missing a member, or fail on a phone.
+- **Choice:** types of the same name inside `ClassicUO`, which TazUO's code finds first (`ShadowedTypes.cs`, `CancellableNetworkStream.cs`). Two were only found by running:
+  - `Mutex`: iOS builds don't support named ones. Ours only locks within the app, which is enough for one running copy.
+  - `TcpClient`: cancelling a read does nothing in Unity, so TazUO froze for five seconds between the login and game servers.
+
+### 24. Run TazUO without Unity's synchronization context
+- **Problem:** Unity sends the rest of an `await` back to the main thread. TazUO blocks that thread with `.Wait()`, so the login hung.
+- **Choice:** `TazUOHost` removes the context while TazUO's code runs, as on desktop, and puts it back afterwards.
+
+### 25. Ten more overlay files
+Each is listed with its reason in `overlay-manifest.json`. The ones that shape how TazUO runs are:
+- **`Main.cs` and `Client.cs`:** Unity runs the frames, so `Run` returns while the game is still going, nothing calls `Environment.Exit`, and desktop libraries aren't copied.
+- **`WebSocketWrapper.cs`:** Unity's WebSocket can't be given a socket.
+
+### 26. Ship the DLL whole
+- **Choice:** `link.xml` keeps all of `TazUO.dll`, because Myra and the settings code look types up by name.
+- **Cost:** a larger app. Trim it in milestone 13.
+
+### 27. SQLite per platform
+- **iOS:** the system's own library, through `Assets/Plugins/iOS/SqliteStub.c` and a post-build step.
+- **Mac editor:** the bundled Intel and Apple Silicon libraries, each marked for its own processor.
+- **Android:** the libraries `tazuodev` ships. Not run yet.
+
+### 28. Fit the login screen to the phone
+- **Problem:** on desktop the window shrinks to 640x480. A phone's can't.
+- **Choice:** scale the login screens to the display, up to TazUO's limit, and centre them.
+
+### 29. On-screen keyboard
+- **Choice:** it opens only when a text box is tapped, because TazUO focuses boxes by itself and the keyboard would cover the game. The login screen rises just enough to keep the box in view.
+- **Detail:** the login boxes use the e-mail keyboard, which doesn't capitalise the first letter of an account name. Return on the password logs in.
+- **Limits:** Android doesn't report the keyboard's height, so half the screen is assumed.
+
+### 30. Test against a stand-in shard first
+- **Choice:** a small local program that speaks just enough of the protocol: login, server list, move to the game server, and a compressed character list.
+- **Limits:** it accepts any account and doesn't encrypt. A real shard is still needed to finish the milestone.
+
+### 31. Status of the login test
+
+| | Login screen | Character list, stand-in shard | Real shard |
+|---|---|---|---|
+| Unity editor (Mac) | yes | yes | not tried |
+| iOS Simulator (iPhone 17 Pro) | yes | yes, by touch and on-screen keyboard | not tried |
+| iPad Pro (M4) | yes | not tried | yes. Entering the world crashed at first (see 32) |
+| Android | not tried | not tried | not tried |
+
+The iOS half of milestone 3 is done. Android hasn't been tried, so the milestone stays open.
+
+### Known issues to carry forward
+- Saved passwords: TazUO scrambles them with a key made from the device's name. That is weak protection, and renaming the device may lose them. Decide in milestone 13 whether to use the phone's own secure storage.
+- Sound plays through a new buffer queue that hasn't been listened to on a device.
+- `TazUO.dll` is build output and isn't in git, because each update would add 16 MB to the history. Build it first (see the README): without it, `TazUO.Tests` doesn't compile. CI should build it from milestone 13.
+- C# reflection used by Python scripting is stripped on iOS (`ScriptHost` has no constructor). In the Mac editor it can't load `libMono.Unix.dylib`, which is Intel only. Both belong to milestone 10.
+
+## Milestone 4: play the game
+
+### 32. Upload only what changed in a texture
+- **Problem:** the iPad ran out of memory on entering the world. TazUO adds each new sprite to a large shared texture, and the Unity layer sent all 64 MB again for every one.
+- **Choice:** `TextureUploads.cs` stages small changes and copies just those areas.
+- **Result:** 24 town teleports in the simulator hold 60 frames a second, with memory at about 470 MB. Entering the world on the iPad was confirmed on 2026-12-30.
+
+### 33. Embed fonts and pictures under TazUO's own name
+- **Problem:** TazUO looks its built-in files up by assembly name, `TazUO`. Ours were named after the project, so the modern character screen had no background and other built-in pictures were missing.
+- **Choice:** name them `TazUO.fonts.*` and `TazUO.gumpartassets.*` in the project file.
+
+### 34. The game fills the screen
+- **Choice:** use TazUO's own full-size game window, and scale so that about 512 units fit the height. The player's `GlobalScale` still applies, up to what keeps 640x480 visible.
+- **Vendor window:** its height is limited so that Accept and Clear stay on the screen. At the normal height they fell below it.
+- **Limits:** nothing avoids the notch yet, so it can cover the start of the chat line.
+- **Tablets:** changed by decision 40.
+
+### 35. Touch controls feed TazUO's own input
+- **One finger:** the left button, pressed after 60 ms so that a second finger can still turn it into a gesture. A quick tap presses and releases at once.
+- **Two fingers:** close the window under the first finger, or pinch to zoom the world.
+- **Joystick:** goes in as a game controller, so TazUO's own walking code does the rest. Its place is clear of the notch.
+- **Same-spot taps:** TazUO only looks again for what is under the pointer when it moves. A finger therefore lands beside its spot and presses on it; otherwise a second tap on the same pixel did nothing.
+- **Revisit:** connect it to MobileUO's own settings for joystick size, place and dead zone.
+
+### 36. Two drawing fixes from `dev`
+- `MovingEffect.cs` (projectiles) and `Weather.cs` (rain covers the whole zoomed-out world). Both are overlay files.
+- `dev`'s zoom rounding fix also applies to TazUO's `VideoTab.cs` and `DebugGump.cs`. Left for milestone 7.
+
+### 37. Save when the app goes to the background
+- **Problem:** TazUO saves on logout. Phones close apps without telling them, so settings, window places, macros and the character screen's portraits were lost.
+- **Choice:** `TazUOHost` saves them each time the app loses focus.
+- **Detail:** it doesn't use `ProfileManager.SaveGlobalSettings` and its siblings, because those also drop the settings, which crashes a running game.
+
+### 38. Finish the world map picture before using it
+- **Problem:** TazUO writes the map straight to its final name. If the app is closed meanwhile, the unfinished file is used from then on and the map stays black.
+- **Choice:** `Map.cs` in the overlay writes to a temporary file and renames it. The first map takes about 10 to 25 seconds.
+- **Revisit:** opening the map adds about 320 MB (450 to 770 MB in the simulator), though the picture itself needs about 120 MB. Bring this down before testing older phones.
+
+### 39. Status of the play test
+
+The editor and simulator ran against the stand-in shard, by scripted touch and, in the simulator, partly by real simulator touches. The iPad column is a person playing on a real shard, on 2026-12-30.
+
+| | Unity editor | iOS Simulator (iPhone 17 Pro) | iPad / real shard | Android |
+|---|---|---|---|---|
+| Enter the world, 24 towns | yes | yes | entered, one place | not tried |
+| Walk with the joystick | yes | yes | yes | not tried |
+| Fight to the death | yes | yes | not tried | not tried |
+| Backpack | open, drag, drop on the ground | open, move the window | items dragged | not tried |
+| Chat | yes | yes, on-screen keyboard | not tried | not tried |
+| Buy from a vendor | yes | yes | not tried | not tried |
+| Close with two fingers | yes | yes | not tried | not tried |
+| Pinch zoom, rain, world map | yes | yes | world map | not tried |
+
+The simulator uses the Mac's processor, so its frame rate says little about a phone. Milestone 4 is done when a normal session works on iOS and Android, no slower than `dev` on the same device.
+
+### 40. Tablets: size by inches, and a game window that can be resized
+- **Problem:** first play on the iPad. Fitting about 512 units to the height drew everything three times its size, so the top bar and the world were far too big. The game window was also put back to full screen every frame, so it couldn't be resized.
+- **Size:** at most `dpi / 170`, about what a phone shows per inch. An iPad Pro 11 goes from 807x556 units to about 1558x1074. Phones keep their size.
+- **Game window:** from 700 units of height it starts as large as the screen but keeps its border. The bottom right corner resizes it, down to TazUO's own 640x480, and an edge moves it. Both are wider for fingers (`WorldViewportGump.cs`), and the place and size are saved when the app goes to the background.
+- **Joystick:** at most half an inch in radius.
+- **Fine-tuning:** from the menu, see decision 41. A first version used a typed chat command; players would never have found it, so it was removed.
+- **Revisit in milestone 7:** full size is turned off on tablets, because nothing could turn it off by touch. Let the player choose once the options window works.
+
+### 41. MobileUO's own menu for size and joystick settings
+- **Problem:** the resize handle sat in the corner where iPadOS starts its own gestures, and the first way to change the size was a chat command nobody would discover.
+- **Choice:** MobileUO's top right button and sliding list, with its **View Scale**, a new **Game View Size** for tablets, and its joystick settings.
+- **Shared code:** `UserPreferences`, `PreferenceEnums` and `OptionEnumView` moved to `Assets/Scripts/MobileUI`, a small assembly both clients can use. The one line of `OptionEnumView` that needed ClassicUO moved to `ClientRunner`. The saved values are the same ones.
+- **Separate:** `MenuPresenter` needs the ClassicUO client, so `TazUOMenu.cs` lays out the same list. It shows only what works with TazUO so far.
+- **One size setting:** View Scale replaces TazUO's `GlobalScale` on touch screens. Its usual 1.25 gives the sizes in decisions 34 and 40. Hide TazUO's own slider in milestone 7.
+- **Resize handle:** stayed half an inch clear of the screen's right and bottom edges, changed by decision 42. iOS edge swipes go to the game first (`deferSystemGesturesMode`), and a second swipe reaches the system. The real app needs that line too.
+- **Revisit:** MobileUO's joystick editor and its other menu entries.
+- **Error console:** stays on by default, as in MobileUO, because players sometimes need to see an error. **Show Error Details** in the menu turns it off. Known harmless errors are fixed where they start instead: preloading Python on iOS now logs a warning (`LegionScripting.cs`).
+- **Console fixes:** a scene without a console got one only after its first error, so that error was missing from it. One is now made at startup. Its `Show` also no longer picks an entry that isn't there, which made it log errors about itself. With TazUO, taps on it don't reach the game.
+
+### 42. Menus, the world map and resize corners by finger
+
+- **Menus:** dragging anywhere on one of TazUO's pop-up menus scrolls it, and only a finger that stays put picks an entry. A tap opens a submenu; TazUO opens them on hover, and the tap used to close the whole menu.
+- **World map:** closed from its own menu, with Save & Close. A top bar button that also closed it was built, tried on the iPad and removed, because scrolling the menu by finger turned out to be enough.
+- **Resize gem:** always in the game view's corner. Near the screen's edge an invisible area beside it, reaching half an inch in, can be dragged as well, so the finger stays clear of iPadOS's gestures. A gem kept half an inch inside the corner worked but looked out of place.
+- **Resize corner of other windows:** 32 units, as on the game view.
+- **Memory, iPad simulator:** the first map adds about 300 MB, and six more rounds of opening and closing add nothing. Repeated long resize drags add nothing. One earlier run went 280 MB higher after the map was reopened and didn't happen again, so watch for it.
+- **Overlay:** `ResizableGump` and `ContextMenuControl`.
+
+## Found by playing on the iPad
+
+What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
+
+| Date | What happened | What changed | Decision | Confirmed on the iPad |
+|---|---|---|---|---|
+| 2026-12-29 | Crash on entering the world | Upload only the changed part of a texture | 32 | yes, 2026-12-30 |
+| 2026-12-29 | Modern character view had names but no graphics | Embedded files named as TazUO expects; portraits saved when the app is left | 33, 37 | not yet |
+| 2026-12-30 | Game view and top bar far too big | Size by inches instead of screen height | 40 | yes, 2026-12-30, at View Scale 1.5 |
+| 2026-12-30 | Game view couldn't be resized | No longer put back to full screen every frame | 40 | yes, 2026-12-30 |
+| 2026-12-30 | Touching the resize corner set off an iPadOS gesture | Handle moved in from the edges; edge swipes go to the game first | 41 | yes, 2026-12-30 |
+| 2026-12-30 | A typed command for size was unacceptable, because nobody would discover it | MobileUO's top right menu instead; command removed | 41 | yes, 2026-12-30 |
+| 2026-12-30 | Hiding the error console was the wrong call, because players sometimes need it | Stays on by default; the harmless Python error fixed at its source | 41 | not yet |
+| 2026-12-30 | View Scale 1.5 is the comfortable one | Default for tablets until the player picks another | 42 | yes, 2026-12-30 |
+| 2026-12-30 | The resize gem moved away from the corner near the screen's edge | It stays in the corner; the space beside it can be dragged too | 42 | yes, 2026-12-30 |
+| 2026-12-30 | The world map couldn't be closed | Its menu scrolls with a finger, down to Save & Close. An X on the map and a toggle in the top bar were tried and removed | 42 | yes, 2026-12-30 |
+| 2026-12-30 | The world map was hard to resize | A larger corner on every resizable window | 42 | yes, 2026-12-30 |
+
+### To verify later
+
+- [ ] **Footsteps on the iPad.** On 2026-12-30 the player heard music and item sounds there, but no footsteps. In the iPad simulator footsteps are asked for and the player heard them, and the iPad's saved settings have them on at volume 50. Check again on the iPad, with music off, on the real shard. The test step `sounds` writes what was played and how loud it was.
+
+**Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.
