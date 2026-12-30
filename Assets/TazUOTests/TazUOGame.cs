@@ -212,6 +212,24 @@ namespace MobileUO.TazUOTests
                         TazUOHost.Finger(1, (int)button.center.x, (int)button.center.y, true);
                         yield return new WaitForSecondsRealtime(0.35f);
                         break;
+                    // "script play name.py" runs one of the player's scripts, "script stop name.py" stops it. "script status" writes
+                    // which are running, "script wait 5" waits until none is, but no longer than that.
+                    case "script":
+                        float started = Time.realtimeSinceStartup;
+
+                        if (words[1].StartsWith("wait "))
+                        {
+                            float limit = float.Parse(words[1].Substring(5));
+
+                            while (TazUOHost.Script("status").Contains(" running") && Time.realtimeSinceStartup - started < limit)
+                                yield return null;
+
+                            Debug.Log($"[TazUO test] waited {(Time.realtimeSinceStartup - started) * 1000:0} ms: {TazUOHost.Script("status")}");
+                            break;
+                        }
+
+                        Debug.Log($"[TazUO test] script {words[1]}: {TazUOHost.Script(words[1])}");
+                        break;
                     case "error":
                         Debug.LogError(words[1]);
                         break;

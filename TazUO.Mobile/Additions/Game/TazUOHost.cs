@@ -320,6 +320,25 @@ namespace ClassicUO
                 + $"setting {ProfileManager.GlobalSettings?.EnableFootstepsSound}, played: {string.Join(", ", Client.Game.Audio.LastPlayedSounds.GetItems())}";
         }
 
+        /// <summary>For automated tests: "play name.py", "stop name.py", "reload", or "status" for what every script is doing.</summary>
+        public static string Script(string command)
+        {
+            using var threading = new DesktopThreading();
+            string[] words = command.Split(new[] { ' ' }, 2);
+            LegionScripting.ScriptFile script = words.Length < 2 ? null : LegionScripting.LegionScripting.LoadedScripts.Find(s => s.FileName == words[1])
+                ?? throw new ArgumentException($"There is no script {words[1]}");
+
+            switch (words[0])
+            {
+                case "play": LegionScripting.LegionScripting.PlayScript(script); break;
+                case "stop": LegionScripting.LegionScripting.StopScript(script); break;
+                case "reload": LegionScripting.LegionScripting.LoadScriptsFromFile(); break;
+            }
+
+            return string.Join(", ", LegionScripting.LegionScripting.LoadedScripts.FindAll(s => s.IsPlaying || s.IsZombie)
+                .ConvertAll(s => s.FileName + (s.IsPlaying ? " running" : " left behind"))) is { Length: > 0 } busy ? busy : "none";
+        }
+
         /// <summary>For automated tests.</summary>
         public static void Type(string text, bool pressReturn = false) => _input?.Type(text, pressReturn);
 
