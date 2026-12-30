@@ -76,14 +76,14 @@ namespace ClassicUO
             return new Rect(found.X, found.Y, found.Width, found.Height);
         }
 
-        /// <summary>For tests: goes through TazUO's "options" or "assistant" window. See <see cref="WindowTour.Run"/> for the commands.</summary>
+        /// <summary>For tests: goes through TazUO's "options" or "assistant" window, or its smaller ones with "window". See <see cref="WindowTour.Run"/> for the commands.</summary>
         public static string Tour(string window, string command)
         {
             using (new DesktopThreading())
                 return WindowTour.Run(window, command);
         }
 
-        /// <summary>For tests: where something is in a Myra window, by its text. See <see cref="WindowTour.Find"/>.</summary>
+        /// <summary>For tests: where something is in a window or menu, by its text. See <see cref="WindowTour.Find"/>.</summary>
         public static Rect FindText(string text)
         {
             using (new DesktopThreading())
@@ -158,6 +158,7 @@ namespace ClassicUO
                 return false;
 
             using var threading = new DesktopThreading();
+            Environment.Busy.Start();
 
             try
             {
@@ -169,6 +170,10 @@ namespace ClassicUO
                 Log.Trace(e.Message);
                 Stop();
                 return false;
+            }
+            finally
+            {
+                Environment.Busy.Stop();
             }
 
             if (!Client.Game.HasExited)
@@ -212,6 +217,7 @@ namespace ClassicUO
 
             try
             {
+                TouchWindows.FinishTyping();
                 profile.DefaultScale = scene.Camera.Zoom;
                 profile.GameWindowPosition = new Microsoft.Xna.Framework.Point(scene.Camera.Bounds.X, scene.Camera.Bounds.Y);
                 profile.GameWindowSize = new Microsoft.Xna.Framework.Point(scene.Camera.Bounds.Width, scene.Camera.Bounds.Height);

@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using ClassicUO.Game;
 using ClassicUO.Game.Managers;
 using ClassicUO.Game.UI;
@@ -38,6 +39,10 @@ namespace ClassicUO
         private static Thickness? _buttonPadding;
         private static bool _targeting;
         private static bool _scrolled;
+
+        private static readonly ConditionalWeakTable<MyraControl, object> Known = new ConditionalWeakTable<MyraControl, object>();
+        private static MyraControl _pressed; // the window a finger went down on
+        private static bool _pressSpent;
 
         /// <summary>What a finger that landed somewhere can do there.</summary>
         internal struct Spot
@@ -91,6 +96,10 @@ namespace ClassicUO
                     spot.Slider = true;
                 }
                 else if (widget is VerticalSlider or SplitPane && spot.Scroller == null)
+                {
+                    return false;
+                }
+                else if (widget is XmlGumpEditorCanvas canvas && TouchWindows.IsOnElement(canvas, point))
                 {
                     return false;
                 }
@@ -158,6 +167,7 @@ namespace ClassicUO
         public static void Prepare(bool fingerDown)
         {
             FitButtons();
+            FollowPress();
             TouchOptions.FitProfile();
             TouchButtons.Update();
             UncoverTargets();
@@ -183,6 +193,42 @@ namespace ClassicUO
                 if (DesktopOf(window).ContextMenu is { BorderBounds.Height: > 0 } menu)
                     KeepOnScreen(menu, menu.ToGlobal(menu.BorderBounds.Location).Y);
             }
+        }
+
+        // Myra's buttons act when they are pressed. If that closes the window or opens another, the window that is then under
+        // the finger would take the rest of the same tap for a new one, and press what happens to be there.
+        private static void FollowPress()
+        {
+            bool held = Input.Mouse.LButtonPressed;
+
+            if (!held)
+            {
+                _pressed = null;
+                _pressSpent = false;
+            }
+            else if (_pressed == null)
+            {
+                _pressed = UIManager.MouseOverControl as MyraControl;
+            }
+
+            for (LinkedListNode<IGui> node = UIManager.Gumps.First; node != null; node = node.Next)
+            {
+                if (node.Value is not MyraControl window || Known.TryGetValue(window, out _))
+                    continue;
+
+                Known.Add(window, null);
+                _pressSpent |= held;
+            }
+        }
+
+        private static MouseInfo ReadMouse()
+        {
+            MouseInfo mouse = Input.Mouse.GetMyraMouseInfo();
+
+            if (_pressSpent || _pressed is { IsDisposed: true } or { IsClosing: true })
+                mouse.IsLeftButtonDown = false;
+
+            return mouse;
         }
 
         // Myra makes one long line of it, which can be wider than the screen
@@ -309,6 +355,8 @@ namespace ClassicUO
             int x = Math.Clamp(window.X, Math.Min(0, title * 2 - window.Width), Math.Max(0, width - title * 2));
             int y = Math.Clamp(window.Y, top, Math.Max(top, height - title));
 
+            TouchWindows.Place(window, root, width, height, top, ref x, ref y);
+
             if (window.Width >= width)
                 x = 0;
 
@@ -331,6 +379,7 @@ namespace ClassicUO
             int less = Math.Max(3, tall - 2);
             _buttonPadding = style.ButtonStyle.Padding = new Thickness(5, tall); // some have a fixed width
             MyraEnvironment.TooltipCreator = MakeTooltip;
+            MyraEnvironment.MouseInfoGetter = ReadMouse;
             style.TextBoxStyle.Padding = new Thickness(3, less);
             style.ComboBoxStyle.Padding = new Thickness(3, less);
             style.ComboBoxStyle.ListBoxStyle.ListItemStyle.Padding = new Thickness(4, less);

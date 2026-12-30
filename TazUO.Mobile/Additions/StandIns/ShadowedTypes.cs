@@ -28,7 +28,10 @@ namespace ClassicUO
         public static bool Is64BitProcess => System.Environment.Is64BitProcess;
         public static bool Is64BitOperatingSystem => System.Environment.Is64BitOperatingSystem;
         public static bool HasShutdownStarted => System.Environment.HasShutdownStarted;
-        public static long WorkingSet => System.Environment.WorkingSet;
+
+        // iOS tells .NET neither of these, for TazUO's profiler. This is what Unity took from the system, and CpuUsage is
+        // the time spent in TazUO's frames.
+        public static long WorkingSet => UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() + UnityEngine.Profiling.Profiler.GetMonoHeapSizeLong();
 
         public static string CurrentDirectory
         {
@@ -58,14 +61,10 @@ namespace ClassicUO
             public TimeSpan TotalTime { get; }
         }
 
-        public static ProcessCpuUsage CpuUsage
-        {
-            get
-            {
-                using Process current = Process.GetCurrentProcess();
-                return new ProcessCpuUsage(current.TotalProcessorTime);
-            }
-        }
+        /// <summary>Runs during TazUO's frames.</summary>
+        internal static readonly Stopwatch Busy = new Stopwatch();
+
+        public static ProcessCpuUsage CpuUsage => new ProcessCpuUsage(Busy.Elapsed);
 
         public static class SpecialFolder
         {
