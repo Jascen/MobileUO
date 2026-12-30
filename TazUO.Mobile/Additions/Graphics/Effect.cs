@@ -84,11 +84,7 @@ namespace Microsoft.Xna.Framework.Graphics
     {
         private readonly List<EffectPass> _items = new List<EffectPass>();
 
-        internal EffectPassCollection(Effect effect)
-        {
-            for (int i = 0; i < effect.Material.passCount; i++)
-                _items.Add(new EffectPass(effect, i));
-        }
+        internal EffectPassCollection(EffectPass pass) => _items.Add(pass);
 
         public int Count => _items.Count;
         public EffectPass this[int index] => _items[index];
@@ -99,18 +95,44 @@ namespace Microsoft.Xna.Framework.Graphics
 
     public sealed class EffectTechnique
     {
-        internal EffectTechnique(Effect effect) => Passes = new EffectPassCollection(effect);
+        internal EffectTechnique(Effect effect, int pass) => Passes = new EffectPassCollection(new EffectPass(effect, pass));
         public EffectPassCollection Passes { get; }
     }
 
-    /// <summary>TazUO's shaders have one technique each, so every name gives that one.</summary>
+    /// <summary>
+    /// TazUO's techniques have one pass each, so a technique is a Unity pass of the same name. A shader with only one
+    /// technique leaves its pass without a name.
+    /// </summary>
     public sealed class EffectTechniqueCollection
     {
-        private readonly EffectTechnique _only;
-        internal EffectTechniqueCollection(Effect effect) => _only = new EffectTechnique(effect);
-        public int Count => 1;
-        public EffectTechnique this[int index] => _only;
-        public EffectTechnique this[string name] => _only;
+        private readonly Effect _effect;
+        private readonly EffectTechnique[] _items;
+
+        internal EffectTechniqueCollection(Effect effect)
+        {
+            _effect = effect;
+            _items = new EffectTechnique[effect.Material.passCount];
+
+            for (int i = 0; i < _items.Length; i++)
+                _items[i] = new EffectTechnique(effect, i);
+        }
+
+        public int Count => _items.Length;
+        public EffectTechnique this[int index] => _items[index];
+
+        public EffectTechnique this[string name]
+        {
+            get
+            {
+                if (_items.Length == 1)
+                    return _items[0];
+
+                int pass = _effect.Material.FindPass(name);
+
+                // XNA gives null, which would only fail later, while drawing
+                return pass >= 0 ? _items[pass] : throw new KeyNotFoundException($"{_effect.Material.shader.name} has no pass named {name}.");
+            }
+        }
     }
 
     public class Effect : GraphicsResource
