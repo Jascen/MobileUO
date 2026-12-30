@@ -6,7 +6,7 @@ TazUO runs its Python scripts with IronPython, which never ran on IL2CPP (decisi
 
 **Go for iOS.** In an IL2CPP build with High stripping, scripts read the player's state, moved items and were stopped safely, through TazUO's real script API. The game stayed at 60 frames a second.
 
-- **A real iPad still has to confirm it.** Everything here ran in the iOS Simulator. A build for a device links, and the app and all 54 frameworks in it have valid signatures, but it was not installed.
+- **A real iPad still has to confirm it.** Everything here ran in the iOS Simulator. A build for a device links, and the app and all 54 frameworks in it have valid signatures, but it was not installed. It was made just before the last fix (number 8 below), which changed one line of Python and was tested in the simulator only.
 - **Android was not tried.** The Android tools aren't installed. python.org has CPython for Android too, from 3.14 on, but nothing here says that it works in MobileUO.
 - **Scripts can't use .NET** (`clr`, `System`). None of the 51 public scripts looked at does.
 
@@ -37,7 +37,7 @@ The starting times are from a small C program in the simulator, without Unity. A
 
 ## How it works
 
-- **Python** is the official iOS build from python.org, 3.15.3. It is the first version with a ready-made iOS download; 3.13 and 3.14 have none. It isn't in git. `MOBILEUO_PYTHON` says where it is, and `iOSPython.cs` puts it into the app when Xcode builds.
+- **Python** is the official iOS build from python.org, 3.15.3. It is the first version with a ready-made iOS download; 3.13 and 3.14 have none. The download matched python.org's checksum and its signature file; the signing certificate's own chain wasn't checked. It isn't in git. `MOBILEUO_PYTHON` says where it is, and `iOSPython.cs` puts it into the app when Xcode builds.
 - **Each script has its own interpreter** with its own lock, so scripts run side by side and a stuck one doesn't hold up another.
 - **The bridge** finds members of TazUO's API by reflection when a script first uses a type. No code is generated, neither when building nor when running. It converts numbers, text, lists, enums, objects and functions both ways, and picks between overloads.
 - **No TazUO file was copied for it.** Stand-ins with IronPython's names (`ScriptEngine`, `ScriptScope` and so on) take its place, all in `Additions/Python`.
@@ -106,6 +106,7 @@ IronPython's DLLs, 5.8 MB as packages, are still in the app. Only TazUO's Consta
 - Scripts can share numbers, text, lists, dictionaries and the game's objects. Sharing a function or an object of the script's own gives an error.
 - These modules don't import: `faulthandler`, `tracemalloc`, `grp`, `pwd`, `readline`, `syslog`, and those left out to save space.
 - **Public scripts:** 51 from PlayTazUO/PublicLegionScripts were read. All are valid for Python 3.15 and import only common modules. They were not run.
+- **Examples in TazUO's own source:** none of the 194 use .NET. 14 are fragments that aren't valid Python by themselves.
 - Python 3.15 is stricter and newer than IronPython's 3.4 in places. That wasn't looked at further.
 
 ## What only a real iPad can prove

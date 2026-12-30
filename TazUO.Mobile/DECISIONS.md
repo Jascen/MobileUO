@@ -195,7 +195,7 @@ The iOS half of milestone 3 is done. Android hasn't been tried, so the milestone
 - Saved passwords: TazUO scrambles them with a key made from the device's name. That is weak protection, and renaming the device may lose them. Decide in milestone 13 whether to use the phone's own secure storage.
 - Sound plays through a new buffer queue that hasn't been listened to on a device.
 - `TazUO.dll` is build output and isn't in git, because each update would add 16 MB to the history. Build it first (see the README): without it, `TazUO.Tests` doesn't compile. CI should build it from milestone 13.
-- C# reflection used by Python scripting is stripped on iOS (`ScriptHost` has no constructor). In the Mac editor it can't load `libMono.Unix.dylib`, which is Intel only. Both belong to milestone 10.
+- C# reflection used by Python scripting is stripped on iOS (`ScriptHost` has no constructor). In the Mac editor it can't load `libMono.Unix.dylib`, which is Intel only. Both belong to milestone 10. *Since decision 69, scripts on iOS use CPython instead. In the editor they still don't run.*
 
 ## Milestone 4: play the game
 
