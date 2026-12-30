@@ -512,7 +512,7 @@ Decision 68, about IronPython, is on the branch `spike/tazuo-ironpython`.
 - **Problem:** a script waits for the game at each call. On a desktop TazUO answers calls in the time between two frames (`ProcessQueueFor`). Unity keeps that time for itself, so a script got only a few answers in a frame. The player's lumberjack radar took 3.4 s to open its window and 4.6 s for each **Detect**.
 - **Choice:** while a script runs, `TazUOHost.ServeScripts` goes on answering until 8 ms of the frame have passed, or no script has asked for anything for 0.2 ms. The same steps now take 0.05 s and 0.01 s.
 - **Cost:** a script that calls the game without a pause takes about 8 ms of each 16 ms frame. The simulator still held 60 frames a second. Battery use, and a slower phone, weren't measured. With no script running nothing changes.
-- **Tried with:** the player's own script, unchanged. See "A real script" in [SPIKE-RESULTS.md](SPIKE-RESULTS.md). Not yet on the iPad.
+- **Tried with:** the player's own script, unchanged. See "A real script" in [SPIKE-RESULTS.md](SPIKE-RESULTS.md). On 2026-12-30 the player confirmed it on the iPad, on the real shard: the radar is instant, chopping copes with the shard's delays, logs are moved when overweight, and the game stays smooth.
 
 ## Found by playing on the iPad
 
@@ -533,11 +533,14 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 | 2026-12-30 | The world map was hard to resize | A larger corner on every resizable window | 42 | yes, 2026-12-30 |
 | 2026-12-30 | Options couldn't be opened | Myra windows draw and work by touch, and Options fits the screen | 43-54 | yes, 2026-12-30 |
 | 2026-12-30 | Settings that don't work on a phone were hidden, so nobody would know they exist | Shown greyed out, with the reason on a tap | 53 | yes, 2026-12-30 |
+| 2026-12-30 | A script's window took seconds to open (found in the simulator, with the player's own script) | Scripts are answered in the spare time of a frame | 70 | yes, 2026-12-30 |
+| 2026-12-30 | The squares of that script's radar are a little small for a finger, even on an iPad | Nothing yet. The script makes them 14 units wide, for a mouse | - | open |
 
 ### To verify later
 
 - [x] **Footsteps on the iPad.** The player heard them there on 2026-12-30, in a later build. Why they were missing before was never found. Earlier note: On 2026-12-30 the player heard music and item sounds there, but no footsteps. In the iPad simulator footsteps are asked for and the player heard them, and the iPad's saved settings have them on at volume 50. Check again on the iPad, with music off, on the real shard. The test step `sounds` writes what was played and how loud it was.
 - [ ] **Typing in the Options search box.** Once in eight tries on the iPhone simulator, scripted text didn't arrive in the box. It was right after the app was installed, and five more tries after restarting the simulator all worked. Watch for it with a real keyboard on a phone. Typing there worked for the player on the iPad on 2026-12-30.
+- [ ] **Small buttons in windows that scripts make.** In TazUO's Myra windows a tap just beside a button counts (47-51). Windows made by scripts are of the older kind, where it doesn't. See if the nearest button can take such a tap there too, so that scripts needn't be changed.
 - [ ] **An Assistant agent on the iPad.** The player tried everything else in that session, but not this.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.

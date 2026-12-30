@@ -64,7 +64,7 @@ In IL2CPP simulator builds with High stripping, on an iPhone 17 Pro and an iPad 
 
 ## A real script
 
-The player asked for a public script they use: the [lumberjack radar](https://github.com/Jascen/tazuo-scripts/blob/main/tsai-compiled/gather/lumberjack-radar.py), v1.3, 955 lines. It ran unchanged in the simulators, against a stand-in shard with a hatchet and trees to chop.
+The player asked for a public script they use: the [lumberjack radar](https://github.com/Jascen/tazuo-scripts/blob/main/tsai-compiled/gather/lumberjack-radar.py), v1.3, 955 lines. It ran unchanged in the simulators, against a stand-in shard with a hatchet and trees to chop. The player then used it on a real iPad, on the real shard: fast, smooth, and it chopped and moved logs. Its radar squares are a little small for a finger.
 
 | | Result |
 |---|---|
