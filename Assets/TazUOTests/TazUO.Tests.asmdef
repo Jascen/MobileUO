@@ -1,0 +1,21 @@
+{
+    "name": "TazUO.Tests",
+    "rootNamespace": "MobileUO.TazUOTests",
+    "references": [
+        "UnityEngine.UI",
+        "MobileUO.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "TazUO.dll",
+        "Microsoft.Data.Sqlite.dll",
+        "SQLitePCLRaw.core.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
