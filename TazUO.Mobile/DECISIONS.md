@@ -475,6 +475,40 @@ Still open from decision 45: interface text is slightly soft. It is readable on 
 - **After a restart,** names and settings were compared, but not the colours picked for highlighting and bands.
 - **Not tried:** Import in the XML gump editor past iOS's question, pressing Create for a new action bar, OK on "Delete All" for tooltip overrides, voting in a poll, which would reach TazUO's real one; map alerts beyond their menu; moving markers between files, and converting old marker files; a real keyboard.
 
+## Milestone 10: Python scripts (go/no-go)
+
+### 68. IronPython: stopped before it ran on IL2CPP
+- **Question:** can the Python that TazUO uses, IronPython 3.4.2, run where code can't be made at run time?
+- **Choice:** stop working on it. It never ran in an IL2CPP build, and every step needed another workaround inside IronPython. CPython is to be looked at next, so milestone 10 has no final answer yet.
+- **It doesn't strictly need JIT.** IronPython has its own interpreter. On the Mac, .NET 10 can forbid run-time code (`IsDynamicCodeSupported=false`), which is close to IL2CPP but not the same.
+
+| On the Mac, .NET 10 | Normal | Run-time code forbidden | Forbidden, with workarounds 1 and 2 |
+|---|---|---|---|
+| Test scripts that pass, of 51 | 51 | 0 | 48 |
+| Standard library modules that import | 167 | not tried | 167 |
+| 300,000 passes of a loop | 0.07 s | - | 0.23 s |
+| 50,000 calls to a Python method | 0.01 s | - | 0.17 s |
+| 50,000 reads from a C# object | 0.02 s | - | 0.04 s |
+
+- **Workarounds so far:**
+  1. Fill a private delegate cache in the DLR (`LightLambda._runCache`), and never compile (`CompilationThreshold`, `LightweightScopes`).
+  2. Generate the .NET types behind Python classes ahead of time, 88 of them, and register them through private members. Built-in exceptions need none.
+  3. Repair two methods of those types that Unity's stripper can't write.
+  4. Change `IronPython.dll` and `IronPython.Modules.dll` themselves. IL2CPP rejects an `object` parameter whose default is a number, which happens in five places when the DLLs are kept whole.
+- **Where it stopped:** with all four, IL2CPP still refused the build, on the generated type for `datetime.date` ("Stack empty" in `replace`). Leaving that type out might get past it. That wasn't tried: the limit had been set at one more failed build.
+- **Would stay broken with workarounds 1 and 2:** a call with more than about 15 arguments, and passing a Python function where .NET wants a delegate. `async` isn't supported by IronPython at all.
+- **Stopping an endless loop:** TazUO's own way, `Thread.Interrupt`, doesn't stop one that never waits. A trace function and a check added to `while` both did, within 2 ms, on the Mac.
+
+| | Mac, run-time code forbidden | iOS Simulator | Real iPad | Android |
+|---|---|---|---|---|
+| Runs a script | yes, with workarounds | no, the app didn't build | not tried | not tried |
+| Reads and calls a C# object | yes, a stand-in for TazUO's API | not reached | not tried | not tried |
+| Reads player state, moves an item | not tried | not reached | not tried | not tried |
+| Stops an endless loop | yes | not reached | not tried | not tried |
+| App size, memory, speed on a phone | - | not measured | not tried | not tried |
+
+- **Not changed:** nothing in the game. TazUO still tries to preload IronPython, which logs a warning on iOS (41).
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
