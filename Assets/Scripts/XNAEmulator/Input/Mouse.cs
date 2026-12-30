@@ -95,7 +95,8 @@ namespace Microsoft.Xna.Framework.Input
             //    x1,
             //    x2
             //);
-            return new MouseState();
+            // Only the wheel is kept here; the rest arrives as events
+            return new MouseState(0, 0, INTERNAL_MouseWheel, ButtonState.Released, ButtonState.Released, ButtonState.Released, ButtonState.Released, ButtonState.Released);
         }
 
         /// <summary>
