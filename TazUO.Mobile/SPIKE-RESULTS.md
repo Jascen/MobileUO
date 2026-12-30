@@ -33,7 +33,7 @@ Speed. The two were not measured in the same place: IronPython on a Mac in .NET 
 | 50,000 reads from a C# object | 0.02 s | 0.04 s | 0.01 to 0.03 s |
 | 50,000 calls to a C# method | - | - | 0.03 s |
 
-The starting times are from a small C program in the simulator, without Unity. A call that TazUO passes to the game's main thread takes about 8 ms, because it waits for the next frame. That is TazUO's own design.
+The starting times are from a small C program in the simulator, without Unity. A call that TazUO passes to the game's main thread took about 8 ms at first, because it waited for the next frame. Scripts are now also answered in the spare time of a frame, as on a desktop, see [A real script](#a-real-script) and decision 70.
 
 ## How it works
 
@@ -61,6 +61,29 @@ In IL2CPP simulator builds with High stripping, on an iPhone 17 Pro and an iPad 
 | 24 times started and stopped at odd moments, with threads and callbacks | all stopped, nothing left behind |
 
 **The API's size:** 69 classes, 10 enums, about 325 methods and 333 properties. The bridge is generic, so it covers them all in principle. A sample was called, not every one. Of 176 names used by TazUO's documentation and the public scripts, five aren't there: `ApiUiGump` and `ApiUiTextBox` are names of types, and TazUO's own API has no `IsProcessingMoveQue`, `QueMoveItem` or `TargetLand` by those names.
+
+## A real script
+
+The player asked for a public script they use: the [lumberjack radar](https://github.com/Jascen/tazuo-scripts/blob/main/tsai-compiled/gather/lumberjack-radar.py), v1.3, 955 lines. It ran unchanged in the simulators, against a stand-in shard with a hatchet and trees to chop.
+
+| | Result |
+|---|---|
+| Its window, with 169 radar buttons | yes, by touch |
+| **Detect**: finds trees, colours them, marks them on the radar | yes |
+| Tap a tree on the radar: equips the hatchet, walks there, uses it, targets the tree | yes; the shard logged the target and gave logs |
+| Overweight: moves the logs into the chosen container | yes |
+| The container is remembered after the app is closed | yes |
+| Stopped in the middle; its window closes | yes, in 31 ms |
+| Hotkeys `Q` and `E` | not tried; they need a keyboard. `Q` is also the **Detect** button, `E` (harvest the closest) has none |
+
+It showed a problem that small scripts hid. It makes well over a thousand calls to build its window, and each waited for a frame:
+
+| iPhone simulator | Before | After decision 70 |
+|---|---|---|
+| Opening the window | 3.39 s | 0.05 s |
+| **Detect** | 4.57 s | 0.01 s |
+| Calls a second, from a script that does nothing else | not measured | about 59,000 |
+| Frames a second meanwhile | 60 | 60 |
 
 ## Stopping a script
 

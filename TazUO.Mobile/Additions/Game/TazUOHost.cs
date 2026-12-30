@@ -1,6 +1,7 @@
 // MobileUO: the one door between Unity scripts and TazUO. Everything else in the DLL is internal to it.
 
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using System.Runtime.CompilerServices;
@@ -35,6 +36,7 @@ namespace ClassicUO
     {
         private const float UnitsPerInch = 170; // an iPhone 17 Pro shows about 195
         private const float UsualScale = 1.25f; // MobileUO's own default for its View Scale
+        private const int ScriptTime = 8; // milliseconds of a frame, of the 16 there are, until which scripts are answered
         private const int RoomyHeight = 700; // from here a game window smaller than the screen makes sense
 
         private static UnityInput _input;
@@ -161,12 +163,14 @@ namespace ClassicUO
                 return false;
 
             using var threading = new DesktopThreading();
+            long started = Stopwatch.GetTimestamp();
             Environment.Busy.Start();
 
             try
             {
                 _input.Send();
                 Client.Game.Tick(seconds, FitScreen);
+                ServeScripts(started + ScriptTime * Stopwatch.Frequency / 1000);
             }
             catch (TazUOExitException e)
             {
@@ -184,6 +188,32 @@ namespace ClassicUO
 
             Stop();
             return false;
+        }
+
+        /// <summary>
+        /// A script waits for the game at each call it makes. On a desktop TazUO answers them in the time between two frames,
+        /// which Unity keeps for itself, so a script would get only a few answers in a frame. This goes on answering until the
+        /// frame has taken so long, or no script has asked for anything for a moment.
+        /// </summary>
+        private static void ServeScripts(long deadline)
+        {
+            if (LegionScripting.LegionScripting.RunningScripts.Count == 0)
+                return;
+
+            long patience = Stopwatch.Frequency / 5000; // 0.2 ms
+            long asked = Stopwatch.GetTimestamp();
+
+            for (long now = asked; now < deadline && now - asked < patience; now = Stopwatch.GetTimestamp())
+            {
+                if (MainThreadQueue.Count == 0)
+                {
+                    Thread.SpinWait(20); // a sleep could take longer than there is
+                    continue;
+                }
+
+                MainThreadQueue.ProcessQueue();
+                asked = Stopwatch.GetTimestamp();
+            }
         }
 
         /// <summary>Copies the last frame to the screen, or to a texture.</summary>

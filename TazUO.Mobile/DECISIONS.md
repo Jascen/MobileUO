@@ -508,6 +508,12 @@ Decision 68, about IronPython, is on the branch `spike/tazuo-ironpython`.
 - **Line numbers in errors can be too low.** TazUO removes `import API` and the blank lines after it before a script runs. That is TazUO's own code, so a desktop should have it too; that wasn't tried.
 - **Revisit:** before Android.
 
+### 70. Scripts are answered in the spare time of a frame
+- **Problem:** a script waits for the game at each call. On a desktop TazUO answers calls in the time between two frames (`ProcessQueueFor`). Unity keeps that time for itself, so a script got only a few answers in a frame. The player's lumberjack radar took 3.4 s to open its window and 4.6 s for each **Detect**.
+- **Choice:** while a script runs, `TazUOHost.ServeScripts` goes on answering until 8 ms of the frame have passed, or no script has asked for anything for 0.2 ms. The same steps now take 0.05 s and 0.01 s.
+- **Cost:** a script that calls the game without a pause takes about 8 ms of each 16 ms frame. The simulator still held 60 frames a second. Battery use, and a slower phone, weren't measured. With no script running nothing changes.
+- **Tried with:** the player's own script, unchanged. See "A real script" in [SPIKE-RESULTS.md](SPIKE-RESULTS.md). Not yet on the iPad.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
