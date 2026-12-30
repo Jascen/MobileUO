@@ -1,0 +1,119 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Builds official TazUO (external/TazUO, never edited) plus MobileUO's overlay and additions
+    into one DLL that Unity can load. See README.md in this folder.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>preview</LangVersion>
+    <AssemblyName>TazUO</AssemblyName>
+    <RootNamespace>ClassicUO</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <DebugType>portable</DebugType>
+    <Configuration Condition="'$(Configuration)' == ''">Release</Configuration>
+    <DefineConstants>$(DefineConstants);FNA;MOBILEUO_DLL</DefineConstants>
+    <NoWarn>$(NoWarn);CS0108;CS0162;CS0168;CS0169;CS0219;CS0414;CS0436;CS0649;CS0067;CS1030;CS8632;CS1591;CS0618;CS8981;NU1701</NoWarn>
+    <!-- Keep build output out of Assets and out of git -->
+    <BaseOutputPath>$(MSBuildThisFileDirectory)bin/</BaseOutputPath>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+
+    <ProjectRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)../'))</ProjectRoot>
+    <TazRoot>$(ProjectRoot)external/TazUO/</TazRoot>
+    <OverlayRoot>$(MSBuildThisFileDirectory)Overlay/</OverlayRoot>
+    <UnityScripts>$(ProjectRoot)Assets/Scripts/</UnityScripts>
+    <UnityPackages>$(ProjectRoot)Assets/Packages/</UnityPackages>
+    <UnityOutput>$(ProjectRoot)Assets/Plugins/TazUO/</UnityOutput>
+
+    <!-- Shown on the login screen and sent to some shards, so it must be TazUO's own -->
+    <AssemblyVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(TazRoot)src/ClassicUO.Client/ClassicUO.Client.csproj')), 'AssemblyVersion.([0-9.]+)').Groups[1].Value)</AssemblyVersion>
+    <FileVersion>$(AssemblyVersion)</FileVersion>
+
+    <!-- Unity version comes from the project; pass -p:UnityManaged=... for a non-standard install -->
+    <UnityVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(ProjectRoot)ProjectSettings/ProjectVersion.txt')), 'm_EditorVersion: (\S+)').Groups[1].Value)</UnityVersion>
+    <UnityManaged Condition="'$(UnityManaged)' == '' and $([MSBuild]::IsOSPlatform('OSX'))">/Applications/Unity/Hub/Editor/$(UnityVersion)/Unity.app/Contents/Resources/Scripting/Managed/UnityEngine/</UnityManaged>
+    <UnityManaged Condition="'$(UnityManaged)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">C:/Program Files/Unity/Hub/Editor/$(UnityVersion)/Editor/Data/Managed/UnityEngine/</UnityManaged>
+    <UnityManaged Condition="'$(UnityManaged)' == ''">/opt/unity/Editor/Data/Managed/UnityEngine/</UnityManaged>
+  </PropertyGroup>
+
+  <!-- TazUO, minus files the overlay replaces -->
+  <ItemGroup>
+    <TazSource Include="$(TazRoot)src/ClassicUO.Utility/**/*.cs;$(TazRoot)src/ClassicUO.IO/**/*.cs;$(TazRoot)src/ClassicUO.Assets/**/*.cs;$(TazRoot)src/ClassicUO.Renderer/**/*.cs;$(TazRoot)src/ClassicUO.CUOAPI/**/*.cs;$(TazRoot)src/ClassicUO.Client/**/*.cs"
+               Exclude="$(TazRoot)src/**/obj/**;$(TazRoot)src/**/bin/**" />
+    <!-- Myra (windows) and the asset library it uses -->
+    <TazSource Include="$(TazRoot)external/Myra/src/Myra/**/*.cs" Exclude="$(TazRoot)external/Myra/src/Myra/Platform/**;$(TazRoot)external/Myra/src/Myra/obj/**;$(TazRoot)external/Myra/src/Myra/bin/**" />
+    <TazSource Include="$(TazRoot)external/XNAssets/src/XNAssets/**/*.cs;$(TazRoot)external/XNAssets/src/XNAssets.FontStashSharp/**/*.cs" Exclude="$(TazRoot)external/XNAssets/src/**/obj/**;$(TazRoot)external/XNAssets/src/**/bin/**" />
+
+    <OverlaySource Include="$(OverlayRoot)**/*.cs" />
+    <OverlayOriginal Include="@(OverlaySource->'$(TazRoot)%(RecursiveDir)%(Filename)%(Extension)')" />
+    <TazSource Remove="@(OverlayOriginal)" />
+
+    <Compile Include="@(TazSource)" LinkBase="TazUO" />
+    <Compile Include="@(OverlaySource)" />
+    <Compile Include="Additions/**/*.cs" />
+  </ItemGroup>
+
+  <!-- C# scripting needs a compiler at run time; Additions/Stubs/CSharpScripts.cs stands in -->
+  <!-- FontStashSharp: TazUO's own copy, plus the font rasterizer Unity already keeps -->
+  <ItemGroup>
+    <Compile Remove="$(TazRoot)src/ClassicUO.Client/LegionScripting/Analysis/CSharp/**" />
+    <!-- Loads desktop native libraries; nothing calls it -->
+    <Compile Remove="$(TazRoot)src/ClassicUO.Client/DllMap.cs" />
+    <Compile Include="$(TazRoot)external/FontStashSharp/src/FontStashSharp/**/*.cs;$(TazRoot)external/FontStashSharp/src/XNA/*.cs"
+             Exclude="$(TazRoot)external/FontStashSharp/src/**/obj/**;$(TazRoot)external/FontStashSharp/src/**/Properties/**" LinkBase="FontStashSharp" />
+    <Compile Include="$(UnityScripts)FontStashSharp/FontStashSharp/Rasterizers/**/*.cs;$(UnityScripts)FontStashSharp/StbTrueType/**/*.cs" LinkBase="UnityLayer/FontStashSharp" />
+  </ItemGroup>
+
+  <!-- Unity layer, compiled from where Unity already keeps it so there is only one copy.
+       Additions/Graphics, Game and Audio replace the files left out here. The old game still uses those. -->
+  <ItemGroup>
+    <ReplacedLayer Include="$(UnityScripts)XNAEmulator/Graphics/GraphicsDevice.cs;$(UnityScripts)XNAEmulator/Graphics/MeshHolder.cs;$(UnityScripts)XNAEmulator/Graphics/SpriteBatch.cs;$(UnityScripts)XNAEmulator/Graphics/VertexBuffer.cs;$(UnityScripts)XNAEmulator/Graphics/IndexBuffer.cs;$(UnityScripts)XNAEmulator/Graphics/Texture2D.cs;$(UnityScripts)XNAEmulator/Graphics/RenderTarget2D.cs;$(UnityScripts)XNAEmulator/Graphics/SamplerStateCollection.cs;$(UnityScripts)XNAEmulator/Graphics/Effect/Effect.cs" />
+    <ReplacedLayer Include="$(UnityScripts)XNAEmulator/Game/Game.cs;$(UnityScripts)XNAEmulator/Game/GameWindow.cs;$(UnityScripts)XNAEmulator/Game/UnityGameWindow.cs;$(UnityScripts)XNAEmulator/Game/GraphicsDeviceManager.cs" />
+    <ReplacedLayer Include="$(UnityScripts)XNAEmulator/Audio/DynamicSoundEffectInstance.cs;$(UnityScripts)XNAEmulator/Audio/SoundEffect.cs" />
+    <Compile Include="$(UnityScripts)XNAEmulator/**/*.cs" Exclude="@(ReplacedLayer)" LinkBase="UnityLayer/XNAEmulator" />
+    <Compile Include="$(UnityScripts)UnityMainThreadDispatcher.cs" LinkBase="UnityLayer" />
+    <Compile Include="$(UnityScripts)MP3Sharp/MP3Sharp/**/*.cs" Exclude="$(UnityScripts)MP3Sharp/**/obj/**;$(UnityScripts)MP3Sharp/**/bin/**" LinkBase="UnityLayer/MP3Sharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- TazUO looks these up by assembly name, which is TazUO here rather than ClassicUO.Assets -->
+    <EmbeddedResource Include="$(TazRoot)src/ClassicUO.Assets/fonts/*.ttf" LogicalName="TazUO.fonts.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(TazRoot)src/ClassicUO.Assets/gumpartassets/*.png" LogicalName="TazUO.gumpartassets.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(TazRoot)src/ClassicUO.Client/Game/Managers/DefaultSpellIndicatorConfig.json" LogicalName="ClassicUO.Game.Managers.DefaultSpellIndicatorConfig.json" />
+    <EmbeddedResource Include="$(TazRoot)src/ClassicUO.Client/Configuration/language.ini" LogicalName="ClassicUO.Configuration.language.ini" />
+    <EmbeddedResource Include="$(TazRoot)external/Myra/src/Myra/Resources/**/*.*" LogicalName="TazUO.Resources.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- Reference the same DLLs Unity ships, so compile-time and run-time versions match -->
+  <ItemGroup>
+    <Reference Include="$(UnityManaged)UnityEngine*.dll" Private="false" />
+    <Reference Include="$(UnityPackages)*/lib/netstandard2.*/*.dll" Private="false" />
+    <Reference Include="$(ProjectRoot)Assets/Plugins/Newtonsoft.Json.dll" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="Generators/Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <Analyzer Include="$(UnityPackages)System.Text.Json.9.0.2/analyzers/dotnet/roslyn4.4/cs/System.Text.Json.SourceGeneration.dll" />
+    <!-- Myra's own dependencies. Unity doesn't have them, so they are copied beside TazUO.dll -->
+    <PackageReference Include="AssetManagementBase" Version="0.7.1" GeneratePathProperty="true" />
+    <PackageReference Include="info.lundin.math.dll" Version="1.2.6" GeneratePathProperty="true" />
+  </ItemGroup>
+
+  <Target Name="CheckInputs" BeforeTargets="CoreCompile">
+    <Error Condition="!Exists('$(TazRoot)src/ClassicUO.Assets')" Text="TazUO source is missing. Run: git submodule update --init external/TazUO" />
+    <Error Condition="!Exists('$(TazRoot)external/Myra/src/Myra') or !Exists('$(TazRoot)external/XNAssets/src/XNAssets') or !Exists('$(TazRoot)external/FontStashSharp/src/XNA')" Text="TazUO's own libraries are missing. See Build in TazUO.Mobile/README.md" />
+    <Error Condition="!Exists('$(UnityManaged)UnityEngine.dll')" Text="Unity $(UnityVersion) was not found at $(UnityManaged). Pass -p:UnityManaged=&lt;folder&gt;/" />
+    <Error Condition="'%(OverlayOriginal.Identity)' != '' and !Exists('%(OverlayOriginal.FullPath)')" Text="Overlay file has no TazUO original: %(OverlayOriginal.Identity)" />
+  </Target>
+
+  <Target Name="CopyToUnity" AfterTargets="Build">
+    <ItemGroup>
+      <ShipToUnity Include="$(TargetPath);$(TargetDir)$(TargetName).pdb" />
+      <ShipToUnity Include="$(PkgAssetManagementBase)/lib/netstandard2.0/*.dll;$(Pkginfo_lundin_math_dll)/lib/netstandard2.0/*.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(ShipToUnity)" DestinationFolder="$(UnityOutput)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>
