@@ -28,6 +28,7 @@ namespace ClassicUO
         // In inches
         public const float Reach = 0.12f; // how far beside a control a finger may land
         private const float CornerReach = 0.17f; // for dragging a window's corner
+        private const float BarReach = 0.05f; // beside a scroll bar, which is thin and often right at a window's edge
         private const float RowHeight = 0.2f;
 
         // MyraControl keeps its desktop to itself, and has no other way to ask what is inside a window
@@ -55,6 +56,15 @@ namespace ClassicUO
 
             /// <summary>On a slider, which only a sideways drag moves.</summary>
             public bool Slider;
+
+            /// <summary>On a scroll bar, which a drag moves with the finger instead of the list.</summary>
+            public Orientation? Bar;
+
+            /// <summary>On a window's edge, and which way that runs. A drag along it scrolls, and one across it resizes the window.</summary>
+            public Orientation? Edge;
+
+            /// <summary>Where to take the window to resize it: its border, because lists and text run on under their scroll bars.</summary>
+            public Point? Grip;
         }
 
         public static float Inch => UnityEngine.Screen.dpi > 0 ? UnityEngine.Screen.dpi / Client.Game.RenderScale : 170;
@@ -86,7 +96,10 @@ namespace ClassicUO
             spot = default;
             _scrolled = false;
 
-            if (control is not MyraControl window || !FindUnder(window, point) || IsOnResizer(window, point))
+            if (control is not MyraControl window || !FindUnder(window, point) || IsOnResizer(window, ref point, ref spot))
+                return false;
+
+            if (spot.Edge != null && !FindUnder(window, point))
                 return false;
 
             foreach (Widget widget in Under)
@@ -113,10 +126,11 @@ namespace ClassicUO
 
                     Point local = viewer.ToLocal(point);
 
-                    if (IsOnThumb(viewer, local))
-                        return false;
-
                     spot.Scroller = viewer;
+                    spot.Bar = BarAt(viewer, local);
+
+                    if (spot.Bar != null)
+                        return true;
                 }
                 else if (widget.IsDraggable && widget is not Window && spot.Scroller == null)
                 {
@@ -394,7 +408,8 @@ namespace ClassicUO
             style.VerticalMenuStyle.LabelStyle.Margin = new Thickness(4, less);
         }
 
-        private static bool IsOnResizer(MyraControl window, Point point)
+        // A corner always resizes. An edge only does if the drag goes across it; for that, the point moves to what is beside the edge.
+        private static bool IsOnResizer(MyraControl window, ref Point point, ref Spot spot)
         {
             if (DesktopOf(window).Root is not ResizableWindow { IsCurrentlyResizable: true } root || Under[Under.Count - 1] != root)
                 return false;
@@ -403,18 +418,58 @@ namespace ClassicUO
             int edge = (int)root.Props.Resize.EdgeTriggerBandWidthPx, corner = (int)root.Props.Resize.CornerTriggerRadiusPx;
             int x = Math.Min(point.X - bounds.Left, bounds.Right - point.X);
             int y = Math.Min(point.Y - bounds.Top, bounds.Bottom - point.Y);
-            return x <= edge || y <= edge || x * x + y * y <= corner * corner;
+
+            var grip = new Point(point.X - bounds.Left < bounds.Right - point.X ? bounds.Left + 1 : bounds.Right - 2, bounds.Bottom - 2);
+
+            if (x * x + y * y <= corner * corner)
+            {
+                // The upper ones have the title bar's buttons
+                if (point.Y > bounds.Center.Y)
+                    spot.Grip = grip;
+
+                return true;
+            }
+
+            if (x <= edge)
+            {
+                spot.Edge = Orientation.Vertical;
+                spot.Grip = new Point(grip.X, point.Y);
+                point.X = Math.Clamp(point.X, bounds.Left + edge + 1, bounds.Right - edge - 1);
+            }
+            else if (y <= edge)
+            {
+                spot.Edge = Orientation.Horizontal;
+                spot.Grip = new Point(point.X, point.Y > bounds.Center.Y ? grip.Y : bounds.Top + 1);
+                point.Y = Math.Clamp(point.Y, bounds.Top + edge + 1, bounds.Bottom - edge - 1);
+            }
+
+            return false;
         }
 
-        private static bool IsOnThumb(ScrollViewer viewer, Point local)
+        private static Orientation? BarAt(ScrollViewer viewer, Point local)
         {
-            Point thumb = viewer.ThumbPosition;
-            Rectangle vertical = viewer._verticalScrollbarThumb, horizontal = viewer._horizontalScrollbarThumb;
-            vertical.Y += thumb.Y;
-            horizontal.X += thumb.X;
+            int reach = (int)(BarReach * Inch);
+            Rectangle vertical = viewer._verticalScrollbarFrame, horizontal = viewer._horizontalScrollbarFrame;
+            vertical.Inflate(reach, 0);
+            horizontal.Inflate(0, reach);
 
-            return viewer._verticalScrollingOn && viewer.ShowVerticalScrollBar && vertical.Contains(local)
-                || viewer._horizontalScrollingOn && viewer.ShowHorizontalScrollBar && horizontal.Contains(local);
+            if (viewer._verticalScrollingOn && viewer.ShowVerticalScrollBar && vertical.Contains(local))
+                return Orientation.Vertical;
+
+            return viewer._horizontalScrollingOn && viewer.ShowHorizontalScrollBar && horizontal.Contains(local) ? Orientation.Horizontal : null;
+        }
+
+        /// <summary>Where a list is after its scroll bar was dragged by some distance.</summary>
+        public static Point DragBar(ScrollViewer viewer, Orientation bar, Point from, float x, float y)
+        {
+            Point most = viewer.ScrollMaximum;
+
+            if (bar == Orientation.Vertical)
+                from.Y += (int)(y * most.Y / Math.Max(1, viewer._verticalScrollbarFrame.Height - viewer._verticalScrollbarThumb.Height));
+            else
+                from.X += (int)(x * most.X / Math.Max(1, viewer._horizontalScrollbarFrame.Width - viewer._horizontalScrollbarThumb.Width));
+
+            return Clamp(viewer, from);
         }
 
         /// <summary>Lists what is at a point, from the innermost widget out.</summary>

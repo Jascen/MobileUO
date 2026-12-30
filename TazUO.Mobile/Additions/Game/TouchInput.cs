@@ -12,6 +12,7 @@ using ClassicUO.Game.UI.Controls;
 using ClassicUO.Game.UI.Gumps;
 using UnityEngine;
 using GamePad = Microsoft.Xna.Framework.Input.GamePad;
+using Orientation = Myra.Graphics2D.UI.Orientation;
 
 namespace ClassicUO
 {
@@ -276,7 +277,9 @@ namespace ClassicUO
                 if (dragged.magnitude <= StickRadius * 0.12f)
                     return;
 
-                if (!_list.Slider || Mathf.Abs(dragged.y) > Mathf.Abs(dragged.x))
+                bool upright = Mathf.Abs(dragged.y) > Mathf.Abs(dragged.x);
+
+                if (_list.Edge is { } edge ? upright == (edge == Orientation.Vertical) : !_list.Slider || upright)
                 {
                     _listMoving = true;
                     _listFrom = _list.Scroller.ScrollPosition;
@@ -309,7 +312,7 @@ namespace ClassicUO
             if (moved || UnityEngine.Time.unscaledTime - _landedAt >= PressDelay)
             {
                 _pressed = true;
-                _pressOffset = MyraOffset(_landed);
+                _pressOffset = moved && _list.Grip is { } grip ? Offset(_landed, (_, _) => grip) : MyraOffset(_landed);
                 _mouse.MovePointer(_landed + _pressOffset);
                 _mouse.SendButton(0, true);
             }
@@ -367,7 +370,9 @@ namespace ClassicUO
             if (_list.Scroller.Desktop != null)
             {
                 Vector2 dragged = (_landed - finger.Position) / Client.Game.RenderScale;
-                var wanted = new Microsoft.Xna.Framework.Point(_listFrom.X + (int)dragged.x, _listFrom.Y + (int)dragged.y);
+                Microsoft.Xna.Framework.Point wanted = _list.Bar is { } bar
+                    ? MyraTouch.DragBar(_list.Scroller, bar, _listFrom, -dragged.x, -dragged.y)
+                    : new Microsoft.Xna.Framework.Point(_listFrom.X + (int)dragged.x, _listFrom.Y + (int)dragged.y);
                 Microsoft.Xna.Framework.Point reached = MyraTouch.Clamp(_list.Scroller, wanted);
                 _list.Scroller.ScrollPosition = reached;
 

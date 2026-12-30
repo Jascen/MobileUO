@@ -563,7 +563,7 @@ Decision 68, about IronPython, is on the branch `spike/tazuo-ironpython`.
 |---|---|---|---|---|
 | All 8 script windows open and fit | yes | yes | not tried | not tried |
 | Add, group, search, rename, delete | rename; the menus of a script and a group | add, group, search and delete | not tried | not tried |
-| Import from Files | yes, a `.zip`; a `.txt` is refused with a message | yes, a `.py` | not tried | not tried |
+| Import from Files | yes, a `.zip`; a `.txt` is refused with a message | yes, a `.py` | yes | not tried |
 | Open Location | not tried | yes | not tried | not tried |
 | Autostart, kept after a restart | not tried | yes | not tried | not tried |
 | Create Macro Button | not tried | yes, it ran the script | not tried | not tried |
@@ -572,8 +572,8 @@ Decision 68, about IronPython, is on the branch `spike/tazuo-ironpython`.
 | Typing with the on-screen keyboard, Save | yes, also Paste, Indent and Outdent | yes | not tried | not tried |
 | Saved text is there after a restart | yes | not tried | not tried | not tried |
 | Constants | opens | yes, changed and saved one, and the script ran with it | not tried | not tried |
-| Near misses, and dragging beside a button | yes | yes | not tried | not tried |
-| Script keys | yes, `Q` and `E` of the radar | yes, the same | not tried | not tried |
+| Near misses, and dragging beside a button | yes | yes | near misses, yes | not tried |
+| Script keys | yes, `Q` and `E` of the radar | yes, the same | yes, the same | not tried |
 | Speed | 60 frames a second, also with the 955-line radar open in the editor | 60 with a script window open | not tried | not tried |
 | 29 windows from milestone 9 | yes | yes | - | - |
 | 24 Assistant pages | yes | yes | - | - |
@@ -582,6 +582,14 @@ Decision 68, about IronPython, is on the branch `spike/tazuo-ironpython`.
 - **Small flaw, not fixed:** with the keyboard open, the end of a long line can show for a few pixels in the editor's bottom right corner, between the scroll bars.
 - **Testing touch:** the test step `tap` is a mouse click and skips the touch code, so near misses don't work with it. Use `finger 1 x y;wait 0.12;finger 1 x y up`.
 - **Test windows:** `window tour` now also opens the 8 script windows, 37 in all.
+
+### 77. A drag along a window's edge scrolls, and one across it resizes
+- **Problem:** scrolling in the script editor often made it narrower. TazUO resizes a window from a strip 8 units wide along its edges, and the scroll bar lies half inside that. A finger on the bar could also select code and open the keyboard, because the code's text box runs on under the bar.
+- **Choice:** at an edge the direction decides. Along it, the list beside it scrolls. Across it, the window is resized. Corners always resize.
+- **Scroll bars** follow the finger from anywhere on them, and from 0.05 inch beside them. The list itself still moves with the finger.
+- **A resize takes hold of the window's border,** wherever in the strip the finger landed, so nothing inside is pressed by it.
+- **For all Myra windows,** in `MyraTouch.cs` and `TouchInput.cs`. No TazUO file was copied.
+- **Tested** in both simulators with the 955-line radar in the editor: the upright bar with a sideways drift, the side edge, and the code itself. The lower corner and the level bar were only tried on the iPad simulator, and the left edge only with an earlier build. All 37 windows still open on the iPhone. Not yet on the real iPad.
 
 ## Found by playing on the iPad
 
@@ -603,16 +611,19 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 | 2026-12-30 | Options couldn't be opened | Myra windows draw and work by touch, and Options fits the screen | 43-54 | yes, 2026-12-30 |
 | 2026-12-30 | Settings that don't work on a phone were hidden, so nobody would know they exist | Shown greyed out, with the reason on a tap | 53 | yes, 2026-12-30 |
 | 2026-12-30 | A script's window took seconds to open (found in the simulator, with the player's own script) | Scripts are answered in the spare time of a frame | 70 | yes, 2026-12-30 |
-| 2026-12-30 | The squares of that script's radar are a little small for a finger, even on an iPad | A tap just beside a square counts for the nearest one | 75 | not yet |
+| 2026-12-30 | The squares of that script's radar are a little small for a finger, even on an iPad | A tap just beside a square counts for the nearest one | 75 | yes, 2026-12-30 |
+| 2026-12-30 | A script's `E` key had no button to tap | A button for each key a script waits for | 76 | yes, 2026-12-30 |
+| 2026-12-30 | Scrolling in the script editor often resized the window sideways | At an edge the direction decides: along it scrolls, across it resizes | 77 | not yet |
 
 ### To verify later
 
 - [x] **Footsteps on the iPad.** The player heard them there on 2026-12-30, in a later build. Why they were missing before was never found. Earlier note: On 2026-12-30 the player heard music and item sounds there, but no footsteps. In the iPad simulator footsteps are asked for and the player heard them, and the iPad's saved settings have them on at volume 50. Check again on the iPad, with music off, on the real shard. The test step `sounds` writes what was played and how loud it was.
 - [ ] **Typing in the Options search box.** Once in eight tries on the iPhone simulator, scripted text didn't arrive in the box. It was right after the app was installed, and five more tries after restarting the simulator all worked. Watch for it with a real keyboard on a phone. Typing there worked for the player on the iPad on 2026-12-30.
-- [ ] **Small buttons in windows that scripts make (75).** Works in both simulators. Whether 0.12 inch feels right for the radar's squares needs a real finger.
-- [ ] **Script hotkeys by touch (76).** Works in both simulators with the lumberjack radar. See on the iPad if they are in the way.
+- [x] **Small buttons in windows that scripts make (75).** The player found the radar's squares easier to hit on the iPad on 2026-12-30.
+- [x] **Script hotkeys by touch (76).** `Q` and `E` showed and worked for the player on the iPad on 2026-12-30.
+- [ ] **Scrolling at a window's edge (77)** on the iPad, in the script editor.
 - [ ] **Editing on a real device (73).** Real keyboards differ: third-party ones, dictation, sliding over the keys, and the iPad's floating keyboard weren't tried.
-- [ ] **Import (71)** from iCloud Drive, and of a script whose name is already taken.
+- [ ] **Import (71).** It worked for the player on the iPad on 2026-12-30. Still open: from iCloud Drive, and of a script whose name is already taken.
 - [ ] **First letters in the script editor (73).** Once on the iPhone simulator, scripted text sent right after the tap that opens the keyboard didn't arrive. Sent again with the keyboard open, it did. Probably it came too early, but that wasn't checked. See if a fast typist loses letters.
 - [ ] **An Assistant agent on the iPad.** The player tried everything else in that session, but not this.
 
