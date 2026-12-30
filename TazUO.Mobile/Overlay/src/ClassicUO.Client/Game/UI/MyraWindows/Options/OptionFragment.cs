@@ -47,7 +47,7 @@ internal sealed class OptionFragment(Func<Widget> renderFactory, IEnumerable<Opt
     /// Renders the fragment's container widget. Each call returns a new widget instance.
     /// </summary>
     // MobileUO: greys out groups a touch screen has no use for
-    public Widget Render() => TouchOptions.Render(renderFactory, Label);
+    public Widget Render() => TouchOptions.Render(renderFactory, Label, Search);
 
     /// <inheritdoc/>
     public IEnumerable<SearchEntry> Index(OptionIndexContext context)

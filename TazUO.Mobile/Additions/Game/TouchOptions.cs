@@ -14,17 +14,19 @@ using ClassicUO.Game.UI.MyraWindows.Widgets.Search;
 using ClassicUO.Utility;
 using Microsoft.Xna.Framework;
 using Myra.Graphics2D.UI;
+using ScreenDecorations = ClassicUO.Configuration.FeatureConfigs.ScreenDecorations.ScreenDecorations;
 
 namespace ClassicUO
 {
     internal static class TouchOptions
     {
+        internal const string ViewScale = "Use View Scale instead, in the menu at the top right of the screen.";
+
         private const string
             Keyboard = "Needs a keyboard. It can't be used with the on-screen one.",
             Computer = "Only works on a computer.",
             Pinch = "Needs a keyboard and a mouse wheel. Pinch the screen to zoom.",
             Missing = "Not available in this app yet.",
-            ViewScale = "Use View Scale instead, in the menu at the top right of the screen.",
             GameViewSize = "Use Game View Size instead, in the menu at the top right of the screen.",
             Phone = "On a phone, the game always fills the screen.";
 
@@ -60,6 +62,10 @@ namespace ClassicUO
 
             ["mog_movementtab_controller_label"] = Missing,
             ["mog_soundtab_voicetotext"] = Missing,
+            // Their shader isn't converted yet. Shaking has no shader, but only these rules start it.
+            ["visualeffects_masterenabled"] = Missing,
+            ["visualeffects_kw_rule"] = Missing,
+            ["visualeffects_kw_profile"] = Missing,
             ["mog_misctab_sendcrashreports"] = "This app doesn't send crash reports." // TazUO's source has no address for them
         };
 
@@ -143,6 +149,7 @@ namespace ClassicUO
             profile.HoldShiftToSplitStack = false;
             profile.UseShiftToPathfind = false;
             profile.ActivateChatAfterEnter = false;
+            ScreenDecorations.Current.Enabled = false; // see Reasons
         }
 
         public static void Fit(OptionsWindow window, ResizableWindow root, int width, int height)
