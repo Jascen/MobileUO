@@ -42,9 +42,11 @@ namespace ClassicUO.LegionScripting.CPython
         public readonly PythonSession Session;
         public readonly int Id;
         public readonly bool IsCallable;
+        public readonly string Name; // a function's
 
-        public PythonValue(PythonSession session, int id, bool isCallable)
+        public PythonValue(PythonSession session, int id, bool isCallable, string name)
         {
+            Name = name;
             Session = session;
             Id = id;
             IsCallable = isCallable;
@@ -96,7 +98,7 @@ namespace ClassicUO.LegionScripting.CPython
         private readonly Dictionary<int, IntPtr> _classes = new Dictionary<int, IntPtr>();
         private readonly Dictionary<int, IntPtr> _values = new Dictionary<int, IntPtr>();
         private int _lastValue;
-        private IntPtr _none, _netObject, _floatType, _handleName;
+        private IntPtr _none, _netObject, _floatType, _handleName, _functionName;
 
         // C# objects Python holds on to
         private object[] _objects = new object[256];
@@ -156,6 +158,7 @@ namespace ClassicUO.LegionScripting.CPython
             _selfNumber = PyLong_FromLongLong(GCHandle.ToIntPtr(_self).ToInt64());
             _none = Py_GetConstantBorrowed(0);
             _handleName = PyUnicode_InternFromString("_h");
+            _functionName = PyUnicode_InternFromString("__name__");
 
             IntPtr module = PyImport_AddModuleRef("__tazuo__");
             IntPtr names = PyModule_GetDict(module);
@@ -259,6 +262,7 @@ namespace ClassicUO.LegionScripting.CPython
             _classes.Clear();
             _values.Clear();
             Py_DecRef(_handleName);
+            Py_DecRef(_functionName);
             Py_DecRef(_selfNumber);
             Py_EndInterpreter(thread);
             _self.Free();
@@ -720,7 +724,23 @@ namespace ClassicUO.LegionScripting.CPython
                 Py_IncRef(value);
 
             _values[++_lastValue] = value;
-            return new PythonValue(this, _lastValue, PyCallable_Check(value) != 0);
+            bool callable = PyCallable_Check(value) != 0;
+            return new PythonValue(this, _lastValue, callable, callable ? NameOf(value) : null);
+        }
+
+        private string NameOf(IntPtr function)
+        {
+            IntPtr name = PyObject_GetAttr(function, _functionName);
+
+            if (name == IntPtr.Zero)
+            {
+                PyErr_Clear(); // functools.partial, for example
+                return null;
+            }
+
+            string text = (PyType_GetFlags(TypeOf(name)) & TextFlag) != 0 ? Text(name) : null;
+            Py_DecRef(name);
+            return text == "<lambda>" ? null : text;
         }
 
         private IntPtr Tuple(params object[] values)
