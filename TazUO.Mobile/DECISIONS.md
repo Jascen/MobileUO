@@ -426,6 +426,52 @@ Still open from decision 45: interface text is slightly soft. It is readable on 
 - **Not tried:** filters, macros, hotkeys and the item database beyond opening their pages; the skinning part of auto loot; bandaging friends or pets; scrolling on from a list to the page around it; the item browsers.
 - **For the maintainer:** `.github/workflows/tazuoBuild.yml` has no step that fetches the TazUO submodule or builds the DLL, so it needs one before this branch can be merged.
 
+## Milestone 9: the smaller windows
+
+### 62. Windows open wholly on the screen
+- **Problem:** TazUO centres questions in physical pixels, so on a phone they opened off the screen. Others grew past its edge when something was added.
+- **Choice:** `TouchWindows.cs` brings a window onto the screen when it opens or grows. After that the player can move it where they like.
+- **XML gump editor:** the preview opens beside the editor instead of under it, and scrolls. A finger on a part of the gump drags that part.
+- **Gump Positions** is a little wider, because its columns overlapped.
+
+### 63. A tap belongs to one window
+- **Problem:** Myra's buttons act when they are pressed. If that closed the window, or opened another, the rest of the same tap pressed what was then under the finger. "Go To" on the map also changed a setting in the Assistant behind it.
+- **Choice:** once a press closes or opens a window, Myra sees no button held until the finger is lifted.
+
+### 64. Text typed last is kept
+- **Problem:** many boxes only keep their text when they lose the focus, and leaving the app doesn't take it away.
+- **Choice:** `SaveProgress` takes the focus away before it saves.
+
+### 65. The shared map (EnhancedMap) stays connected
+- **Problem:** Unity's socket reports "would block" where .NET reports "timed out". TazUO took that for a lost connection, and dropped it after half a second.
+- **Choice:** a stand-in `Socket` in TazUO's own namespace reports what .NET does. TazUO's file isn't copied.
+
+### 66. Developer windows stay
+- **Choice:** the profiler and log history stay under More > Developer. They work by touch, are out of the way, and a player can copy a log from them to report a problem. Removing them would save nothing.
+- The profiler couldn't read memory and processor use on iOS. It now shows the memory Unity holds, and the share of time spent in TazUO, not in the whole app.
+
+### 67. Status of the smaller windows
+
+| | iPhone 17 Pro simulator | iPad Pro 11 simulator | Real iPad | Android |
+|---|---|---|---|---|
+| All 29 windows open, nothing cut off or off the screen | yes | yes | not tried | not tried |
+| Questions and prompts answered, cancelled and closed | yes | yes | not tried | not tried |
+| Grid highlighting and bands: add, name, colour, target, lists | yes | not tried | not tried | not tried |
+| Tooltip overrides: add, change, scope, export and import | yes | not tried | not tried | not tried |
+| Map markers: add, edit, remove; go to a location; sextant base | not tried | yes | not tried | not tried |
+| Shared map: connect, chat | not tried | yes | not tried | not tried |
+| Chat channels | list, join, leave | create | not tried | not tried |
+| Macro button editor, nameplate preset, XML gump editor | yes | opened only | not tried | not tried |
+| Gump Positions: tick, untick, centre | opened only | yes | not tried | not tried |
+| Kept after leaving and a restart | highlighting, bands, tooltips, macro button, preset | markers, shared map settings, sextant base, gump position | not tried | not tried |
+
+- All 38 Options and 24 Assistant pages were opened again on both: nothing cut off, no exceptions.
+- **How:** against the stand-in shard and a stand-in shared map server. No real one was used. `window tour` in `TazUOGame.cs` opens every window; `window open goto` opens one.
+- **Needs a real keyboard:** the window that waits for a hotkey says so.
+- **No way by touch:** adding a map marker at any place by a key and a click (on the character, and by editing its coordinates, works); Ctrl and a tap in the XML Gumps menu, which opens a gump at every start.
+- **iOS asks before pasting:** Import reads the clipboard, and iOS may ask first. The game stands still until that is answered.
+- **Not tried:** pressing Create for a new action bar, OK on "Delete All" for tooltip overrides, voting in a poll, which would reach TazUO's real one; map alerts beyond their menu; moving markers between files, and converting old marker files; a real keyboard.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
