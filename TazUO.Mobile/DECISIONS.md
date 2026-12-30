@@ -307,6 +307,40 @@ The simulator uses the Mac's processor, so its frame rate says little about a ph
 
 60 frames a second with the window open. The iOS half of milestone 5 is done in the simulator; the plan also asks for Android. Pressing, typing and scrolling by finger belong to milestone 6 and weren't checked.
 
+## Milestone 6: control Myra by touch
+
+### 47. A finger is still Myra's mouse, with help
+- **Choice:** Myra keeps getting its input from TazUO's pointer. `MyraTouch.cs` looks at what a finger landed on and decides whether it presses, drags or scrolls. Turning on Myra's own touch mode was the alternative, but it has no scrolling by finger either, and TazUO's windows read the pointer themselves when they are moved or resized.
+- **Lists:** dragging scrolls, and only a finger that stayed in place presses, as in TazUO's menus (decision 42). A slider inside a list moves with a sideways drag and scrolls with an upward one. The scroll bar's thumb, the title bar and the window's edges are dragged as with a mouse.
+- **No overlay file:** `MyraControl` hides its desktop, so it is read by reflection. If TazUO renames that field, the first Myra window fails at once with the field's name.
+
+### 48. Near misses land on the control
+- **Problem:** many of TazUO's buttons are 28 units, about 0.14 inch on a phone and 0.2 on a tablet. Making them all as large as Apple advises (0.27 inch) would need new layouts for most windows.
+- **Choice:** a finger that hits nothing presses the nearest control within 0.12 inch. Buttons, boxes, lists and tabs also get more padding on phones, up to 0.2 inch tall, and a window's corner can be grabbed from 0.17 inch away.
+- **Not changed:** the text size. At the usual View Scale it is about 0.09 inch on a phone, close to iOS's own, and TazUO has an option for it.
+
+### 49. The on-screen keyboard types straight into the box
+- **Choice:** Myra looks at the keyboard once per frame, which would lose most of a pasted or suggested word. The text goes to the box's own typing methods instead, so its rules still apply; letters the box refuses are remembered, so that deleting them deletes nothing else. Correcting the keyboard's own text was tried, and made iOS lose the next digit. Return acts as Enter and closes the keyboard, and number boxes open on digits.
+- **Also:** a real keyboard and mouse wheel now reach Myra. The wheel is one line in the Unity layer that the current app shares; nothing there reads it.
+
+### 50. Windows stay within reach
+- A window larger than the screen is made to fit and scrolls. Its title bar can't be dragged off the screen, or under TazUO's top bar, which stays in front and would leave no way to move the window again.
+- The joystick hides while a Myra window covers it. It used to take every touch there, including those on the window's buttons.
+
+### 51. Status of Myra by touch
+
+| | iPhone 17 Pro simulator | iPad Pro 11 simulator | Real iPad | Android |
+|---|---|---|---|---|
+| Button, check box, slider, drop-down list | yes | yes | not tried | not tried |
+| Lists scroll by finger, a tap presses a row | yes | yes | not tried | not tried |
+| Move, resize, close with X, a near miss or two fingers | yes, except two fingers | yes | not tried | not tried |
+| On-screen keyboard, number box, Return, box kept above it | yes | not tried | not tried | not tried |
+| Stays on the screen and below the top bar | yes | yes | not tried | not tried |
+
+60 frames a second on both. Only the test window was used: TazUO's own Myra windows come with milestones 7 to 9. The simulator can't show how near misses feel with a real finger. A real keyboard and mouse wheel are connected but weren't tried.
+
+Still open from decision 45: interface text is slightly soft. It is readable on both, and changing it affects every window, so it is the player's call.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
