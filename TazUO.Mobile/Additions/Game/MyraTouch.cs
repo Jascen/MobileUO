@@ -174,9 +174,13 @@ namespace ClassicUO
 
             for (LinkedListNode<IGui> node = UIManager.Gumps.First; node != null; node = node.Next)
             {
+                TouchScripts.AddCloseButton(node.Value);
+
                 if (node.Value is not MyraControl { IsVisible: true, IsDisposed: false, IsClosing: false } window
                     || DesktopOf(window)?.Root is not ResizableWindow root)
                     continue;
+
+                TouchScripts.Fit(window, root, ScaleHelper.LogicalWindowHeight);
 
                 uint corner = (uint)(CornerReach * Inch);
 

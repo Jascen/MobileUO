@@ -199,3 +199,21 @@ namespace ClassicUO.Game.Managers.EnhancedMap
         }
     }
 }
+
+namespace ClassicUO.Utility
+{
+    /// <summary>A phone can't start programs, but iOS can show one of the app's folders in its Files app.</summary>
+    internal static class Process
+    {
+        public static System.Diagnostics.Process Start(string program, string arguments) => System.Diagnostics.Process.Start(program, arguments);
+
+        public static System.Diagnostics.Process Start(ProcessStartInfo info)
+        {
+            if (UnityEngine.Application.platform != UnityEngine.RuntimePlatform.IPhonePlayer || !System.IO.Directory.Exists(info.FileName))
+                return System.Diagnostics.Process.Start(info);
+
+            UnityEngine.Application.OpenURL("shareddocuments://" + Uri.EscapeUriString(System.IO.Path.GetFullPath(info.FileName)));
+            return null;
+        }
+    }
+}

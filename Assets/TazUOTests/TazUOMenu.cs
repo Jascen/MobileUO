@@ -119,6 +119,8 @@ namespace MobileUO.TazUOTests
             // Not at the start: TazUO remembers the size itself, and the player may have dragged the corner since
             UserPreferences.GameViewSize.ValueChanged += value => TazUOHost.ResizeGameView(value / 100f);
             TazUOHost.IsCovered = IsCovered;
+            // iOS goes by its own names for kinds of files, and Android by the others
+            TazUOHost.PickFile = done => NativeFilePicker.PickFile(path => done(path), "public.text", "public.zip-archive", "text/*", "application/zip");
         }
 
         private static void Apply(UserPreferences.IntPreference preference, System.Action<int> use)

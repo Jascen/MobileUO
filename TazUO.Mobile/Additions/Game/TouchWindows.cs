@@ -97,7 +97,7 @@ namespace ClassicUO
                 label.Text = "Press a key. This needs a real keyboard, because the on-screen one only types text.";
         }
 
-        private static T Find<T>(Widget widget, Func<T, bool> wanted) where T : Widget
+        public static T Find<T>(Widget widget, Func<T, bool> wanted) where T : Widget
         {
             if (widget is T found && wanted(found))
                 return found;

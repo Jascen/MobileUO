@@ -3,7 +3,8 @@
     "rootNamespace": "MobileUO.TazUOTests",
     "references": [
         "UnityEngine.UI",
-        "MobileUO.UI"
+        "MobileUO.UI",
+        "NativeFilePicker.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

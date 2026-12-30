@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using ClassicUO.Configuration;
 using ClassicUO.Game.UI.Controls.ResizableComponents;
 using ClassicUO.Game.UI.MyraWindows;
@@ -20,7 +21,7 @@ namespace ClassicUO
         private static readonly FieldInfo Tabs = typeof(AssistantWindow).GetField("_tabs", BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new MissingFieldException(nameof(AssistantWindow), "_tabs");
 
-        private static readonly HashSet<Widget> Disabled = new HashSet<Widget>();
+        private static readonly ConditionalWeakTable<Widget, object> Disabled = new ConditionalWeakTable<Widget, object>();
         private static AssistantWindow _fitted;
         private static Widget _page;
 
@@ -30,7 +31,6 @@ namespace ClassicUO
             {
                 _fitted = window;
                 _page = null;
-                Disabled.Clear();
                 root.Width = Math.Min(Width, width);
                 root.Height = Math.Min(Height, height);
                 window.SetPosition((width - root.Width.Value) / 2, 0);
@@ -53,7 +53,7 @@ namespace ClassicUO
         }
 
         /// <summary>Whether it was greyed out here. A tap on it asks why, and isn't meant for what is beside it.</summary>
-        public static bool IsDisabled(Widget widget) => Disabled.Contains(widget);
+        public static bool IsDisabled(Widget widget) => Disabled.TryGetValue(widget, out _);
 
         // These have no keys that are used everywhere, so they are known by their text
         private static void Look(Widget widget)
@@ -68,11 +68,12 @@ namespace ClassicUO
                 Look(child);
         }
 
-        private static void Disable(Widget widget, string why)
+        /// <summary>Greys out part of a window. A tap on it says why.</summary>
+        public static void Disable(Widget widget, string why)
         {
             widget.Enabled = false;
             widget.Tooltip = why;
-            Disabled.Add(widget);
+            Disabled.AddOrUpdate(widget, null);
 
             foreach (Widget child in new List<Widget>(widget.ChildrenCopy))
                 Disable(child, why);

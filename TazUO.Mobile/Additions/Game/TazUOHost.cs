@@ -12,6 +12,7 @@ using ClassicUO.Game.Managers;
 using ClassicUO.Game.Scenes;
 using ClassicUO.Game.UI;
 using ClassicUO.Game.UI.Gumps;
+using ClassicUO.Game.UI.MyraWindows;
 using ClassicUO.Configuration;
 using ClassicUO.Game.Managers.SpellVisualRange;
 using ClassicUO.Utility;
@@ -59,6 +60,12 @@ namespace ClassicUO
         /// <summary>Says whether something of Unity's, such as a menu, is at a point. Touches there aren't TazUO's. From the bottom left.</summary>
         public static Func<Vector2, bool> IsCovered { get; set; }
 
+        /// <summary>
+        /// Lets the player pick a file from the phone's storage, and is given its path, or null if they didn't. The app sets this,
+        /// because the DLL can't use its plugins.
+        /// </summary>
+        public static Action<Action<string>> PickFile { get; set; }
+
         /// <summary>For tests: opens a window with basic Myra widgets, its list scrolled by some pixels.</summary>
         public static void ShowMyraTestWindow(int scroll = 0)
         {
@@ -97,6 +104,12 @@ namespace ClassicUO
 
         /// <summary>The FPS Cap in TazUO's options, for the app to apply.</summary>
         public static int FrameRate => Settings.GlobalSettings?.FPS ?? 60;
+
+        internal static Action<Action<string>> PickScript => PickFile == null ? null : done => PickFile(path =>
+        {
+            using (new DesktopThreading())
+                done(path);
+        });
 
         /// <summary>How much of the screen's height the on-screen keyboard leaves to a window, in TazUO's units.</summary>
         internal static int HeightFor(IGui window) => _input?.HeightFor(window) ?? ScaleHelper.LogicalWindowHeight;
@@ -237,6 +250,8 @@ namespace ClassicUO
 
             if (!focused)
                 SaveProgress();
+            else
+                ScriptManagerWindow.Instance?.Refresh(); // scripts may have been added in the Files app
         }
 
         /// <summary>
@@ -309,6 +324,7 @@ namespace ClassicUO
             TooltipOverridesConfig.Current.Global.Save();
             GridContainerSaveData.Instance.Save();
             TileMarkerManager.Instance.Save();
+            LegionScripting.LegionScripting.LScriptSettings?.Save(); // which scripts start by themselves
         }
 
         public static void Stop()

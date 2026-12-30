@@ -17,6 +17,7 @@ using ClassicUO.Game.UI.Gumps.GridHighLight;
 using ClassicUO.Game.UI.MyraWindows;
 using ClassicUO.Game.UI.MyraWindows.Widgets;
 using ClassicUO.Game.UI.MyraWindows.Widgets.Assistant.ItemDatabase;
+using ClassicUO.LegionScripting;
 using ClassicUO.Utility.Logging;
 
 namespace ClassicUO
@@ -28,6 +29,8 @@ namespace ClassicUO
         private static readonly GridContainerBand Band = new GridContainerBand { Name = "Test" };
 
         private static World World => World.Instance;
+
+        private static ScriptFile FirstScript => LegionScripting.LegionScripting.LoadedScripts.FirstOrDefault();
 
         public static readonly Dictionary<string, Action> All = new Dictionary<string, Action>
         {
@@ -61,7 +64,15 @@ namespace ClassicUO
             }),
             ["xml"] = () => XmlGumpEditorWindow.Show(World),
             ["profiler"] = ProfilerWindow.Show,
-            ["log"] = LogHistoryWindow.Show
+            ["log"] = LogHistoryWindow.Show,
+            ["scripts"] = ScriptManagerWindow.Show,
+            ["runningscripts"] = RunningScriptsWindow.Show,
+            ["scriptbrowser"] = ScriptBrowserWindow.Show,
+            ["persistentvars"] = PersistentVarsWindow.Show,
+            ["scripterror"] = () => new ScriptErrorWindow(new ScriptErrorDetails(Long, new List<ScriptErrorLocation>(), FirstScript)),
+            ["scripteditor"] = () => new ScriptEditorWindow(FirstScript),
+            ["scriptconstants"] = () => new ScriptConstantsEditorWindow(FirstScript),
+            ["scripthotkey"] = () => new ScriptHotkeyWindow(FirstScript)
         };
 
         public static IEnumerable<MyraControl> Open => UIManager.Gumps.OfType<MyraControl>().Where(w => !w.IsDisposed && !w.IsClosing);
