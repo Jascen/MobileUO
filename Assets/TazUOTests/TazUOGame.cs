@@ -159,9 +159,11 @@ namespace MobileUO.TazUOTests
                         break;
                     // "options tour" checks and pictures every page of the Options window, "options change" also changes
                     // every value on the way. "options list" writes all settings, "options profile" all saved values.
-                    // "assistant" does the same for the Assistant, which has no list.
+                    // "assistant" does the same for the Assistant, which has no list. "window tour" does it for each smaller
+                    // window, "window open goto" opens one of them, and "window text" writes what the open ones say.
                     case "options":
                     case "assistant":
+                    case "window":
                         if (words[1] is "tour" or "change")
                         {
                             Debug.Log($"[TazUO test] {words[0]} {TazUOHost.Tour(words[0], "open")}");
@@ -189,10 +191,21 @@ namespace MobileUO.TazUOTests
 
                         yield return new WaitForSecondsRealtime(0.3f);
                         break;
-                    // "press Add Entry" taps what has that text in a Myra window, a text box also by its hint. "press Edit#2"
+                    // "press Add Entry" taps what has that text in a window or menu, a text box also by its hint. "press Edit#2"
                     // taps the second one.
                     case "press":
-                        Rect button = TazUOHost.FindText(words[1]);
+                        Rect button;
+
+                        try
+                        {
+                            button = TazUOHost.FindText(words[1]);
+                        }
+                        catch (ArgumentException e)
+                        {
+                            Debug.Log($"[TazUO test] {e.Message}");
+                            break;
+                        }
+
                         yield return null; // it may have scrolled
                         TazUOHost.Finger(1, (int)button.center.x, (int)button.center.y, false);
                         yield return new WaitForSecondsRealtime(0.15f);
@@ -262,6 +275,8 @@ namespace MobileUO.TazUOTests
                         break;
                 }
             }
+
+            Debug.Log("[TazUO test] script done");
 
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.Exit(_running ? 0 : 1);
