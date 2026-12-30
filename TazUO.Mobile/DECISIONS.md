@@ -381,6 +381,49 @@ Still open from decision 45: interface text is slightly soft. It is readable on 
 - **How the restart was checked:** the test step `options change` changed check boxes, sliders and most lists on every page in code, not by finger. The numbers, switches and choices in the profile and both settings files were then compared before and after starting the app again. Colors, text, macros and the info bar's entries weren't compared.
 - **Not checked:** what each setting does in the game, links, which need a browser, and a screenshot on death.
 - With very large interface text, long labels need a sideways scroll again.
+
+## Milestone 8: the Assistant
+
+### 56. Full-screen effects are greyed out
+- **Problem:** their shader (`ScreenOverlay.fx`) isn't converted to Unity yet, so turning them on would fail in every frame. Milestone 7 had left these settings available.
+- **Choice:** greyed out with a reason, and turned off in every profile. They are off by default in TazUO. Converting the shader belongs to milestone 12.
+
+### 57. TazUO's own Assistant is the one used
+- **Assumed, not settled:** the plan leaves open whether MobileUO's Assistant stays as well. This app shows TazUO's, because its agents, filters and macros are already part of TazUO. MobileUO's isn't connected here.
+
+### 58. Choosing something in the game from a window
+- **Problem:** on a phone, the Assistant covers most of what "Add from Target" asks for, and TazUO only takes back a target with Esc.
+- **Choice:** a Myra window that covers more than a third of the screen steps aside while something is targeted. It comes back in front afterwards. A **Cancel target** button is at the top of the screen for as long as a target is asked for.
+- **Not during a tap:** Myra's buttons act when they are pressed. Hiding the window at once let the end of that same tap target whatever was behind it.
+
+### 59. Self Heal has a button to hold
+- **Problem:** TazUO heals while a key is held down.
+- **Choice:** a **Heal** button at the right of the screen, only while Self Heal is on and no Myra window is in its place. It sets the private field that the key sets (`SelfHealManager._held`), so a new TazUO version may need a look here.
+- Setting keys, here and on the Hotkeys page, is left available for people with a real keyboard. That wasn't tried.
+
+### 60. What the Assistant needed to fit and be kept
+- **Saving:** most agents only write their lists when the player logs out, and a phone may end the app without that. They are now written when the player leaves the app, like the profile.
+- **Size:** the window keeps one size on every page, so the tabs and close button stay in place.
+- **Lists inside a page:** a drag scrolls the list, and then the page when the list is at its end.
+- **Greyed out:** Game scale (View Scale does this) and the Title Bar page, which needs a desktop window.
+- **Import and Export** use the clipboard, which the Unity layer never had connected. That is in shared code, so copying text works in the current MobileUO app too.
+
+### 61. Status of the Assistant
+
+| | iPhone 17 Pro simulator | iPad Pro 11 simulator | Real iPad | Android |
+|---|---|---|---|---|
+| All 24 pages open, nothing cut off | yes | yes | not tried | not tried |
+| Auto loot, scavenger, buy, sell, bandage, organizer, dress and undress, set up by finger and seen working | yes | not tried | not tried | not tried |
+| Self heal by holding Heal, stops on letting go | yes | button shown, not held | not tried | not tried |
+| Stat lock, after a restart | yes | not tried | not tried | not tried |
+| Agents' setups kept after a restart | yes | self heal only | not tried | not tried |
+| Export, then import, an organizer | yes | not tried | not tried | not tried |
+
+- 60 frames a second on both, about 550 MB. All 38 Options pages were opened again with these changes, on Xcode 27.3. Before them, 550 stored values were still the same after a restart.
+- **How:** against the stand-in shard, by what TazUO sent it. A real shard has rules, delays and messages the stand-in doesn't.
+- **Not tried:** filters, macros, hotkeys and the item database beyond opening their pages; the skinning part of auto loot; bandaging friends or pets; scrolling on from a list to the page around it; the item browsers.
+- **For the maintainer:** `.github/workflows/tazuoBuild.yml` has no step that fetches the TazUO submodule or builds the DLL, so it needs one before this branch can be merged.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
