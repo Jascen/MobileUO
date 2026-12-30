@@ -14,6 +14,7 @@ namespace ClassicUO.Game.UI.Gumps
     {
         private readonly BorderControl _borderControl;
         private readonly Button _button;
+        private const int TOUCH_CORNER = 32; // MobileUO
         private bool _clicked;
         private Point _lastSize, _savedSize;
         private readonly int _minH;
@@ -52,6 +53,13 @@ namespace ClassicUO.Game.UI.Gumps
             Add(_borderControl);
             _button = new Button(0, 0x837, 0x838, 0x838);
             Add(_button);
+
+            // MobileUO: a corner large enough for a finger
+            if (TazUOHost.IsTouch)
+            {
+                _button.ContainsByBounds = true;
+                _button.Width = _button.Height = TOUCH_CORNER;
+            }
 
             _button.MouseDown += (sender, e) => { _clicked = true; };
 

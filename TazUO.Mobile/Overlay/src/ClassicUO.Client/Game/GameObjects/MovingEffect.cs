@@ -113,7 +113,8 @@ namespace ClassicUO.Game.GameObjects
             }
             else
             {
-                s0 = target;
+                // MobileUO: the remaining distance, not the target, or the projectile flies past and turns round
+                s0 = offset;
             }
 
 

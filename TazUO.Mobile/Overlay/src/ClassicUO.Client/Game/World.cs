@@ -716,7 +716,7 @@ namespace ClassicUO.Game
         public Item GetOrCreateItem(uint serial, out bool created)
         {
             // Single hash lookup instead of Get + Add; also pre-grows capacity during spawn bursts.
-            ref Item slot = ref CollectionsMarshal.GetValueRefOrAddDefault(Items, serial, out bool exists);
+            bool exists = Items.TryGetValue(serial, out Item slot); // MobileUO: a second lookup below stores it
 
             if (exists && !slot.IsDestroyed)
             {
@@ -725,7 +725,7 @@ namespace ClassicUO.Game
             }
 
             created = true;
-            slot = Item.Create(this, serial);
+            Items[serial] = slot = Item.Create(this, serial);
 
             if (++_itemsCreatedSinceLastGrow >= ITEM_BURST_GROW_THRESHOLD)
             {
@@ -740,7 +740,7 @@ namespace ClassicUO.Game
 
         public Mobile GetOrCreateMobile(uint serial, out bool created)
         {
-            ref Mobile slot = ref CollectionsMarshal.GetValueRefOrAddDefault(Mobiles, serial, out bool exists);
+            bool exists = Mobiles.TryGetValue(serial, out Mobile slot); // MobileUO: a second lookup below stores it
 
             if (exists && !slot.IsDestroyed)
             {
@@ -749,7 +749,7 @@ namespace ClassicUO.Game
             }
 
             created = true;
-            slot = Mobile.Create(this, serial);
+            Mobiles[serial] = slot = Mobile.Create(this, serial);
             return slot;
         }
 

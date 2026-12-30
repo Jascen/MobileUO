@@ -1,12 +1,10 @@
 using System;
 using System.Net;
-using System.Net.Http;
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Threading;
 using System.Threading.Tasks;
 using ClassicUO.Utility.Logging;
-using TcpSocket = System.Net.Sockets.Socket;
 using static System.Buffers.ArrayPool<byte>;
 
 namespace ClassicUO.Network.Socket;
@@ -21,10 +19,9 @@ sealed class WebSocketWrapper : SocketWrapper
     private const int WS_KEEP_ALIVE_INTERVAL = 5;            // seconds
 
     private ClientWebSocket _webSocket;
-    private TcpSocket _rawSocket;
 
     public override bool IsConnected => _webSocket?.State is WebSocketState.Connecting or WebSocketState.Open;
-    public override EndPoint LocalEndPoint => _rawSocket?.LocalEndPoint;
+    public override EndPoint LocalEndPoint => null; // MobileUO: Unity does not expose the socket under a WebSocket
     public bool IsCanceled => _tokenSource.IsCancellationRequested;
 
     private CancellationTokenSource _tokenSource = new();
@@ -81,42 +78,10 @@ sealed class WebSocketWrapper : SocketWrapper
 
     private async Task ConnectWebSocketAsyncCore(Uri uri)
     {
-        // Take control of creating the raw socket, turn off Nagle, also lets us peek at `Available` bytes.
-        _rawSocket = new TcpSocket(SocketType.Stream, ProtocolType.Tcp)
-        {
-            NoDelay = true
-        };
-
         _webSocket = new ClientWebSocket();
         _webSocket.Options.KeepAliveInterval = TimeSpan.FromSeconds(WS_KEEP_ALIVE_INTERVAL); // ping/pong
 
-        using var httpClient = new HttpClient
-        (
-            new SocketsHttpHandler
-            {
-                ConnectCallback = async (context, token) =>
-                {
-                    try
-                    {
-                        await _rawSocket.ConnectAsync(context.DnsEndPoint, token);
-
-                        return new NetworkStream(_rawSocket, ownsSocket: true);
-                    }
-                    catch
-                    {
-                        _rawSocket?.Dispose();
-                        _rawSocket = null;
-                        _webSocket?.Dispose();
-                        _webSocket = null;
-
-                        throw;
-                    }
-                }
-            }
-        );
-
-
-        await _webSocket.ConnectAsync(uri, httpClient, _tokenSource.Token);
+        await _webSocket.ConnectAsync(uri, _tokenSource.Token);
 
         Log.Trace($"Connected WebSocket: {uri}");
 
@@ -134,7 +99,7 @@ sealed class WebSocketWrapper : SocketWrapper
         {
             while (IsConnected)
             {
-                GrowReceiveBufferIfNeeded(ref buffer, ref memory);
+                GrowReceiveBufferIfNeeded(ref buffer, ref memory, position);
 
                 ValueWebSocketReceiveResult receiveResult = await _webSocket.ReceiveAsync(memory.Slice(position), _tokenSource.Token);
 
@@ -173,20 +138,19 @@ sealed class WebSocketWrapper : SocketWrapper
             InvokeOnError(SocketError.ConnectionReset);
     }
 
-    // This is probably unnecessary, but WebSocket frames can be up to 2^63 bytes so we put some cap on it, yet to see packets larger than 4KB come through.
-    // We peek the raw tcp socket available bytes, grow if the frame is bigger, we're naively assuming no compression.
-    private void GrowReceiveBufferIfNeeded(ref byte[] buffer, ref Memory<byte> memory)
+    // MobileUO: Unity does not expose the raw socket, so grow when a message has filled the buffer
+    private static void GrowReceiveBufferIfNeeded(ref byte[] buffer, ref Memory<byte> memory, int position)
     {
-        if (_rawSocket.Available <= buffer.Length)
+        if (position < buffer.Length)
             return;
 
-        if (_rawSocket.Available > MAX_RECEIVE_BUFFER_SIZE)
-            throw new SocketException((int)SocketError.MessageSize, $"WebSocket message frame too large: {_rawSocket.Available} > {MAX_RECEIVE_BUFFER_SIZE}");
+        if (buffer.Length * 2 > MAX_RECEIVE_BUFFER_SIZE)
+            throw new SocketException((int)SocketError.MessageSize);
 
-        Log.Trace($"WebSocket growing receive buffer {buffer.Length} bytes to {_rawSocket.Available} bytes");
-
+        byte[] larger = Shared.Rent(buffer.Length * 2);
+        Buffer.BlockCopy(buffer, 0, larger, 0, position);
         Shared.Return(buffer);
-        buffer = Shared.Rent(_rawSocket.Available);
+        buffer = larger;
         memory = buffer.AsMemory();
     }
 

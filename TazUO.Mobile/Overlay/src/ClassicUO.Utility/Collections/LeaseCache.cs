@@ -74,11 +74,11 @@ public sealed class LeaseCache<TKey, TValue> where TKey : notnull
         AssertOwnerThread();
         ArgumentNullException.ThrowIfNull(factory);
 
-        ref CacheItem existing = ref CollectionsMarshal.GetValueRefOrNullRef(_entries, key);
-
-        if (!Unsafe.IsNullRef(ref existing))
+        // MobileUO: .NET Standard 2.1 can't return a reference into a Dictionary
+        if (_entries.TryGetValue(key, out CacheItem existing))
         {
             existing.LeaseCount++;
+            _entries[key] = existing;
             return existing.Value;
         }
 
@@ -97,15 +97,17 @@ public sealed class LeaseCache<TKey, TValue> where TKey : notnull
     {
         AssertOwnerThread();
 
-        ref CacheItem entry = ref CollectionsMarshal.GetValueRefOrNullRef(_entries, key);
-
-        if (Unsafe.IsNullRef(ref entry))
+        // MobileUO: .NET Standard 2.1 can't return a reference into a Dictionary
+        if (!_entries.TryGetValue(key, out CacheItem entry))
             return;
 
         entry.LeaseCount--;
 
         if (entry.LeaseCount > 0)
+        {
+            _entries[key] = entry;
             return;
+        }
 
         // Copy out before removing: the ref is invalidated by the removal.
         TValue value = entry.Value;

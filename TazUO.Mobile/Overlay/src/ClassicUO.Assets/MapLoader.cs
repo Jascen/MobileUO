@@ -771,10 +771,25 @@ namespace ClassicUO.Assets
         public sbyte Z;
     }
 
-    [InlineArray(64)]
+    // MobileUO: replaces [InlineArray(64)], which needs runtime support Unity lacks
+    [StructLayout(LayoutKind.Sequential, Pack = 1, Size = 192)]
     public struct MapCellsArray
     {
+        public const int Length = 64;
         private MapCells _a0;
+
+        [System.Diagnostics.CodeAnalysis.UnscopedRef]
+        public ref MapCells this[int index]
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get
+            {
+                if ((uint)index >= Length)
+                    throw new IndexOutOfRangeException();
+
+                return ref Unsafe.Add(ref _a0, index);
+            }
+        }
     }
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]

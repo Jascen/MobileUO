@@ -41,7 +41,11 @@ namespace ClassicUO.LegionScripting
         public static void Init(World world)
         {
             _world = world;
-            Task.Factory.StartNew(Python.CreateEngine); //This is to preload engine stuff, helps with faster script startup later
+            // MobileUO: Python doesn't start on iOS yet. This only gets it ready early, so failing here is no error to show the
+            // player. Running a script still reports its own.
+            Task.Factory.StartNew(Python.CreateEngine) //This is to preload engine stuff, helps with faster script startup later
+                .ContinueWith(t => Log.Warn("Python can't start on this device: " + t.Exception.GetBaseException().Message),
+                    TaskContinuationOptions.OnlyOnFaulted);
             ScriptPath = Path.GetFullPath(Path.Combine(CUOEnviroment.ExecutablePath, "LegionScripts"));
 
             if (!_loaded)

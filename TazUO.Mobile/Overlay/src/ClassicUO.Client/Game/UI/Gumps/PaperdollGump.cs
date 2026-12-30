@@ -957,7 +957,7 @@ namespace ClassicUO.Game.UI.Gumps
                     }
                 }
 
-                public override Control ApplyScale(double scale, bool scalePosition = true, bool scaleSize = true, bool force = false)
+                public override IGui ApplyScale(double scale, bool scalePosition = true, bool scaleSize = true, bool force = false) // MobileUO: was Control
                 {
                     base.ApplyScale(scale, scalePosition, scaleSize, force);
 

@@ -1,0 +1,109 @@
+{
+  "files": [
+    {
+      "path": "src/ClassicUO.Assets/AnimationsLoader.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "InlineArray needs runtime support Unity lacks"
+    },
+    {
+      "path": "src/ClassicUO.Assets/HuesLoader.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "InlineArray needs runtime support Unity lacks"
+    },
+    {
+      "path": "src/ClassicUO.Assets/MapLoader.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "InlineArray needs runtime support Unity lacks"
+    },
+    {
+      "path": "src/ClassicUO.Client/Client.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "Unity runs the game loop, so Run returns while the game is still going"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/GameActions.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "string.Join is ambiguous without a newer overload"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/GameObjects/MovingEffect.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "Projectiles overshot their target and reversed (MobileUO dev fix)"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/Map/Map.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "A world map picture cut short when the app is killed was used for good"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/UI/Controls/ContextMenuControl.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "A tap opens a submenu, because a finger can't hover"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/UI/Gumps/PaperdollGump.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "Overriding with a narrower return type needs runtime support Unity lacks"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/UI/Gumps/ResizableGump.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "Resize corner large enough for a finger"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/UI/Gumps/WorldViewportGump.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "Timer has no TimeSpan constructor in .NET Standard 2.1; corner and border wide enough for a finger"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/UI/MyraWindows/Options/Editors/Rulebase/IRule.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "Static interface methods need runtime support Unity lacks"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/UI/MyraWindows/Options/Editors/Rulebase/Rulebase.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "Static interface methods need runtime support Unity lacks"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/UI/UiEffects.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "INumber<T> needs runtime support Unity lacks; every caller uses float"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/Weather.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "Weather covered only part of the world when zoomed out (MobileUO dev fix)"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/World.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "Dictionary references are not available in .NET Standard 2.1"
+    },
+    {
+      "path": "src/ClassicUO.Client/LegionScripting/LegionScripting.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "Preloading Python fails on iOS; log a warning instead of an unhandled error"
+    },
+    {
+      "path": "src/ClassicUO.Client/Main.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "Unity owns the process, so TazUO must not end it"
+    },
+    {
+      "path": "src/ClassicUO.Client/Network/Socket/WebSocketWrapper.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "Unity cannot supply its own socket to a WebSocket"
+    },
+    {
+      "path": "src/ClassicUO.IO/AtomicFile.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "StreamWriter's optional buffer size isn't available in .NET Standard 2.1"
+    },
+    {
+      "path": "src/ClassicUO.Utility/Collections/LeaseCache.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "Dictionary references aren't available in .NET Standard 2.1"
+    }
+  ]
+}

@@ -980,9 +980,9 @@ namespace ClassicUO.Assets
                 int replaces = reader.ReadInt32LE();
 
                 var uopInfo = new UopInfo();
-                int j = 0;
-                foreach (ref int idx in uopInfo.ReplacedAnimations)
-                    idx = j++;
+                // MobileUO: indexed loop, because the inline array replacement has no ref enumerator
+                for (int j = 0; j < ReplacedAnimArray.Length; j++)
+                    uopInfo.ReplacedAnimations[j] = j;
 
                 if (replaces != 48 && replaces != 68)
                 {
@@ -1904,10 +1904,25 @@ namespace ClassicUO.Assets
         }
     }
 
-    [InlineArray(AnimationsLoader.MAX_ACTIONS)]
+    // MobileUO: replaces [InlineArray(AnimationsLoader.MAX_ACTIONS)], which needs runtime support Unity lacks
+    [StructLayout(LayoutKind.Sequential, Pack = 1, Size = AnimationsLoader.MAX_ACTIONS * sizeof(int))]
     struct ReplacedAnimArray
     {
-        private int _a;
+        public const int Length = AnimationsLoader.MAX_ACTIONS;
+        private int _a0;
+
+        [System.Diagnostics.CodeAnalysis.UnscopedRef]
+        public ref int this[int index]
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get
+            {
+                if ((uint)index >= Length)
+                    throw new IndexOutOfRangeException();
+
+                return ref Unsafe.Add(ref _a0, index);
+            }
+        }
     }
 
     struct UopInfo

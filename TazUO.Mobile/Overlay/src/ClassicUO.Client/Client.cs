@@ -240,7 +240,8 @@ namespace ClassicUO
             Settings = new SQLSettingsManager();
             Log.Trace("SQLSettingsManager initialized");
 
-            using (Game = new GameController(pluginHost))
+            // MobileUO: Game stays open after this method; Stop() does the closing half
+            Game = new GameController(pluginHost);
             {
                 // https://github.com/FNA-XNA/FNA/wiki/7:-FNA-Environment-Variables#fna_graphics_enable_highdpi
                 CUOEnviroment.IsHighDPI = Environment.GetEnvironmentVariable("FNA_GRAPHICS_ENABLE_HIGHDPI") == "1";
@@ -275,6 +276,14 @@ namespace ClassicUO
 
                 Game.Run();
             }
+        }
+
+        /// <summary>MobileUO: what Run did after the game loop ended.</summary>
+        public static void Stop()
+        {
+            Game?.Exit();
+            Game?.Dispose();
+            Game = null;
 
             // Dispose SQLSettingsManager
             try
@@ -286,6 +295,8 @@ namespace ClassicUO
             {
                 Log.Error($"Failed to dispose SQLSettingsManager: {ex.Message}");
             }
+
+            Settings = null;
 
             Log.Trace("Exiting game...");
         }

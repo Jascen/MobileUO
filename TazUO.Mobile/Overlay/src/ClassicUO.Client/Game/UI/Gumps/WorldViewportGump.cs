@@ -23,8 +23,10 @@ namespace ClassicUO.Game.UI.Gumps
         public static WorldViewportGump Instance { get; private set; } //Special gump, only one will ever exist
 
         public const int BORDER_WIDTH = 5;
+        private const int TOUCH_CORNER = 36, TOUCH_BORDER = 14; // MobileUO
         private readonly BorderControl _borderControl;
         private readonly Button _button;
+        private readonly HitBox _touchArea; // MobileUO
         private bool _clicked;
         private Point _lastSize,
             _savedSize;
@@ -84,8 +86,36 @@ namespace ClassicUO.Game.UI.Gumps
             };
 
             _button.MouseEnter += (sender, e) => _button.Alpha = 1f;
-            _button.MouseExit += (sender, e) => _button.Alpha = 0.3f;
-            _button.Alpha = 0.3f;
+            float idle = TazUOHost.IsTouch ? 0.7f : 0.3f; // MobileUO: no pointer to find it with
+            _button.MouseExit += (sender, e) => _button.Alpha = idle;
+            _button.Alpha = idle;
+
+            // MobileUO: a corner large enough for a finger, and easier to see
+            if (TazUOHost.IsTouch)
+            {
+                _button.ContainsByBounds = true;
+                _button.Width = _button.Height = TOUCH_CORNER;
+
+                // iOS keeps swipes from the screen's corners for itself. The handle stays in the corner, and can also be
+                // dragged by the space beside it that a finger reaches without touching the screen's edge.
+                _touchArea = new HitBox(0, 0, TOUCH_CORNER, TOUCH_CORNER, null, 0);
+                _touchArea.MouseDown += (sender, e) =>
+                {
+                    if (!ProfileManager.CurrentProfile.GameWindowLock)
+                    {
+                        _clicked = true;
+                        _button.Alpha = 1f;
+                    }
+                };
+                _touchArea.MouseUp += (sender, e) =>
+                {
+                    if (_clicked)
+                        ResizeGameWindow(_lastSize);
+
+                    _clicked = false;
+                    _button.Alpha = idle;
+                };
+            }
 
             _button.SetTooltip(TazLang.Get("resize_game_window"));
             Width = scene.Camera.Bounds.Width + borderOffset;
@@ -104,6 +134,10 @@ namespace ClassicUO.Game.UI.Gumps
             Add(_borderControl);
             Add(_systemChatControl);
             Add(_button);
+
+            if (_touchArea != null)
+                Add(_touchArea);
+
             Resize();
 
             if (ProfileManager.CurrentProfile.LastVersionHistoryShown != CUOEnviroment.Version.ToString())
@@ -135,7 +169,7 @@ namespace ClassicUO.Game.UI.Gumps
 
             if (_userNotifications != null) //Why is this here? This ensures the user is in-game and can see the world viewport before sending them messages
             {
-                var timer = new Timer(TimeSpan.FromSeconds(5));
+                var timer = new Timer(5000); // MobileUO: was a TimeSpan
                 timer.Elapsed += (sender, args) =>
                 {
                     // Flush on the main thread so the list is only ever touched from one thread
@@ -231,6 +265,17 @@ namespace ClassicUO.Game.UI.Gumps
             if (IsDisposed)
             {
                 return;
+            }
+
+            // MobileUO: only as large as the corner's distance to the screen's edges makes necessary
+            if (_touchArea != null)
+            {
+                int clear = TazUOHost.EdgeClearance;
+                _touchArea.X = Math.Min(Width, ScaleHelper.LogicalWindowWidth - clear - ScreenCoordinateX) - TOUCH_CORNER;
+                _touchArea.Y = Math.Min(Height, ScaleHelper.LogicalWindowHeight - clear - ScreenCoordinateY) - TOUCH_CORNER;
+                _touchArea.Width = Width - _touchArea.X;
+                _touchArea.Height = Height - _touchArea.Y;
+                _touchArea.IsVisible = _button.IsVisible;
             }
 
             if (Mouse.IsDragging)
@@ -495,6 +540,14 @@ namespace ClassicUO.Game.UI.Gumps
             bool isFullSize = ProfileManager.CurrentProfile != null && ProfileManager.CurrentProfile.GameWindowFullSize;
             int borderSize = isFullSize ? 0 : BORDER_WIDTH;
             int borderOffset = isFullSize ? 0 : BORDER_WIDTH * 2;
+
+            // MobileUO: the border is too thin for a finger, so take the edge of the world with it
+            if (TazUOHost.IsTouch && !isFullSize && !ProfileManager.CurrentProfile.GameWindowLock
+                && (x < TOUCH_BORDER || y < TOUCH_BORDER || x >= Width - TOUCH_BORDER || y >= Height - TOUCH_BORDER
+                    || _touchArea != null && x >= _touchArea.X && y >= _touchArea.Y))
+            {
+                return base.Contains(x, y);
+            }
 
             if (
                 x >= borderSize

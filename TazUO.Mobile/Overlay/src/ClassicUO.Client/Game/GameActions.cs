@@ -1121,7 +1121,7 @@ internal static class GameActions
             ScriptingInfoGump.AddOrUpdateInfo("Last Gump Switch", string.Join(", ", switches));
 
         if (entries != null)
-            ScriptingInfoGump.AddOrUpdateInfo("Last Gump Entries", string.Join(", ", entries));
+            ScriptingInfoGump.AddOrUpdateInfo("Last Gump Entries", string.Join<Tuple<ushort, string>>(", ", entries)); // MobileUO: names the overload
 
 
         Socket.Send_GumpResponse(world, local,

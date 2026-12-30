@@ -164,13 +164,23 @@ namespace ClassicUO.Game
             }
 
             _windTimer = 0;
+            _effectSize = DrawnSize();
 
             while (CurrentCount < Count)
             {
                 ref WeatherEffect effect = ref _effects[CurrentCount++];
-                effect.X = RandomHelper.GetValue(0, Client.Game.Scene.Camera.Bounds.Width);
-                effect.Y = RandomHelper.GetValue(0, Client.Game.Scene.Camera.Bounds.Height);
+                effect.X = RandomHelper.GetValue(0, _effectSize.X);
+                effect.Y = RandomHelper.GetValue(0, _effectSize.Y);
             }
+        }
+
+        // MobileUO: the world is drawn larger than the window when zoomed out, and weather has to cover all of it
+        private Point _effectSize;
+
+        private static Point DrawnSize()
+        {
+            Renderer.Camera camera = Client.Game.Scene.Camera;
+            return new Point((int)(camera.Bounds.Width * camera.Zoom), (int)(camera.Bounds.Height * camera.Zoom));
         }
 
         public override void UpdateAudio()
@@ -263,7 +273,19 @@ namespace ClassicUO.Game
                 }
             }
 
-            Point winsize = new Point(Client.Game.Scene.Camera.Bounds.Width, Client.Game.Scene.Camera.Bounds.Height);
+            Point winsize = DrawnSize();
+
+            // MobileUO: spread what is already falling over the new area when the zoom changes
+            if (_effectSize != winsize && _effectSize.X > 0 && _effectSize.Y > 0)
+            {
+                for (int i = 0; i < CurrentCount; i++)
+                {
+                    _effects[i].X = _effects[i].X * winsize.X / _effectSize.X;
+                    _effects[i].Y = _effects[i].Y * winsize.Y / _effectSize.Y;
+                }
+            }
+
+            _effectSize = winsize;
 
             Rectangle snowRect = new Rectangle(0, 0, 2, 2);
 

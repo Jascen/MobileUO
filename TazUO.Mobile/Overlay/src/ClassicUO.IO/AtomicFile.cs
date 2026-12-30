@@ -127,7 +127,8 @@ public static class AtomicFile
         //
         // To mitigate this, we use a stream and flush it directly, which forces dotnet to call fsync.
         using var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None);
-        using (var writer = new StreamWriter(stream, new UTF8Encoding(false), leaveOpen: true))
+        // MobileUO: .NET Standard 2.1 requires the buffer size
+        using (var writer = new StreamWriter(stream, new UTF8Encoding(false), 1024, leaveOpen: true))
             writer.Write(contents);
 
         stream.Flush(flushToDisk: true);

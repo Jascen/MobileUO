@@ -40,7 +40,7 @@ namespace ClassicUO
 
         public static void Boot(UnmanagedAssistantHost pluginHost, string[] args)
         {
-            CopyRequiredLibs();
+            // MobileUO: no CopyRequiredLibs. Its desktop libraries are not used, and it throws on iOS.
             CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
             TazLang.Load();
             Log.Start(LogTypes.All);
@@ -50,7 +50,7 @@ namespace ClassicUO
             CUOEnviroment.GameThread = Thread.CurrentThread;
             CUOEnviroment.GameThread.Name = "TUO_MAIN_THREAD";
 
-            AppDomain.CurrentDomain.UnhandledException += (_, e) => CrashReporter.ReportAppDomainException(e);
+            System.AppDomain.CurrentDomain.UnhandledException += (_, e) => CrashReporter.ReportAppDomainException(e);
 
             ReadSettingsFromArgs(args);
 
@@ -186,13 +186,7 @@ namespace ClassicUO
                 Client.Run(pluginHost);
             }
 
-            Log.Trace("Closing...");
-
-            // Force full process termination. The game loop has returned and all cleanup has run,
-            // but lingering foreground threads (script threads, native plugin host, HttpListener,
-            // IronPython, etc.) can keep the process alive after the window closes. Environment.Exit
-            // guarantees the process ends so no background process is left running.
-            Environment.Exit(0);
+            // MobileUO: no Environment.Exit. Client.Run returned because Unity runs the frames from here.
         }
 
         private static void ReadSettingsFromArgs(string[] args)

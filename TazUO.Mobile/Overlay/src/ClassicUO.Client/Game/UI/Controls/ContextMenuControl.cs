@@ -697,7 +697,7 @@ namespace ClassicUO.Game.UI.Controls
                     // because the mouse leaves this item's bounds: an upward-opening
                     // submenu sits above the parent, and closing on mouse-exit made it
                     // impossible to reach without the menu snapping shut.
-                    if (MouseIsOver)
+                    if (MouseIsOver && !TazUOHost.IsTouch) // MobileUO: a tap opens it instead, below
                     {
                         _gump.OpenSubMenu(_subMenu);
                     }
@@ -722,6 +722,15 @@ namespace ClassicUO.Game.UI.Controls
                         Mouse.CancelDoubleClick = true;
                         Mouse.LastLeftButtonClickTime = 0;
                         base.OnMouseUp(x, y, button);
+                        return;
+                    }
+
+                    // MobileUO: a finger can't hover, so a tap opens the submenu instead of closing the whole menu
+                    if (_subMenu != null && _entry.Action == null && TazUOHost.IsTouch)
+                    {
+                        _gump.OpenSubMenu(_subMenu);
+                        Mouse.CancelDoubleClick = true;
+                        Mouse.LastLeftButtonClickTime = 0;
                         return;
                     }
 

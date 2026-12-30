@@ -31,7 +31,8 @@ public interface IRule
     /// Serves as an 'OnRuleDeleted' hook for implementors to release any resources tied to the rule.
     /// </summary>
     /// <param name="rule">The rule being deleted</param>
-    static virtual void DeleteRule(IRule rule)
+    // MobileUO: an ordinary method, called on the rule being deleted
+    void DeleteRule(IRule rule)
     {
     }
 }

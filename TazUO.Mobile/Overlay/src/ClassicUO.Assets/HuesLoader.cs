@@ -235,16 +235,46 @@ namespace ClassicUO.Assets
     }
 
 
-    [InlineArray(32)]
+    // MobileUO: replaces [InlineArray(32)], which needs runtime support Unity lacks
+    [StructLayout(LayoutKind.Sequential, Pack = 1, Size = 64)]
     public struct ColorTableArray
     {
+        public const int Length = 32;
         private ushort _a0;
+
+        [System.Diagnostics.CodeAnalysis.UnscopedRef]
+        public ref ushort this[int index]
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get
+            {
+                if ((uint)index >= Length)
+                    throw new IndexOutOfRangeException();
+
+                return ref Unsafe.Add(ref _a0, index);
+            }
+        }
     }
 
-    [InlineArray(8)]
+    // MobileUO: replaces [InlineArray(8)], which needs runtime support Unity lacks
+    [StructLayout(LayoutKind.Sequential, Pack = 1, Size = 704)]
     public struct HuesBlockArray
     {
+        public const int Length = 8;
         private HuesBlock _a0;
+
+        [System.Diagnostics.CodeAnalysis.UnscopedRef]
+        public ref HuesBlock this[int index]
+        {
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            get
+            {
+                if ((uint)index >= Length)
+                    throw new IndexOutOfRangeException();
+
+                return ref Unsafe.Add(ref _a0, index);
+            }
+        }
     }
 
 

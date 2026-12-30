@@ -256,9 +256,7 @@ public static class UiEffects
         bool isIncrement,
         int iterationTimeMs,
         CancellationToken ct
-    ) where TValueType :
-        struct,
-        INumber<TValueType>
+    ) where TValueType : struct // MobileUO: float is the only type used
     {
         Widget widget = null;
         Accessor<TValueType> propAccessor = null;
@@ -314,9 +312,7 @@ public static class UiEffects
         bool isIncrement,
         int iterationTimeMs,
         CancellationToken ct
-    ) where TValueType :
-        struct,
-        INumber<TValueType>
+    ) where TValueType : struct // MobileUO: float is the only type used
     {
         Accessor<TValueType> propAccessor = getAffectedProp(widget);
         TValueType oldPropValue = MainThreadQueue.BubblingInvokeOnMainThread(propAccessor.Get);
@@ -361,42 +357,43 @@ public static class UiEffects
         bool isIncrement,
         int iterationTimeMs,
         CancellationToken ct
-    ) where TValueType :
-        struct,
-        INumber<TValueType>
+    ) where TValueType : struct // MobileUO: float is the only type used
     {
         effectIterations = Math.Max(1, effectIterations);
-        TValueType originalPropValue = MainThreadQueue.BubblingInvokeOnMainThread(affectedProp.Get);
+        float originalPropValue = ToFloat(MainThreadQueue.BubblingInvokeOnMainThread(affectedProp.Get));
         // For increment step from the current value up to maxValue.
         // For decrement step from the current value down to zero.
-        TValueType propDiffPerIteration = isIncrement && maxValue.HasValue
-            ? (maxValue.Value - originalPropValue) / TValueType.CreateChecked(effectIterations)
-            : originalPropValue / TValueType.CreateChecked(effectIterations);
+        float propDiffPerIteration = isIncrement && maxValue.HasValue
+            ? (ToFloat(maxValue.Value) - originalPropValue) / effectIterations
+            : originalPropValue / effectIterations;
 
         for (int i = 1; i < effectIterations + 1; i++)
         {
-            TValueType increment = propDiffPerIteration * TValueType.CreateChecked(i);
-            TValueType newPropValue = isIncrement
+            float increment = propDiffPerIteration * i;
+            float newPropValue = isIncrement
                 ? originalPropValue + increment
                 : originalPropValue - increment;
 
             bool breakEarly = false;
-            if (newPropValue < minValue)
+            if (minValue.HasValue && newPropValue < ToFloat(minValue.Value))
             {
-                newPropValue = minValue.Value;
+                newPropValue = ToFloat(minValue.Value);
                 breakEarly = true;
             }
-            else if (newPropValue > maxValue)
+            else if (maxValue.HasValue && newPropValue > ToFloat(maxValue.Value))
             {
-                newPropValue = maxValue.Value;
+                newPropValue = ToFloat(maxValue.Value);
                 breakEarly = true;
             }
 
-            MainThreadQueue.InvokeOnMainThread(() => affectedProp.Set(newPropValue), ct);
+            MainThreadQueue.InvokeOnMainThread(() => affectedProp.Set((TValueType)(object)newPropValue), ct);
             if (breakEarly || i >= effectIterations)
                 break;
 
             await Task.Delay(iterationTimeMs, ct);
         }
     }
+
+    // MobileUO: stands in for INumber<T>
+    private static float ToFloat<TValueType>(TValueType value) where TValueType : struct => (float)(object)value;
 }

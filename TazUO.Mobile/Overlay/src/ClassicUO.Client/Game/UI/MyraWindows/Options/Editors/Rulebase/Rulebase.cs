@@ -390,7 +390,7 @@ public class Rulebase<TRule> : Container, INotifyPropertyChanged where TRule : c
             return;
 
         Rules.RemoveAt(SelectedIndex!.Value);
-        TRule.DeleteRule(rule);
+        rule.DeleteRule(rule); // MobileUO: see IRule
 
         RecalculateOrder();
         SelectedIndex = null;

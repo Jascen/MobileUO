@@ -729,8 +729,14 @@ namespace ClassicUO.Game.Map
                             };
 
                             Directory.CreateDirectory(_mapsCachePath);
-                            using FileStream stream2 = File.Create(fileMapPath);
-                            img.Save(stream2, imageEncoder);
+
+                            // MobileUO: a phone may stop the app at any moment, and half a picture would be trusted for good
+                            string unfinished = fileMapPath + ".tmp";
+
+                            using (FileStream stream2 = File.Create(unfinished))
+                                img.Save(stream2, imageEncoder);
+
+                            File.Move(unfinished, fileMapPath);
                         }
                         catch (Exception ex)
                         {
