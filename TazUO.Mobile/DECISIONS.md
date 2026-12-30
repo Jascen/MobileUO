@@ -431,7 +431,7 @@ Still open from decision 45: interface text is slightly soft. It is readable on 
 ### 62. Windows open wholly on the screen
 - **Problem:** TazUO centres questions in physical pixels, so on a phone they opened off the screen. Others grew past its edge when something was added.
 - **Choice:** `TouchWindows.cs` brings a window onto the screen when it opens or grows. After that the player can move it where they like.
-- **XML gump editor:** the preview opens beside the editor instead of under it, and scrolls. A finger on a part of the gump drags that part.
+- **XML gump editor:** the preview opens beside the editor instead of under it, and scrolls. A finger on a part of the gump drags that part, and one just beside it isn't moved to a button nearby. The line that says where a gump was saved wraps, because it stretched the editor over the preview.
 - **Gump Positions** is a little wider, because its columns overlapped.
 
 ### 63. A tap belongs to one window
@@ -462,15 +462,18 @@ Still open from decision 45: interface text is slightly soft. It is readable on 
 | Shared map: connect, chat | not tried | yes | not tried | not tried |
 | Chat channels | list, join, leave | create | not tried | not tried |
 | Macro button editor, nameplate preset, XML gump editor | yes | opened only | not tried | not tried |
+| Walk to a location on the map | not tried | yes | not tried | not tried |
+| Rename a container | yes | not tried | not tried | not tried |
 | Gump Positions: tick, untick, centre | opened only | yes | not tried | not tried |
 | Kept after leaving and a restart | highlighting, bands, tooltips, macro button, preset | markers, shared map settings, sextant base, gump position | not tried | not tried |
 
 - All 38 Options and 24 Assistant pages were opened again on both: nothing cut off, no exceptions.
-- **How:** against the stand-in shard and a stand-in shared map server. No real one was used. `window tour` in `TazUOGame.cs` opens every window; `window open goto` opens one.
+- **How:** against the stand-in shard and a stand-in shared map server. No real one was used. `window tour` in `TazUOGame.cs` opens every window; `window open goto` opens one. `press` also finds text in TazUO's older windows and menus, though not reliably in a menu that has to scroll, and `type <<ab` deletes two characters first.
 - **Needs a real keyboard:** the window that waits for a hotkey says so.
 - **No way by touch:** adding a map marker at any place by a key and a click (on the character, and by editing its coordinates, works); Ctrl and a tap in the XML Gumps menu, which opens a gump at every start.
 - **iOS asks before pasting:** Import reads the clipboard, and iOS may ask first. The game stands still until that is answered.
-- **Not tried:** pressing Create for a new action bar, OK on "Delete All" for tooltip overrides, voting in a poll, which would reach TazUO's real one; map alerts beyond their menu; moving markers between files, and converting old marker files; a real keyboard.
+- **After a restart,** names and settings were compared, but not the colours picked for highlighting and bands.
+- **Not tried:** Import in the XML gump editor past iOS's question, pressing Create for a new action bar, OK on "Delete All" for tooltip overrides, voting in a poll, which would reach TazUO's real one; map alerts beyond their menu; moving markers between files, and converting old marker files; a real keyboard.
 
 ## Found by playing on the iPad
 
