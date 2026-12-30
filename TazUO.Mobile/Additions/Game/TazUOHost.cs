@@ -62,6 +62,16 @@ namespace ClassicUO
 
         public static void CloseMyraTestWindow() => ClassicUO.Game.UI.MyraWindows.MyraTestWindow.Close();
 
+        /// <summary>For tests: what the Myra test window's controls hold now.</summary>
+        public static string DescribeMyraTestWindow() => ClassicUO.Game.UI.MyraWindows.MyraTestWindow.Describe();
+
+        /// <summary>For tests: where one of its controls is, in TazUO's coordinates.</summary>
+        public static Rect FindInMyraTestWindow(string part)
+        {
+            Microsoft.Xna.Framework.Rectangle found = ClassicUO.Game.UI.MyraWindows.MyraTestWindow.Find(part);
+            return new Rect(found.X, found.Y, found.Width, found.Height);
+        }
+
         internal static bool IsTouch => _input?.Touch != null;
 
         /// <summary>How far from the screen's edge a finger can start a drag without the system taking it: half an inch.</summary>

@@ -131,6 +131,32 @@ namespace MobileUO.TazUOTests
 
                         yield return new WaitForSecondsRealtime(0.5f);
                         break;
+                    // "touch slider 60 0" puts a finger on a part of the Myra test window and drags it by 60, 0.
+                    // "touch check 0 0 0 0.7" lands that far from the middle instead, in halves of the part's size.
+                    // "touch" by itself only writes what the window holds.
+                    case "touch":
+                        if (words.Length == 1)
+                        {
+                            Debug.Log($"[TazUO test] {TazUOHost.DescribeMyraTestWindow()}");
+                            break;
+                        }
+
+                        string[] touch = words[1].Split(' ');
+                        Rect target = TazUOHost.FindInMyraTestWindow(touch[0]);
+                        float Number(int i) => touch.Length > i ? float.Parse(touch[i], System.Globalization.CultureInfo.InvariantCulture) : 0;
+                        Vector2 start = target.center + new Vector2(Number(3) * target.width, Number(4) * target.height) / 2, drag = new Vector2(Number(1), Number(2));
+                        const int Steps = 12;
+
+                        for (int n = 0; n <= Steps; n++)
+                        {
+                            Vector2 at = start + drag * n / Steps;
+                            TazUOHost.Finger(1, (int)at.x, (int)at.y, n == Steps);
+                            yield return null;
+                        }
+
+                        yield return new WaitForSecondsRealtime(0.3f);
+                        Debug.Log($"[TazUO test] {step.Trim()}: {TazUOHost.DescribeMyraTestWindow()}");
+                        break;
                     case "error":
                         Debug.LogError(words[1]);
                         break;
