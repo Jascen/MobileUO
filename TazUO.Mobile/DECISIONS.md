@@ -576,6 +576,11 @@ Decision 68, about IronPython, is on the branch `spike/tazuo-ironpython`.
 | 29 windows from milestone 9 | yes | yes | - | - |
 | 24 Assistant pages | yes | yes | - | - |
 
+- **Not tried anywhere:** importing a script whose name is already taken. By the code it gets " (1)" after its name.
+- **Small flaw, not fixed:** with the keyboard open, the end of a long line can show for a few pixels in the editor's bottom right corner, between the scroll bars.
+- **Testing touch:** the test step `tap` is a mouse click and skips the touch code, so near misses don't work with it. Use `finger 1 x y;wait 0.12;finger 1 x y up`.
+- **Test windows:** `window tour` now also opens the 8 script windows, 37 in all.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
@@ -605,7 +610,8 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **Small buttons in windows that scripts make (75).** Works in both simulators. Whether 0.12 inch feels right for the radar's squares needs a real finger.
 - [ ] **Script hotkeys by touch (76).** Works in both simulators with the lumberjack radar. See on the iPad if the buttons are in the way.
 - [ ] **Editing on a real device (73).** Real keyboards differ: third-party ones, dictation, sliding over the keys, and the iPad's floating keyboard weren't tried.
-- [ ] **Import (71)** from iCloud Drive.
+- [ ] **Import (71)** from iCloud Drive, and of a script whose name is already taken.
+- [ ] **First letters in the script editor (73).** Once on the iPhone simulator, scripted text sent right after the tap that opens the keyboard didn't arrive. Sent again with the keyboard open, it did. Probably it came too early, but that wasn't checked. See if a fast typist loses letters.
 - [ ] **An Assistant agent on the iPad.** The player tried everything else in that session, but not this.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.
