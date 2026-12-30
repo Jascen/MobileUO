@@ -129,17 +129,21 @@ namespace Microsoft.Xna.Framework
 
         public static Rectangle Union(Rectangle value1, Rectangle value2)
         {
-            throw new NotImplementedException();
+            Union(ref value1, ref value2, out Rectangle result);
+            return result;
         }
 
         public static void Union(ref Rectangle value1, ref Rectangle value2, out Rectangle result)
         {
-            throw new NotImplementedException();
+            int x = Math.Min(value1.X, value2.X);
+            int y = Math.Min(value1.Y, value2.Y);
+            result = new Rectangle(x, y, Math.Max(value1.Right, value2.Right) - x, Math.Max(value1.Bottom, value2.Bottom) - y);
         }
 
         public static Rectangle Intersect(Rectangle value1, Rectangle value2)
         {
-            throw new NotImplementedException();
+            Intersect(ref value1, ref value2, out Rectangle result);
+            return result;
         }
 
         public void Intersects(ref Rectangle value, out bool result)
@@ -174,7 +178,11 @@ namespace Microsoft.Xna.Framework
 
         public static void Intersect(ref Rectangle value1, ref Rectangle value2, out Rectangle result)
         {
-            throw new NotImplementedException();
+            int x = Math.Max(value1.X, value2.X);
+            int y = Math.Max(value1.Y, value2.Y);
+            int width = Math.Min(value1.Right, value2.Right) - x;
+            int height = Math.Min(value1.Bottom, value2.Bottom) - y;
+            result = width > 0 && height > 0 ? new Rectangle(x, y, width, height) : Empty;
         }
 
         public static bool operator ==(Rectangle a, Rectangle b)
