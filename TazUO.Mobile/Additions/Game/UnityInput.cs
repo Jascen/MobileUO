@@ -7,6 +7,7 @@ using ClassicUO.Game.Managers;
 using ClassicUO.Game.Scenes;
 using ClassicUO.Game.UI;
 using ClassicUO.Game.UI.Controls;
+using ClassicUO.Game.UI.MyraWindows;
 using ClassicUO.Game.UI.MyraWindows.Widgets;
 using Myra.Graphics2D.UI;
 using SDL3;
@@ -38,6 +39,7 @@ namespace ClassicUO
         private TouchScreenKeyboard _keyboard;
         private IGui _keyboardOwner;
         private readonly List<bool> _boxTook = new List<bool>(); // for each character of _typed
+        private int _lastPress; // the frame of the last press or release
         private TextBox _keyboardBox; // the box inside it, if the owner is a Myra window
         private bool _tapped;
         private string _typed = string.Empty;
@@ -178,16 +180,22 @@ namespace ClassicUO
             }
         }
 
+        // Android doesn't report the size
+        private static float KeyboardHeight => TouchScreenKeyboard.area.height > 0 ? TouchScreenKeyboard.area.height : Screen.height * 0.5f;
+
+        /// <summary>How much of the screen the on-screen keyboard leaves to a window that is typed in, in TazUO's units.</summary>
+        public int HeightFor(IGui window) =>
+            (int)((Screen.height - (_keyboard != null && _keyboardOwner == window ? KeyboardHeight : 0)) / Client.Game.RenderScale);
+
         /// <summary>How far the on-screen keyboard hides the box being typed in, in pixels: negative if there is room to spare, null without a keyboard.</summary>
         public int? HiddenByKeyboard
         {
             get
             {
-                if (_keyboard == null || _keyboardOwner == null || _keyboardOwner.IsDisposed)
-                    return null;
+                if (_keyboard == null || _keyboardOwner == null || _keyboardOwner.IsDisposed || _keyboardOwner is ScriptEditorWindow)
+                    return null; // the editor makes itself smaller instead
 
-                // Android doesn't report the size
-                float height = TouchScreenKeyboard.area.height > 0 ? TouchScreenKeyboard.area.height : Screen.height * 0.5f;
+                float height = KeyboardHeight;
                 int end = _keyboardBox != null
                     ? _keyboardBox.ToGlobal(new Microsoft.Xna.Framework.Point(0, _keyboardBox.Bounds.Height)).Y
                     : _keyboardOwner.ScreenCoordinateY + _keyboardOwner.Height;
@@ -199,6 +207,7 @@ namespace ClassicUO
         internal void SendButton(int unityButton, bool down)
         {
             _held[unityButton] = down;
+            _lastPress = UnityEngine.Time.frameCount;
             _tapped |= unityButton == 0 && !down;
 
             var button = new SDL_Event
@@ -252,6 +261,10 @@ namespace ClassicUO
                 else if (_keyboardBox.Desktop != null)
                     TypeInBox(_keyboard.text ?? string.Empty);
 
+                // The editor's buttons take the focus while a finger is on them, and give it back
+                if (focus == _keyboardOwner && box == null && _keyboardBox is { Multiline: true } && (_held[0] || UnityEngine.Time.frameCount - _lastPress < 4))
+                    return;
+
                 if (focus != _keyboardOwner || box != _keyboardBox || !wanted || _keyboard.status != TouchScreenKeyboard.Status.Visible)
                 {
                     bool done = _keyboard.status == TouchScreenKeyboard.Status.Done && focus == _keyboardOwner && box == _keyboardBox;
@@ -273,6 +286,13 @@ namespace ClassicUO
                         UIManager.KeyboardFocusControl = null;
 
                     return;
+                }
+
+                // All it had is deleted, but there is more in the box
+                if (_keyboardBox is { Multiline: true, CursorPosition: > 0 } && _typed.Length == 0)
+                {
+                    TakeBeforeCursor();
+                    _keyboard.text = _typed;
                 }
             }
 
@@ -302,19 +322,44 @@ namespace ClassicUO
         {
             TouchScreenKeyboardType type = box is IntegerInputBox or UIntInputBox or FloatInputBox || box.Parent is SpinButton || box.Parent?.Parent is SpinButton
                 ? TouchScreenKeyboardType.NumbersAndPunctuation
+                : TouchEditor.IsCode(window) ? TouchScreenKeyboardType.EmailAddress // doesn't capitalise
                 : TouchScreenKeyboardType.Default;
 
             _keyboardOwner = window;
             _keyboardBox = box;
+            TouchScreenKeyboard.hideInput = true;
+
+            if (box.Multiline)
+            {
+                TakeBeforeCursor();
+                _keyboard = TouchScreenKeyboard.Open(_typed, type, false, true);
+                return;
+            }
+
             _typed = box.Text ?? string.Empty;
+            FillTook();
+            _keyboard = TouchScreenKeyboard.Open(_typed, type, false, false, box.PasswordField);
+            box.CursorPosition = _typed.Length;
+        }
+
+        private void FillTook()
+        {
             _boxTook.Clear();
 
             for (int i = 0; i < _typed.Length; i++)
                 _boxTook.Add(true);
+        }
 
-            TouchScreenKeyboard.hideInput = true;
-            _keyboard = TouchScreenKeyboard.Open(_typed, type, false, box.Multiline, box.PasswordField);
-            box.CursorPosition = _typed.Length;
+        // In a box with several lines the player types anywhere, and a script is long. So the keyboard only gets what is just
+        // before the cursor, to have something to delete. It isn't told when the cursor moves, or that a new line was
+        // indented, because iOS then takes the last change back. What is typed or deleted goes to the cursor all the same.
+        private void TakeBeforeCursor()
+        {
+            const int Enough = 200;
+            int cursor = _keyboardBox.CursorPosition, from = Math.Max(0, cursor - Enough);
+            string text = _keyboardBox.Text ?? string.Empty;
+            _typed = text.Substring(from, Math.Min(text.Length, cursor) - from);
+            FillTook();
         }
 
         /// <summary>
@@ -329,10 +374,18 @@ namespace ClassicUO
                 return;
 
             int same = SameStart(text, _typed);
+            bool code = TouchEditor.IsCode(_keyboardOwner);
+
+            // iOS makes two spaces into the end of a sentence: the first becomes a full stop. In code it stays a space.
+            if (code && same < text.Length && same == _typed.Length - 1 && _typed[same] == ' ' && text[same] == '.')
+                _typed = text.Substring(0, ++same);
+
+            // Pasted lines bring their own indentation. A fast typist adds a few characters in one frame.
+            bool indents = code && _keyboardBox.Multiline && Math.Abs(text.Length - _typed.Length) < 4;
 
             for (int i = _typed.Length - 1; i >= same; i--)
             {
-                if (_boxTook[i])
+                for (int keys = !_boxTook[i] ? 0 : indents && _typed.Length - same == 1 ? TouchEditor.CharactersToDelete(_keyboardBox) : 1; keys > 0; keys--)
                     _keyboardBox.OnKeyDown(XKeys.Back);
             }
 
@@ -343,10 +396,12 @@ namespace ClassicUO
                 string before = _keyboardBox.Text;
                 int cursor = _keyboardBox.CursorPosition;
 
-                if (text[i] == '\n')
+                if (text[i] == '\n' && !indents)
                     _keyboardBox.OnKeyDown(XKeys.Enter);
+                else if (text[i] == '\n')
+                    TouchEditor.Return(_keyboardBox);
                 else
-                    _keyboardBox.OnChar(text[i]);
+                    _keyboardBox.OnChar(code ? Straight(text[i]) : text[i]);
 
                 bool took = _keyboardBox.Text != before;
                 _boxTook.Add(took);
@@ -358,6 +413,15 @@ namespace ClassicUO
 
             _typed = text;
         }
+
+        // iOS makes quotes curly, which no script understands
+        private static char Straight(char c) => c switch
+        {
+            '\u2018' or '\u2019' => '\'',
+            '\u201C' or '\u201D' => '"',
+            '\u00A0' => ' ',
+            _ => c
+        };
 
         private void CloseBox(bool done)
         {

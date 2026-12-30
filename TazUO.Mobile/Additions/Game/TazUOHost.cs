@@ -98,6 +98,9 @@ namespace ClassicUO
         /// <summary>The FPS Cap in TazUO's options, for the app to apply.</summary>
         public static int FrameRate => Settings.GlobalSettings?.FPS ?? 60;
 
+        /// <summary>How much of the screen's height the on-screen keyboard leaves to a window, in TazUO's units.</summary>
+        internal static int HeightFor(IGui window) => _input?.HeightFor(window) ?? ScaleHelper.LogicalWindowHeight;
+
         internal static bool IsTouch => _input?.Touch != null;
 
         /// <summary>How far from the screen's edge a finger can start a drag without the system taking it: half an inch.</summary>

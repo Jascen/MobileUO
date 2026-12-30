@@ -333,7 +333,7 @@ namespace ClassicUO
         // A window larger than the screen would keep its lower part, or its close button, out of reach. Smaller, it scrolls.
         private static void FitWindow(MyraControl window, ResizableWindow root)
         {
-            int width = ScaleHelper.LogicalWindowWidth, height = ScaleHelper.LogicalWindowHeight;
+            int width = ScaleHelper.LogicalWindowWidth, height = window is ScriptEditorWindow ? TazUOHost.HeightFor(window) : ScaleHelper.LogicalWindowHeight;
             int title = (int)(0.3f * Inch), top = 0;
 
             // TazUO's top bar stays in front of everything, so a title bar under it couldn't be reached
@@ -345,6 +345,8 @@ namespace ClassicUO
                 TouchOptions.Fit(options, root, width, height - top);
             else if (window is AssistantWindow assistant)
                 TouchAssistant.Fit(assistant, root, width, height - top);
+            else if (window is ScriptEditorWindow editor)
+                TouchEditor.Fit(editor, root, width, height - top, ScaleHelper.LogicalWindowHeight - top);
 
             if (window.Width > width)
                 root.Width = width;
@@ -354,7 +356,7 @@ namespace ClassicUO
 
             // The title bar has to stay where a finger can take it
             int x = Math.Clamp(window.X, Math.Min(0, title * 2 - window.Width), Math.Max(0, width - title * 2));
-            int y = Math.Clamp(window.Y, top, Math.Max(top, height - title));
+            int y = Math.Clamp(window.Y, top, Math.Max(top, height - (height < ScaleHelper.LogicalWindowHeight ? window.Height : title)));
 
             TouchWindows.Place(window, root, width, height, top, ref x, ref y);
 
