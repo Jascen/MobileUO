@@ -553,6 +553,7 @@ Decision 68, about IronPython, is on the branch `spike/tazuo-ironpython`.
 ### 76. Buttons for the keys a script waits for
 - **Problem:** a script can wait for a key with `API.OnHotKey`, and a phone has none. The lumberjack radar's `E` had no other way.
 - **Choice:** while such a script runs, each key gets a button above **Heal** at the right edge, with the script's own name for it, such as "E: harvest closest ...". It goes when the script stops, and hides under a window as **Heal** does.
+- **The name** is that of the function the script gave for the key, with spaces for underscores, and cut off if it is long. A lambda has no name, so its button shows only the key. It works the same. To get a name, the script can pass a named function instead.
 - **Keys with a combination,** such as `CTRL+SHIFT+F1`, get one too. Two scripts with the same key share a button.
 - **Set Hotkey,** which starts and stops a script, still needs a keyboard. Its window now says so, and points to **Create Macro Button** in the same menu. Such a button needs a double tap, unless TazUO's single click option is on. TazUO puts each new one in the middle of the screen, on top of the last.
 - **On by default, as the player decided on 2026-12-30.** They hadn't asked for these buttons and were surprised by them at first. The milestone's task asked for a way to press script keys by touch. There is no setting to turn them off.
