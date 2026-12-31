@@ -61,6 +61,7 @@ namespace MobileUO
 
             // Each time, because older profiles can also be imported later
             SaveOldScripts(data);
+            KeepPaperdollPlaces(data);
         }
 
         private static void Copy(string from, string to, string path)
@@ -122,6 +123,50 @@ namespace MobileUO
                 {
                     // The profile itself is still there, and in the backup
                     Console.WriteLine($"Couldn't copy the old Assistant's scripts from {Path.GetFileName(file)}: {e.Message}");
+                }
+            }
+        }
+
+        /// <summary>
+        /// Clients before TazUO kept the paperdoll's place only in the list of open windows. TazUO takes it from the profile, and
+        /// always saves it there. So where it is missing, copy it over, or the paperdoll would jump to the default place.
+        /// </summary>
+        private static void KeepPaperdollPlaces(string data)
+        {
+            const string setting = "\"paperdoll_position\"";
+            string profiles = Path.Combine(data, "Profiles");
+
+            if (!Directory.Exists(profiles))
+                return;
+
+            foreach (string file in Directory.GetFiles(profiles, "profile.json", SearchOption.AllDirectories))
+            {
+                try
+                {
+                    string windows = Path.Combine(Path.GetDirectoryName(file), "gumps.xml"), profile = File.ReadAllText(file);
+                    int start = profile.IndexOf('{') + 1;
+
+                    if (start == 0 || !profile.Contains(':') || profile.Contains(setting) || !File.Exists(windows))
+                        continue;
+
+                    var document = new XmlDocument();
+                    document.Load(windows);
+                    XmlElement[] all = document.GetElementsByTagName("gump").OfType<XmlElement>().ToArray();
+                    XmlElement[] paperdolls = all.Where(e => e.GetAttribute("type") == "9").ToArray();
+
+                    // Those of other characters can be open too. The player's own is the one with an open backpack
+                    XmlElement own = paperdolls.FirstOrDefault(p => all.Any(e => e.GetAttribute("parent") == p.GetAttribute("serial"))) ?? paperdolls.FirstOrDefault();
+
+                    if (own == null || !int.TryParse(own.GetAttribute("x"), out int x) || !int.TryParse(own.GetAttribute("y"), out int y))
+                        continue;
+
+                    File.WriteAllText(file + ".new", profile.Insert(start, $"\n  {setting}: {{ \"X\": {x}, \"Y\": {y} }},"));
+                    File.Replace(file + ".new", file, null);
+                }
+                catch (Exception e) when (e is XmlException or IOException or UnauthorizedAccessException)
+                {
+                    // Only the paperdoll's place is lost
+                    Console.WriteLine($"Couldn't keep the paperdoll's place: {e.Message}");
                 }
             }
         }
