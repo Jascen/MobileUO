@@ -39,6 +39,7 @@ public class ClientRunner : MonoBehaviour
 		modifierKeyButtonsParent.SetActive(false);
 
 		escButton.onClick.AddListener(TazUOClient.PressEscape);
+		ArrowKeyBar.Create((RectTransform) modifierKeyButtonsParent.transform);
 	}
 
 	private void OnDisable()
@@ -53,10 +54,12 @@ public class ClientRunner : MonoBehaviour
 		}
 	}
 
+	// They would lie on top of the list of windows, except above the on-screen keyboard. See ArrowKeyBar.
+	private static bool ModifierKeysFit => TazUOClient.IsMenuOpen == false || TazUOClient.KeyboardTop != null;
+
 	private void OnShowModifierKeyButtonsChanged(int currentValue)
 	{
-		// They would lie on top of the list of windows
-		modifierKeyButtonsParent.SetActive(TazUOClient.IsRunning && TazUOClient.IsMenuOpen == false && currentValue == (int) ShowModifierKeyButtons.On);
+		modifierKeyButtonsParent.SetActive(TazUOClient.IsRunning && ModifierKeysFit && currentValue == (int) ShowModifierKeyButtons.On);
 	}
 
 	private void OnJoystickDeadZoneChanged(int currentValue)
@@ -86,7 +89,7 @@ public class ClientRunner : MonoBehaviour
 		UpdateMovementJoystick();
 		OnShowModifierKeyButtonsChanged(UserPreferences.ShowModifierKeyButtons.CurrentValue);
 		// A key that can't be seen isn't held
-		var keysShown = TazUOClient.IsMenuOpen == false;
+		var keysShown = ModifierKeysFit;
 		TazUOClient.HoldKeys(keysShown && ctrlKeyButtonPresenter.ToggledOn, keysShown && altKeyButtonPresenter.ToggledOn, keysShown && shiftKeyButtonPresenter.ToggledOn);
 
 		if (TazUOClient.Tick(UnityEngine.Time.unscaledDeltaTime) == false)

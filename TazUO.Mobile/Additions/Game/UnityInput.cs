@@ -45,6 +45,8 @@ namespace ClassicUO
         private bool _tapped;
         private Widget _pressedList; // the list that was open at the last press
         private string _typed = string.Empty;
+        private SDL_Keycode? _arrow; // pressed in the bar above the on-screen keyboard
+        private bool _arrowed; // since the keyboard opened, so the cursor may not be at the end
 
         private readonly TouchInput _touch;
 
@@ -161,6 +163,13 @@ namespace ClassicUO
 
         public void PressKey(SDL_Keycode key) => _script.Enqueue(() => Press(key));
 
+        /// <summary>Moves the cursor in the box that the on-screen keyboard types in. Does nothing without that keyboard.</summary>
+        public void PressArrow(SDL_Keycode key)
+        {
+            if (_keyboard != null)
+                _arrow = key;
+        }
+
         internal void MovePointer(Vector2 position)
         {
             position.y += Lift;
@@ -221,9 +230,20 @@ namespace ClassicUO
         // Android doesn't report the size
         private static float KeyboardHeight => TouchScreenKeyboard.area.height > 0 ? TouchScreenKeyboard.area.height : Screen.height * 0.5f;
 
+        /// <summary>
+        /// Where the on-screen keyboard ends, in pixels from the bottom. Null without one, and while iOS gives it no height:
+        /// it is still opening then, or there is a real keyboard.
+        /// </summary>
+        public float? KeyboardTop =>
+            _keyboard == null || TazUOHost.NoScreenKeyboard || Application.platform == RuntimePlatform.IPhonePlayer && TouchScreenKeyboard.area.height <= 0
+                ? null
+                : KeyboardHeight;
+
+        private float KeyboardAndBar => KeyboardHeight + (KeyboardTop != null ? TazUOHost.BarOverKeyboard : 0);
+
         /// <summary>How much of the screen the on-screen keyboard leaves to a window that is typed in, in TazUO's units.</summary>
         public int HeightFor(IGui window) =>
-            (int)((Screen.height - (_keyboard != null && _keyboardOwner == window ? KeyboardHeight : 0)) / Client.Game.RenderScale);
+            (int)((Screen.height - (_keyboard != null && _keyboardOwner == window ? KeyboardAndBar : 0)) / Client.Game.RenderScale);
 
         /// <summary>How far the on-screen keyboard hides the box being typed in, in pixels: negative if there is room to spare, null without a keyboard.</summary>
         public int? HiddenByKeyboard
@@ -233,7 +253,7 @@ namespace ClassicUO
                 if (_keyboard == null || _keyboardOwner == null || _keyboardOwner.IsDisposed || _keyboardOwner is ScriptEditorWindow)
                     return null; // the editor makes itself smaller instead
 
-                float height = KeyboardHeight;
+                float height = KeyboardAndBar;
                 int end = _keyboardBox != null
                     ? _keyboardBox.ToGlobal(new Microsoft.Xna.Framework.Point(0, _keyboardBox.Bounds.Height)).Y
                     : _keyboardOwner.ScreenCoordinateY + _keyboardOwner.Height;
@@ -312,6 +332,8 @@ namespace ClassicUO
                     bool done = _keyboard.status == TouchScreenKeyboard.Status.Done && focus == _keyboardOwner && box == _keyboardBox;
                     _keyboard.active = false;
                     _keyboard = null;
+                    _arrow = null;
+                    _arrowed = false;
 
                     if (_keyboardBox != null)
                     {
@@ -330,11 +352,28 @@ namespace ClassicUO
                     return;
                 }
 
-                // All it had is deleted, but there is more in the box
-                if (_keyboardBox is { Multiline: true, CursorPosition: > 0 } && _typed.Length == 0)
+                if (_arrow is { } arrow)
                 {
-                    TakeBeforeCursor();
-                    _keyboard.text = _typed;
+                    _arrow = null;
+                    _arrowed = true;
+
+                    // Straight to the box: as a key of the game it would also walk, or start a macro
+                    if (box != null && ToXna(arrow) is XKeys key)
+                        box.OnKeyDown(key);
+                    else if (box == null)
+                        focus.InvokeKeyDown(arrow, Modifiers());
+                }
+
+                // All it had is deleted, but there is more in the box
+                if (_typed.Length == 0 && (_arrowed || _keyboardBox is { Multiline: true }))
+                {
+                    if (_keyboardBox == null)
+                        _typed = BeforeCursor(focus);
+                    else if (_keyboardBox.CursorPosition > 0)
+                        TakeBeforeCursor();
+
+                    if (_typed.Length > 0)
+                        _keyboard.text = _typed;
                 }
             }
 
@@ -536,6 +575,18 @@ namespace ClassicUO
             };
 
             return text != null;
+        }
+
+        private static string BeforeCursor(IGui control)
+        {
+            int cursor = control switch
+            {
+                StbTextBox box => box.CaretIndex,
+                TTFTextInputField.StbTextBox box => box.CaretIndex,
+                _ => 0
+            };
+
+            return TryGetText(control, out string text) ? text.Substring(0, Mathf.Clamp(cursor, 0, text.Length)) : string.Empty;
         }
 
         /// <summary>Repeats an edit made in the on-screen keyboard: deletes back to the first change, then types the rest.</summary>

@@ -56,6 +56,7 @@ public class MenuPresenter : MonoBehaviour
         AddOption(typeof(VisualizeFingerInput), UserPreferences.VisualizeFingerInput, "Visualize Finger Input", false, false);
         AddOption(typeof(UseMouseOnMobile), UserPreferences.UseMouseOnMobile, "Use Mouse", false, false);
         AddOption(typeof(DisableTouchscreenKeyboardOnMobile), UserPreferences.DisableTouchscreenKeyboardOnMobile, "Disable Touchscreen Keyboard", false, false);
+        AddOption(typeof(ShowArrowKeys), UserPreferences.ShowArrowKeys, "Arrow Keys Above Keyboard", false, false);
         AddOption(typeof(JoystickSizes), UserPreferences.JoystickSize, "Joystick Size", false, false);
         AddOption(typeof(JoystickOpacity), UserPreferences.JoystickOpacity, "Joystick Opacity", false, false);
         AddOption(typeof(JoystickDeadZone), UserPreferences.JoystickDeadZone, "Joystick DeadZone", false, false);

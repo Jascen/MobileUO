@@ -852,7 +852,7 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 ### 98. MobileUO's settings are a page of that menu
 - **Choice:** in the game the settings from MobileUO's sliding list (85) are on the page **MobileUO**, with the same reasons for the greyed-out ones. The app hands them over through `TazUOClient`, so there is one list of settings.
 - **At the login screen ☰ still opens the sliding list.** Login and Quit are there, and the menu needs a running game.
-- **While the menu is open,** ☰ and the Ctrl, Alt, Shift and Esc buttons are hidden, because they lay on top of the page. A key that was on isn't held while it can't be seen.
+- **While the menu is open,** ☰ and the Ctrl, Alt, Shift and Esc buttons are hidden, because they lay on top of the page. A key that was on isn't held while it can't be seen. Since 100 the four buttons do show there while the on-screen keyboard is open.
 - **Problem: Customize Joystick couldn't move or resize it** on the player's iPad. The joystick lay 24 units in front of the other buttons in `Scene.unity`. Times the scale of an 11-inch iPad Pro (4.17) that is just over 100, and beyond that Unity no longer finds where a finger is on it. An iPhone stays at 72. It now lies at 0. The mistake is older than TazUO, and is probably also why "Use Legacy Joystick" failed on an iPad Pro.
 - **Left: ending Customize Joystick** takes several taps, back through ☰ and MobileUO.
 - **Tested** in the iPhone simulator with the real app: the buttons for modifier keys and View Scale change at once, and Customize Joystick starts. **Show Console** wasn't tried.
@@ -865,6 +865,18 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **After a newer TazUO, check this page.** It reads the private fields `Button._caption` and `ContextMenuControl._items`. If one is renamed, opening the page fails with a `MissingFieldException` that names it.
 - **Left:** Polls, Gump Positions, XML Gump Editor and the developer windows float when opened from here. At View Scale 2 on an iPad, long names such as "Open original journal" wrap onto two or three lines. They can still be read.
 - **Tested** in the iPhone simulator with the real app: the bar is gone, the page shows its entries, and Journal and World Map open. The other buttons weren't tried.
+
+### 100. Arrow keys above the on-screen keyboard
+- **Wanted by the player:** the on-screen keyboard has no arrow keys, so the cursor could only be moved by tapping in the text.
+- **Choice:** four keys right above the keyboard whenever it is open. Holding one repeats it. **Arrow Keys Above Keyboard** in MobileUO's menu turns them off; they are on by default.
+- **Esc, Ctrl, Alt and Shift join them in one row,** if those buttons are on: the keyboard covers their usual corner. They are the same buttons, so one that is held stays so. With the keyboard open they also show on the pages of the ☰ menu (97).
+- **The arrows go straight to the text box,** not through the game: as a key of the game an arrow would also walk or start a macro.
+- **What is typed in stays clear of them,** as it does of the keyboard (29). Other boxes may not: on an iPhone the row covers most of Password while the account name is typed.
+- **On a phone there is a gap of 0.2 inches below them.** Right after a letter, iOS takes touches up to 24 points above the keyboard for its top row, so a quick tap on an arrow typed a letter instead. The iPad has its own buttons there and doesn't do this.
+- **With a real keyboard they shouldn't show,** because iOS then gives the on-screen one no height. This wasn't tried.
+- **In `Assets/Scripts/ArrowKeyBar.cs` and `UnityInput.cs`.** No TazUO file was copied.
+- **iOS drops any tap within about 0.1 seconds of a letter,** anywhere on an iPhone's screen, so an arrow pressed that fast does nothing.
+- **Tested** in the simulators, with taps on the real on-screen keyboard. iPhone: typing and deleting in the middle of a word, holding an arrow, and the setting, in the login screen. iPad: the login screen and a Myra text box. With the other four keys, in the login screen: Ctrl+left on both, and on the iPhone Shift+left, the way back to the corner and the row without arrows. Not tried: Esc and Alt in the row, the row on the pages of the ☰ menu, chat, the script editor, up and down in a text with several lines, and Android. On the player's iPad only that the app starts and keeps running.
 
 ## Found by playing on the iPad
 

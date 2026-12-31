@@ -69,6 +69,12 @@ namespace ClassicUO
         /// <summary>Keeps the on-screen keyboard closed, for players who have a real one.</summary>
         public static bool NoScreenKeyboard { get; set; }
 
+        /// <summary>Where the on-screen keyboard ends, in pixels from the bottom. Null while there is none.</summary>
+        public static float? KeyboardTop => _input?.KeyboardTop;
+
+        /// <summary>The height of the app's own bar right above the on-screen keyboard, in pixels. What is typed in stays clear of it.</summary>
+        public static float BarOverKeyboard { get; set; }
+
         /// <summary>Whether a character is in the world, and whether the login screen waits for a name and password.</summary>
         public static bool IsInGame => Client.Game?.Scene is GameScene;
         public static bool IsAtLogin => Client.Game?.Scene is LoginScene { CurrentLoginStep: LoginSteps.Main };
@@ -80,6 +86,11 @@ namespace ClassicUO
         public static void HoldKeys(bool ctrl, bool alt, bool shift) => _input?.Hold(ctrl, alt, shift);
 
         public static void PressEscape() => _input?.PressKey(SDL3.SDL.SDL_Keycode.SDLK_ESCAPE);
+
+        /// <summary>Moves the cursor in the text that the on-screen keyboard types: one step right or down, or left or up if negative.</summary>
+        public static void MoveTextCursor(int right, int down) => _input?.PressArrow(
+            right < 0 ? SDL3.SDL.SDL_Keycode.SDLK_LEFT : right > 0 ? SDL3.SDL.SDL_Keycode.SDLK_RIGHT
+            : down < 0 ? SDL3.SDL.SDL_Keycode.SDLK_UP : SDL3.SDL.SDL_Keycode.SDLK_DOWN);
 
         /// <summary>Presses the arrow on the login screen.</summary>
         public static void LogIn()

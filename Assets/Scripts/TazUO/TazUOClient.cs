@@ -63,6 +63,15 @@ namespace MobileUO
         public static void LogIn() => TazUOHost.LogIn();
         public static void Quit() => TazUOHost.Quit();
         public static void PressEscape() => TazUOHost.PressEscape();
+        /// <summary>Where the on-screen keyboard ends, in pixels from the bottom. Null while there is none.</summary>
+        public static float? KeyboardTop => TazUOHost.KeyboardTop;
+
+        /// <summary>The height of the arrow keys above the keyboard, in pixels, or 0 without them.</summary>
+        public static float BarOverKeyboard { set => TazUOHost.BarOverKeyboard = value; }
+
+        /// <summary>One step right or down in the text being typed, or left or up if negative.</summary>
+        public static void MoveTextCursor(int right, int down) => TazUOHost.MoveTextCursor(right, down);
+
         public static void HoldKeys(bool ctrl, bool alt, bool shift) => TazUOHost.HoldKeys(ctrl, alt, shift);
 
         /// <summary>Tells TazUO where MobileUO's joystick is, in Unity's pixels, and how far it is pushed. Null for no joystick.</summary>

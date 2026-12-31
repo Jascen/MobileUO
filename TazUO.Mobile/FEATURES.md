@@ -162,6 +162,7 @@ What TazUO `5ea60c0d3` can do in MobileUO, from the code and the tests in [DECIS
 | Feature | State | Notes |
 |---|---|---|
 | On-screen keyboard | Works, iPad | Dictation and other keyboards are untested |
+| Arrow keys above the on-screen keyboard | Works, simulators | Can be turned off in MobileUO's menu (100). Android is untested |
 | Tap, drag, and scrolling with a finger | Works, iPad | A drag belongs to the window it began on (91) |
 | Moving and resizing windows | Works, iPad in part | By the title bar, and by edges and corners. Resizing only in the window used last (95) |
 | Right click | Adapted | A tap with a second finger. What needs a right click and a drag has no way by touch |
@@ -183,7 +184,7 @@ What TazUO `5ea60c0d3` can do in MobileUO, from the code and the tests in [DECIS
 | Joystick: size, place, opacity, thresholds | Works, iPad in part | |
 | View Scale, Game View Size | Works, iPad | |
 | Frame rate | Works | With **In-game FPS** it is TazUO's FPS Cap |
-| Ctrl, Alt, Shift and Esc buttons | Works | See Input |
+| Ctrl, Alt, Shift and Esc buttons | Works | See Input. They move up beside the arrow keys while the on-screen keyboard is open (100); Esc and Alt are untested there |
 | Error console | Works | |
 | Exporting and importing profiles | Untested | Takes a character's settings, but not TazUO's scripts |
 | Updating from the older client | Works, iPad | Makes a backup first. Settings, macros and window places are kept (86, 89) |
