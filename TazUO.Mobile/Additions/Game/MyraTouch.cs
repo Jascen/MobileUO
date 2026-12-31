@@ -186,6 +186,7 @@ namespace ClassicUO
             FitButtons();
             FollowPress();
             TouchOptions.FitProfile();
+            TouchNavigator.Update();
             TouchButtons.Update();
             UncoverTargets();
 
@@ -429,6 +430,9 @@ namespace ClassicUO
                 TouchAssistant.Fit(assistant, root, width, height - top);
             else if (window is ScriptEditorWindow editor)
                 TouchEditor.Fit(editor, root, width, height - top, ScaleHelper.LogicalWindowHeight - top);
+
+            if (TouchNavigator.Place(window, root))
+                return;
 
             if (window.Width > width)
                 root.Width = width;

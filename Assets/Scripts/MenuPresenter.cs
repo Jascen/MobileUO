@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using DG.Tweening;
+using MobileUO;
 using PreferenceEnums;
 using UnityEngine;
 using UnityEngine.UI;
@@ -34,6 +35,9 @@ public class MenuPresenter : MonoBehaviour
         loginButtonGameObject.transform.SetAsFirstSibling();
         loginButtonGameObject.SetActive(false);
 
+        // While playing, the same settings are on a page of TazUO's list of windows
+        TazUOClient.ClearMenu();
+
         AddHeader("MobileUO Menu");
         AddOption(typeof(ShowCloseButtons), UserPreferences.ShowCloseButtons, "Close Buttons", false, false, "Use a second finger");
         AddOption(typeof(ShowModifierKeyButtons), UserPreferences.ShowModifierKeyButtons, "Show Modifier Key Buttons", false, false);
@@ -62,6 +66,7 @@ public class MenuPresenter : MonoBehaviour
         //Only show customize joystick button when UO client is running and we're in the game scene
         customizeJoystickButtonGameObject.transform.SetAsLastSibling();
         customizeJoystickButtonGameObject.SetActive(false);
+        TazUOClient.AddMenuButton("Customize Joystick", () => customizeJoystickButtonGameObject.GetComponent<Button>().onClick.Invoke());
 
         AddHeader("Developer");
         AddOption(typeof(ShowErrorDetails), UserPreferences.ShowErrorDetails, "Show Error Details", false, false);
@@ -71,6 +76,7 @@ public class MenuPresenter : MonoBehaviour
         AddOption(typeof(UseProfiler), UserPreferences.UseProfiler, "Use Profiler", false, false, "Not in TazUO");
 
         showConsoleButtonGameObject.transform.SetAsLastSibling();
+        TazUOClient.AddMenuButton("Show Console", () => showConsoleButtonGameObject.GetComponent<Button>().onClick.Invoke());
 
         clientRunner.SceneChanged += OnUoSceneChanged;
 
@@ -84,12 +90,19 @@ public class MenuPresenter : MonoBehaviour
         customizeJoystickButtonGameObject.SetActive(isGameScene);
         loginButtonGameObject.SetActive(isGameScene == false);
         quitButtonGameObject.SetActive(isGameScene == false);
+
+        if (isGameScene && menuOpened)
+        {
+            SlideList(false);
+        }
     }
 
     // The game can only be smaller than the screen where there is room for that, such as on a tablet
     private void Update()
     {
-        gameViewSizeOption.SetActive(MobileUO.TazUOClient.HasRoomAroundGame);
+        gameViewSizeOption.SetActive(TazUOClient.HasRoomAroundGame);
+        // It would lie on top of the page, and the list has a Close button
+        menuButton.targetGraphic.enabled = TazUOClient.IsMenuOpen == false;
     }
 
     /// <param name="unavailable">Why TazUO can't use this setting, if it can't.</param>
@@ -101,6 +114,7 @@ public class MenuPresenter : MonoBehaviour
         {
             instance.SetUnavailable(unavailable);
         }
+        TazUOClient.AddMenuOption(instance, preference == UserPreferences.GameViewSize ? () => TazUOClient.HasRoomAroundGame : null);
         return instance;
     }
 
@@ -117,11 +131,23 @@ public class MenuPresenter : MonoBehaviour
         header.text = title;
         header.gameObject.SetActive(true);
         header.transform.SetAsLastSibling();
+        TazUOClient.AddMenuHeader(title);
     }
 
     private void OnMenuButtonClicked()
     {
-        menuOpened = !menuOpened;
+        if (TazUOClient.IsInGame)
+        {
+            TazUOClient.OpenMenu();
+            return;
+        }
+
+        SlideList(!menuOpened);
+    }
+
+    private void SlideList(bool open)
+    {
+        menuOpened = open;
 
         DOTween.Kill(listTransform);
 

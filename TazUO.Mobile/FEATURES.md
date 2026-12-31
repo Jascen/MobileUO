@@ -166,7 +166,7 @@ What TazUO `5ea60c0d3` can do in MobileUO, from the code and the tests in [DECIS
 | Moving and resizing windows | Works, iPad in part | By the title bar, and by edges and corners. Resizing only in the window used last (95) |
 | Right click | Adapted | A tap with a second finger. What needs a right click and a drag has no way by touch |
 | Long press | Missing | Resting a finger is the same as holding the mouse button |
-| Ctrl, Alt, Shift and Esc | Adapted | MobileUO's buttons, turned on in its menu |
+| Ctrl, Alt, Shift and Esc | Adapted | MobileUO's buttons, turned on in its menu. Hidden while that is open (98) |
 | A real keyboard or mouse | Untested | |
 | Game controllers | Greyed out | Not in this app yet |
 | Voice to text | Greyed out | Not in this app yet |
@@ -175,6 +175,7 @@ What TazUO `5ea60c0d3` can do in MobileUO, from the code and the tests in [DECIS
 
 | Feature | State | Notes |
 |---|---|---|
+| Menu for the Assistant, Options, scripts and MobileUO's settings | Works | MobileUO's top right button, in the game. The chosen window fills the screen (97, 98) |
 | Server list | Works, iPad | Going from one server to another without closing the app was tried in the iPad simulator |
 | Downloading game files | Untested | Not tried again with the new client. Files that are there are used |
 | Deleting server files | Works | Keeps the characters' settings, the backup and scripts |

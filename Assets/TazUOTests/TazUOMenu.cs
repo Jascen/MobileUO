@@ -27,6 +27,7 @@ namespace MobileUO.TazUOTests
         private Canvas _canvas;
         private RectTransform _edge, _list;
         private GameObject _gameViewRow;
+        private Image _button;
         private OptionEnumView _row;
         private Text _header;
         private bool _open;
@@ -81,6 +82,7 @@ namespace MobileUO.TazUOTests
             scroll.viewport = _list;
             scroll.horizontal = false;
 
+            AppMenu.Clear();
             Header(content, "Graphics");
             Row(content, typeof(ScaleSizes), UserPreferences.ScaleSize, "View Scale", true);
             _gameViewRow = Row(content, typeof(GameViewSizes), UserPreferences.GameViewSize, "Game View Size", true);
@@ -98,10 +100,16 @@ namespace MobileUO.TazUOTests
             RectTransform button = Child("Menu button", _edge, typeof(Image), typeof(Button));
             button.anchorMin = button.anchorMax = button.pivot = Vector2.one;
             button.sizeDelta = Vector2.one * ButtonSize;
-            var image = button.GetComponent<Image>();
+            Image image = _button = button.GetComponent<Image>();
             image.sprite = icon;
             image.color = new Color(1, 1, 1, 0.5f);
-            button.GetComponent<Button>().onClick.AddListener(() => _open = !_open);
+            button.GetComponent<Button>().onClick.AddListener(() =>
+            {
+                if (TazUOHost.IsInGame)
+                    AppMenu.Open();
+                else
+                    _open = !_open;
+            });
         }
 
         private void Connect()
@@ -131,6 +139,9 @@ namespace MobileUO.TazUOTests
 
         private void Update()
         {
+            _open &= !TazUOHost.IsInGame;
+            _button.enabled = !AppMenu.IsOpen;
+
             // Clear of the notch and of rounded corners
             _edge.anchoredPosition = new Vector2((Screen.safeArea.xMax - Screen.width) / _canvas.scaleFactor, 0);
 
@@ -154,10 +165,15 @@ namespace MobileUO.TazUOTests
         {
             OptionEnumView row = Instantiate(_row, parent);
             row.Initialize(values, preference, label, percentage, percentage);
+            AppMenu.AddOption(label, () => row.ValueText, row.UpdateValue, null, preference == UserPreferences.GameViewSize ? () => TazUOHost.HasRoomAroundGame : (System.Func<bool>)null);
             return row.gameObject;
         }
 
-        private void Header(Transform parent, string title) => Instantiate(_header, parent).text = title;
+        private void Header(Transform parent, string title)
+        {
+            Instantiate(_header, parent).text = title;
+            AppMenu.AddHeader(title);
+        }
 
         private static RectTransform Child(string name, Transform parent, params System.Type[] parts)
         {

@@ -20,6 +20,11 @@ public class OptionEnumView : MonoBehaviour
     private bool usePercentage;
     private string unavailable;
 
+    public string Label => labelText.text;
+    public string ValueText => enumText.text;
+    /// <summary>Why the client can't use this setting, or null if it can.</summary>
+    public string Unavailable => unavailable;
+
     public void Initialize(Type enumType, UserPreferences.IntPreference intPreference, string labelText, bool useValuesInsteadOfNames, bool usePercentage)
     {
         this.intPreference = intPreference;
@@ -112,7 +117,8 @@ public class OptionEnumView : MonoBehaviour
         UpdateValue(1);
     }
 
-    private void UpdateValue(int direction)
+    /// <param name="direction">1 for the next value, -1 for the one before.</param>
+    public void UpdateValue(int direction)
     {
         var index = enumValues.IndexOf(intPreference.CurrentValue);
         index += direction;

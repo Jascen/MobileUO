@@ -55,7 +55,8 @@ public class ClientRunner : MonoBehaviour
 
 	private void OnShowModifierKeyButtonsChanged(int currentValue)
 	{
-		modifierKeyButtonsParent.SetActive(TazUOClient.IsRunning && currentValue == (int) ShowModifierKeyButtons.On);
+		// They would lie on top of the list of windows
+		modifierKeyButtonsParent.SetActive(TazUOClient.IsRunning && TazUOClient.IsMenuOpen == false && currentValue == (int) ShowModifierKeyButtons.On);
 	}
 
 	private void OnJoystickDeadZoneChanged(int currentValue)
@@ -83,7 +84,10 @@ public class ClientRunner : MonoBehaviour
 
 		UpdateFrameRate();
 		UpdateMovementJoystick();
-		TazUOClient.HoldKeys(ctrlKeyButtonPresenter.ToggledOn, altKeyButtonPresenter.ToggledOn, shiftKeyButtonPresenter.ToggledOn);
+		OnShowModifierKeyButtonsChanged(UserPreferences.ShowModifierKeyButtons.CurrentValue);
+		// A key that can't be seen isn't held
+		var keysShown = TazUOClient.IsMenuOpen == false;
+		TazUOClient.HoldKeys(keysShown && ctrlKeyButtonPresenter.ToggledOn, keysShown && altKeyButtonPresenter.ToggledOn, keysShown && shiftKeyButtonPresenter.ToggledOn);
 
 		if (TazUOClient.Tick(UnityEngine.Time.unscaledDeltaTime) == false)
 		{

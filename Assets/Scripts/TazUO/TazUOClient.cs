@@ -74,6 +74,15 @@ namespace MobileUO
             TouchSettings.RunFrom = runFrom;
         }
 
+        /// <summary>TazUO's list of windows, which has a page for the app's own settings.</summary>
+        public static bool IsMenuOpen => AppMenu.IsOpen;
+        public static void OpenMenu() => AppMenu.Open();
+        public static void ClearMenu() => AppMenu.Clear();
+        public static void AddMenuHeader(string title) => AppMenu.AddHeader(title);
+        public static void AddMenuButton(string label, Action pressed) => AppMenu.AddButton(label, pressed);
+        public static void AddMenuOption(OptionEnumView option, Func<bool> isShown = null) =>
+            AppMenu.AddOption(option.Label, () => option.ValueText, option.UpdateValue, option.Unavailable, isShown);
+
         private static void Connect()
         {
             if (_connected)

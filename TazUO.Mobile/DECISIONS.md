@@ -670,6 +670,7 @@ Measured in the simulators, so the graphics part was drawn by the Mac.
 ### 85. MobileUO's joystick, buttons and menu are used, not TazUO's or the test app's
 - **Joystick:** MobileUO's own, with the player's size, place, opacity and thresholds. It tells TazUO's touch layer where it is and how far it is pushed. A large TazUO window hides it.
 - **Settings in MobileUO's menu that do nothing with TazUO** are greyed out with the reason, as in TazUO's Options (53): close buttons, MobileUO's Assistant, larger small buttons, container item selection, DrawTexture, sprite sheets, the profiler, xBR and texture filtering. The last two are in TazUO's Options.
+- **Since then** that menu is only at the login screen. In the game its settings are a page (98).
 - **Frame rate:** the one in MobileUO's menu. With "In-game FPS" it is TazUO's own FPS Cap.
 - **Problem: the reasons were unreadable.** The menu's text has a line spacing of 0, which never showed with one line. It is set to 1 for the reasons, and they are smaller and at most two lines.
 - **Left: the menu button's touch area** misses taps in its middle and right part on the iPhone, also in the server list, where TazUO isn't running. Taps a little further left work. Not looked into, and best checked on a real phone.
@@ -833,6 +834,24 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **How often it happens to a player** isn't known. It takes uneven frames, or an FPS Cap below the frame rate in MobileUO's menu.
 - **Also tried after the fix,** with uneven frames: a button, a checkbox, a slider, scrolling, moving a window, a drop-down list and closing. Not tried with a mouse or on a real device.
 
+### 97. One menu to open windows from
+- **Problem:** so many windows float that it is hard to find your way on a small screen. The player accepts more taps for an easier way around.
+- **Choice:** in the game, MobileUO's ☰ button opens a list at the left, and the chosen window fills the rest of the screen. **Close** goes back to the game.
+- **The windows stay TazUO's own.** `TouchNavigator.cs` only gives them a place and takes away the title bar. Moving their contents into a window of ours was turned down: each one draws its own pop-ups and does its own typing, updating and cleaning up, and some take their size from their own frame.
+- **Only Myra windows** fill the screen this way. The paperdoll, bags, journal and world map are TazUO's older kind and still float. Docking them, and bags as tabs, was thought too complex.
+- **Tried and removed:** breadcrumbs above the page, and a **Menu** button of its own.
+- **The page reaches the edge of the screen,** and only the side with the notch is kept clear. All seven main tabs of the Assistant fit at View Scale 1.5.
+- **Left: a tap right after ☰** can go to the wrong window, because the menu's windows aren't given their place while a finger is down. A tap sent by script on Assistant opened Chat, which was still under it. It takes a tap within a frame or two, or a stutter, so the player chose to leave it. Placing them at once was written and compiled, but never tried.
+- **Left:** a window that is opened elsewhere still floats, such as Options from the paperdoll. The Assistant may scroll sideways above View Scale 1.5.
+- **Tested** in the iPhone simulator with the real app: every page, Close, and both ways of holding the phone. Not on an iPad, Android or a real phone.
+
+### 98. MobileUO's settings are a page of that menu
+- **Choice:** in the game the settings from MobileUO's sliding list (85) are on the page **MobileUO**, with the same reasons for the greyed-out ones. The app hands them over through `TazUOClient`, so there is one list of settings.
+- **At the login screen ☰ still opens the sliding list.** Login and Quit are there, and the menu needs a running game.
+- **While the menu is open,** ☰ and the Ctrl, Alt, Shift and Esc buttons are hidden, because they lay on top of the page. A key that was on isn't held while it can't be seen.
+- **Left: ending Customize Joystick** takes several taps, back through ☰ and MobileUO.
+- **Tested** in the iPhone simulator with the real app: the buttons for modifier keys and View Scale change at once, and Customize Joystick starts. **Show Console** wasn't tried.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
@@ -875,5 +894,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **A short pause when the character dies (81).** Compare with effects off, and with TazUO's screenshot on death off.
 - [ ] **An Assistant agent on the iPad.** The player tried everything else in that session, but not this.
 - [ ] **Taps on a real device (96).** Best with the FPS Cap at 30 and MobileUO's frame rate at 60, in a window that scrolls.
+- [ ] **The ☰ menu (97, 98)** on the iPad, on Android and on a real phone. Also after 96, in the real app: taps on its pages, and one right after scrolling.
+- [ ] **The Assistant in the ☰ menu above View Scale 1.5 (97).** See if it scrolls sideways.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.
