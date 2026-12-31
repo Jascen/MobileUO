@@ -47,7 +47,11 @@ namespace ClassicUO
 
         private readonly TouchInput _touch;
 
-        public UnityInput(bool touchControls) => _touch = touchControls ? new TouchInput(this) : null;
+        public UnityInput(bool touchControls)
+        {
+            _touch = touchControls ? new TouchInput(this) : null;
+            _heldByApp = SDL_Keymod.SDL_KMOD_NONE;
+        }
 
         public TouchInput Touch => _touch;
 
@@ -74,7 +78,7 @@ namespace ClassicUO
             if (_touch == null || !_touch.Send())
                 SendPointer();
 
-            if (TouchScreenKeyboard.isSupported)
+            if (TouchScreenKeyboard.isSupported && !TazUOHost.NoScreenKeyboard)
                 SendScreenKeyboard();
 
             // While the on-screen keyboard is open it owns the text
@@ -126,6 +130,27 @@ namespace ClassicUO
             if (pressReturn)
                 Press(SDL_Keycode.SDLK_RETURN);
         });
+
+        /// <summary>Ctrl, Alt and Shift held by the app's buttons, for those without a keyboard.</summary>
+        private static SDL_Keymod _heldByApp;
+
+        public void Hold(bool ctrl, bool alt, bool shift)
+        {
+            HoldOne(ctrl, SDL_Keymod.SDL_KMOD_LCTRL, SDL_Keycode.SDLK_LCTRL);
+            HoldOne(alt, SDL_Keymod.SDL_KMOD_LALT, SDL_Keycode.SDLK_LALT);
+            HoldOne(shift, SDL_Keymod.SDL_KMOD_LSHIFT, SDL_Keycode.SDLK_LSHIFT);
+        }
+
+        private void HoldOne(bool held, SDL_Keymod mod, SDL_Keycode key)
+        {
+            if (held == ((_heldByApp & mod) != 0))
+                return;
+
+            _heldByApp ^= mod;
+            _script.Enqueue(() => SendKey(key, held, false));
+        }
+
+        public void PressKey(SDL_Keycode key) => _script.Enqueue(() => Press(key));
 
         internal void MovePointer(Vector2 position)
         {
@@ -597,7 +622,7 @@ namespace ClassicUO
 
         private static SDL_Keymod Modifiers()
         {
-            SDL_Keymod mod = SDL_Keymod.SDL_KMOD_NONE;
+            SDL_Keymod mod = _heldByApp;
 
             if (UInput.GetKey(KeyCode.LeftShift)) mod |= SDL_Keymod.SDL_KMOD_LSHIFT;
             if (UInput.GetKey(KeyCode.RightShift)) mod |= SDL_Keymod.SDL_KMOD_RSHIFT;

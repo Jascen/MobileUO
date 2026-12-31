@@ -66,6 +66,41 @@ namespace ClassicUO
         /// </summary>
         public static Action<Action<string>> PickFile { get; set; }
 
+        /// <summary>Keeps the on-screen keyboard closed, for players who have a real one.</summary>
+        public static bool NoScreenKeyboard { get; set; }
+
+        /// <summary>Whether a character is in the world, and whether the login screen waits for a name and password.</summary>
+        public static bool IsInGame => Client.Game?.Scene is GameScene;
+        public static bool IsAtLogin => Client.Game?.Scene is LoginScene { CurrentLoginStep: LoginSteps.Main };
+
+        /// <summary>Whether there is room for the joystick now. A window may be over it.</summary>
+        public static bool ShowsJoystick => TouchInput.StickVisible;
+
+        /// <summary>What the app's own buttons for these keys hold down.</summary>
+        public static void HoldKeys(bool ctrl, bool alt, bool shift) => _input?.Hold(ctrl, alt, shift);
+
+        public static void PressEscape() => _input?.PressKey(SDL3.SDL.SDL_Keycode.SDLK_ESCAPE);
+
+        /// <summary>Presses the arrow on the login screen.</summary>
+        public static void LogIn()
+        {
+            if (!IsAtLogin)
+                return;
+
+            using (new DesktopThreading())
+                UIManager.GetGump<ClassicUO.Game.UI.Gumps.Login.LoginGump>()?.OnButtonClick(0); // the first of its Buttons, NextArrow
+        }
+
+        /// <summary>Closes TazUO from the login screen, as its own Quit button does. Some shards' screens have none.</summary>
+        public static void Quit()
+        {
+            if (!IsAtLogin)
+                return;
+
+            using (new DesktopThreading())
+                Client.Game.Exit();
+        }
+
         /// <summary>For tests: opens a window with basic Myra widgets, its list scrolled by some pixels.</summary>
         public static void ShowMyraTestWindow(int scroll = 0)
         {
@@ -149,6 +184,9 @@ namespace ClassicUO
 
             if (!string.IsNullOrWhiteSpace(options.ServerAddress))
                 args.AddRange(new[] { "-ip", options.ServerAddress });
+
+            if (_stopped)
+                LastCharacterManager.Load(); // it reads this once
 
             string error = null;
             Action<string, string> remember = (_, message) => error ??= message;
@@ -335,7 +373,26 @@ namespace ClassicUO
             using var threading = new DesktopThreading();
             Client.Stop();
             _input = null;
+            _newGameViewSize = null;
+            _lastScreen = default;
+            ForgetServer();
         }
+
+        /// <summary>
+        /// On a desktop TazUO closes with its window. Here the player can go on to another server, which has a folder of its own.
+        /// So let go of what TazUO would otherwise keep from this one and save to the other.
+        /// </summary>
+        private static void ForgetServer()
+        {
+            Settings.GlobalSettings = new Settings(); // a server without settings yet would be given this one's, with the account
+            TileMarkerManager.Reset();
+            FriendliesSQLManager.Instance.Dispose();
+            GumpPositionSQLManager.Instance.Dispose();
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); // these hold the files open
+            _stopped = true;
+        }
+
+        private static bool _stopped;
 
         /// <summary>
         /// Unity sends the rest of every async method back to the main thread. TazUO was written without

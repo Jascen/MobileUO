@@ -88,7 +88,7 @@
     {
       "path": "src/ClassicUO.Client/Main.cs",
       "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
-      "reason": "Unity owns the process, so TazUO must not end it"
+      "reason": "Unity owns the process, so TazUO must not end it, and can start it more than once"
     },
     {
       "path": "src/ClassicUO.Client/Network/Socket/WebSocketWrapper.cs",
@@ -119,6 +119,11 @@
       "path": "src/ClassicUO.Utility/Platforms/PlatformHelper.cs",
       "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
       "reason": "Phones open links through Unity"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/Managers/TileMarkerManager.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "Tile markers of one server aren't saved to the next one played without closing the app"
     }
   ]
 }

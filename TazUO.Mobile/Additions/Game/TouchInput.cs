@@ -29,6 +29,13 @@ namespace ClassicUO
         public static float RunFrom { get; set; } = 0.5f;
 
         public static bool JoystickCancelsFollow { get; set; } = true;
+
+        /// <summary>
+        /// Where the app's own joystick is, if it has one: its centre in pixels from the top left. It then replaces this one, and
+        /// says in <see cref="AppPush"/> how far it is pushed.
+        /// </summary>
+        public static Vector2? AppJoystick { get; set; }
+        public static Vector2 AppPush { get; set; }
     }
 
     internal sealed class TouchInput
@@ -88,6 +95,9 @@ namespace ClassicUO
         {
             get
             {
+                if (TouchSettings.AppJoystick is { } own)
+                    return own;
+
                 Rect safe = Screen.safeArea;
                 float room = StickRadius * 1.35f;
                 return new Vector2(safe.xMin + room, Screen.height - safe.yMin - room);
@@ -122,6 +132,10 @@ namespace ClassicUO
             }
 
             ForgetMissing();
+
+            if (TouchSettings.AppJoystick != null)
+                Stick = TouchSettings.AppPush;
+
             Walk();
             return busy || !UInput.mousePresent;
         }
@@ -173,7 +187,7 @@ namespace ClassicUO
                 return;
             }
 
-            if (StickVisible && _stick == null && (finger.Position - StickCentre).magnitude <= StickRadius * 1.25f)
+            if (TouchSettings.AppJoystick == null && StickVisible && _stick == null && (finger.Position - StickCentre).magnitude <= StickRadius * 1.25f)
             {
                 _stick = finger.Id;
                 MoveStick(finger);

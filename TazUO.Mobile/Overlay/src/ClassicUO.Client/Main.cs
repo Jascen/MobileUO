@@ -48,9 +48,13 @@ namespace ClassicUO
             //DllMap.Init();
 
             CUOEnviroment.GameThread = Thread.CurrentThread;
-            CUOEnviroment.GameThread.Name = "TUO_MAIN_THREAD";
 
-            System.AppDomain.CurrentDomain.UnhandledException += (_, e) => CrashReporter.ReportAppDomainException(e);
+            // MobileUO: only the first time. A player can quit to the server list and start again, and a thread is named only once.
+            if (CUOEnviroment.GameThread.Name == null)
+            {
+                CUOEnviroment.GameThread.Name = "TUO_MAIN_THREAD";
+                System.AppDomain.CurrentDomain.UnhandledException += (_, e) => CrashReporter.ReportAppDomainException(e);
+            }
 
             ReadSettingsFromArgs(args);
 
