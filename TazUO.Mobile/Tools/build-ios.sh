@@ -1,10 +1,10 @@
 #!/bin/bash
-# build-ios.sh <Xcode project folder> <folder with Python.xcframework> <version> <output, without .ipa>
+# build-ios.sh <Xcode project folder> <folder with Python.xcframework> <output, without .ipa>
 # Builds the iOS app from the project that Unity made. With IOS_CERTIFICATE_BASE64 (a .p12 file), IOS_CERTIFICATE_PASSWORD and
 # IOS_PROVISIONING_PROFILE_BASE64 the app is signed and can be installed. Without them this only shows that everything builds.
 set -euo pipefail
 
-project=$1 python=$2 version=$3 output=$4
+project=$1 python=$2 output=$3
 work=$(mktemp -d)
 keychain=$work/build.keychain-db
 
@@ -13,9 +13,6 @@ finish() {
     rm -rf "$work"
 }
 trap finish EXIT
-
-# iOS only allows digits and dots here. The build number has its own place
-/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" "$project/Info.plist"
 
 xcodebuild archive -quiet -project "$project/Unity-iPhone.xcodeproj" -scheme Unity-iPhone -configuration Release -sdk iphoneos \
     -destination generic/platform=iOS -archivePath "$work/app.xcarchive" "MOBILEUO_PYTHON=$python" CODE_SIGNING_ALLOWED=NO

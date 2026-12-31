@@ -248,7 +248,7 @@ jobs:
         run: TazUO.Mobile/Tools/get-python.sh "$RUNNER_TEMP/python"
       - name: Build
         run: >
-          TazUO.Mobile/Tools/build-ios.sh "$PROJECT" "$RUNNER_TEMP/python" ${{ needs.getVersionNumber.outputs.baseVersionNumber }}
+          TazUO.Mobile/Tools/build-ios.sh "$PROJECT" "$RUNNER_TEMP/python"
           "$PWD/final/MandoTazUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}"
         env:
           IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
