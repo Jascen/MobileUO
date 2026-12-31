@@ -40,6 +40,7 @@ namespace ClassicUO
         private IGui _keyboardOwner;
         private readonly List<bool> _boxTook = new List<bool>(); // for each character of _typed
         private int _lastPress; // the frame of the last press or release
+        private int _drawnBefore = -1; // how many frames had been drawn by then
         private TextBox _keyboardBox; // the box inside it, if the owner is a Myra window
         private bool _tapped;
         private Widget _pressedList; // the list that was open at the last press
@@ -61,6 +62,12 @@ namespace ClassicUO
         /// <summary>Whether the left button, or a finger that acts as one, is down.</summary>
         public bool Pressed => _held[0];
 
+        /// <summary>
+        /// Whether nothing was drawn since the last press or release. Myra only looks at the mouse while it draws, so if the
+        /// next one came now, it would miss both.
+        /// </summary>
+        public bool PressUnseen => _drawnBefore == Client.Game.FramesDrawn;
+
         public void Send()
         {
             if (!_entered)
@@ -71,7 +78,9 @@ namespace ClassicUO
 
             if (_script.Count > 0)
             {
-                _script.Dequeue()();
+                if (!PressUnseen)
+                    _script.Dequeue()();
+
                 return;
             }
 
@@ -192,7 +201,7 @@ namespace ClassicUO
                 }
 
                 // A tap shorter than a frame is released on the next one, after its press
-                if (_held[i] && !_pressNext[i] && !UInput.GetMouseButton(i) && !UInput.GetMouseButtonDown(i))
+                if (_held[i] && !_pressNext[i] && !PressUnseen && !UInput.GetMouseButton(i) && !UInput.GetMouseButtonDown(i))
                     SendButton(i, false);
             }
 
@@ -237,6 +246,7 @@ namespace ClassicUO
         {
             _held[unityButton] = down;
             _lastPress = UnityEngine.Time.frameCount;
+            _drawnBefore = Client.Game.FramesDrawn;
             _tapped |= unityButton == 0 && !down;
 
             if (unityButton == 0 && down)

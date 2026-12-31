@@ -121,6 +121,9 @@ namespace Microsoft.Xna.Framework
         public TimeSpan TargetElapsedTime { get; set; } = TimeSpan.FromSeconds(1 / 60.0);
         public TimeSpan InactiveSleepTime { get; set; }
 
+        /// <summary>How many frames were drawn. TazUO skips some, to keep to its own frame rate.</summary>
+        internal int FramesDrawn { get; private set; }
+
         /// <summary>True once TazUO has asked to close.</summary>
         internal bool HasExited { get; private set; }
 
@@ -178,6 +181,7 @@ namespace Microsoft.Xna.Framework
             GraphicsDevice.BeginFrame();
             Draw(_time);
             EndDraw();
+            FramesDrawn++;
         }
 
         public void Exit()

@@ -817,6 +817,22 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **In `MyraTouch.cs`,** for fingers and a mouse. No TazUO file was copied.
 - **Tested** in the simulators. On the iPad, before: the Script Manager behind the editor went from 322x516 to 282x476 with one drag, and the editor could be resized right after a press in the game world. After: in both cases, and at the editor's side edge, the first drag changes nothing and the second resizes. The title bar still moves a window without the focus at once. The corner drags of 94 end at the same sizes as before on both. Not tried with a mouse.
 
+### 96. A tap waits until it has been drawn
+- **Problem:** now and then a tap in a Myra window did nothing. It was first noticed in the simulator.
+- **Cause:** Myra only looks at the mouse while it draws, and TazUO doesn't draw every frame, to keep to its own FPS Cap. In a list that scrolls, a tap is a press of exactly one frame. If that frame wasn't drawn, Myra never saw the press.
+- **Choice:** a press or release stays until a frame that shows it has been drawn, and only then comes the next one. `Game.cs` counts the drawn frames, and `UnityInput.PressUnseen` compares. It goes for fingers and a mouse. No TazUO file was copied.
+- **Tested** in the iPhone simulator with 40 taps by script on a button in the test window's scrolling list, with the same build and the fix off or on:
+
+| Condition | Landed before | Landed after |
+|---|---|---|
+| Steady 60 frames a second | 40 | 40 |
+| Uneven frames, made with random pauses of up to 25 ms | 38 | 40 |
+| FPS Cap at 30, the app at 60 | 20 | 40 |
+| Uneven frames and FPS Cap at 30 | 28 | 40 |
+
+- **How often it happens to a player** isn't known. It takes uneven frames, or an FPS Cap below the frame rate in MobileUO's menu.
+- **Also tried after the fix,** with uneven frames: a button, a checkbox, a slider, scrolling, moving a window, a drop-down list and closing. Not tried with a mouse or on a real device.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
@@ -858,5 +874,6 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **Screen effects on a real device (81).** Speed and heat with poison, and with an effect over the whole window, best on an older phone.
 - [ ] **A short pause when the character dies (81).** Compare with effects off, and with TazUO's screenshot on death off.
 - [ ] **An Assistant agent on the iPad.** The player tried everything else in that session, but not this.
+- [ ] **Taps on a real device (96).** Best with the FPS Cap at 30 and MobileUO's frame rate at 60, in a window that scrolls.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.

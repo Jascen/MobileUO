@@ -118,8 +118,8 @@ namespace ClassicUO
             MyraTouch.Prepare(_fingers.Count > 0);
             bool busy = _fingers.Count > 0 || _taps.Count > 0;
 
-            // The press and release of a quick tap, one per frame
-            if (_taps.Count > 0)
+            // The press and release of a quick tap, one per frame that is drawn
+            if (_taps.Count > 0 && !_mouse.PressUnseen)
                 _taps.Dequeue()();
 
             foreach (Finger finger in _fingers)
@@ -242,8 +242,7 @@ namespace ClassicUO
 
                 if (finger.Lifted)
                 {
-                    _mouse.SendButton(0, false);
-                    _pressed = false;
+                    Release();
                     _main = null;
                 }
 
@@ -327,7 +326,7 @@ namespace ClassicUO
             if (_list.Grip != null && !moved)
                 return;
 
-            if (moved || UnityEngine.Time.unscaledTime - _landedAt >= PressDelay)
+            if ((moved || UnityEngine.Time.unscaledTime - _landedAt >= PressDelay) && !_mouse.PressUnseen)
             {
                 _pressed = true;
                 _pressOffset = _list.Grip is { } grip ? Offset(_landed, (_, _) => grip) : MyraOffset(_landed);
@@ -355,6 +354,16 @@ namespace ClassicUO
             }
 
             return false;
+        }
+
+        private void Release()
+        {
+            _pressed = false;
+
+            if (_mouse.PressUnseen)
+                _taps.Enqueue(() => _mouse.SendButton(0, false));
+            else
+                _mouse.SendButton(0, false);
         }
 
         private void Lift()
@@ -513,9 +522,9 @@ namespace ClassicUO
             if (IsMissing(_main))
             {
                 if (_pressed)
-                    _mouse.SendButton(0, false);
+                    Release();
 
-                _pressed = _listMoving = false;
+                _listMoving = false;
                 _list = default;
                 _main = _second = null;
             }
