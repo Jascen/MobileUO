@@ -261,6 +261,25 @@ jobs:
           name: iOS-MandoTazUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
           path: final
           if-no-files-found: error
+  # Says in Discord that the Android build is done, also when it failed. Does nothing without DISCORD_WEBHOOK
+  notify:
+    name: Tell Discord
+    needs:
+      - getVersionNumber
+      - buildForAllSupportedPlatforms
+    if: always() && github.ref == 'refs/heads/mementazuo'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send the message
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          RESULT: ${{ needs.buildForAllSupportedPlatforms.result }}
+          VERSION: ${{ needs.getVersionNumber.outputs.fullVersionNumber }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [ -n "$WEBHOOK" ] || exit 0
+          jq -n --arg content "MemenTazUO $VERSION, Android build: $RESULT. $RUN" '{content: $content}' |
+            curl --fail --silent --show-error -H "Content-Type: application/json" -d @- "$WEBHOOK"
   release:
     name: Release
     runs-on: ubuntu-latest
