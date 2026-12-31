@@ -31,6 +31,7 @@ namespace ClassicUO
 
         private static readonly Page[] Pages =
         {
+            new Page { Name = "Windows", Open = () => UIManager.Add(new TopBarPage()), Find = () => Existing<TopBarPage>() },
             new Page { Name = "Assistant", Open = AssistantWindow.Show, Find = () => Existing<AssistantWindow>() },
             new Page { Name = "Options", Open = () => GameActions.OpenSettings(World.Instance), Find = () => Existing<OptionsWindow>() },
             new Page { Name = "Scripts", Open = ScriptManagerWindow.Show, Find = () => Existing<ScriptManagerWindow>() },
@@ -40,7 +41,6 @@ namespace ClassicUO
         private static Rail _rail;
         private static Page _page;
         private static MyraControl _window; // what fills the rest of the screen
-        private static bool _hidBar;
 
         public static bool IsOpen => _rail is { IsDisposed: false, IsClosing: false };
 
@@ -61,11 +61,6 @@ namespace ClassicUO
             ClosePage();
             _rail?.Dispose();
             _rail = null;
-
-            if (_hidBar && UIManager.GetGump<TopBarGump>() is { IsDisposed: false } bar)
-                bar.IsVisible = true;
-
-            _hidBar = false;
         }
 
         private static void ClosePage()
@@ -91,19 +86,16 @@ namespace ClassicUO
         /// <summary>Once per frame.</summary>
         public static void Update()
         {
+            // The list has everything from TazUO's top bar
+            if (UIManager.GetGump<TopBarGump>() is { IsVisible: true, IsDisposed: false } bar)
+                bar.IsVisible = false;
+
             if (!IsOpen)
             {
                 if (_rail != null)
                     Close();
 
                 return;
-            }
-
-            // TazUO's top bar stays in front of everything, so it would lie on top of the list
-            if (UIManager.GetGump<TopBarGump>() is { IsVisible: true, IsDisposed: false } bar)
-            {
-                bar.IsVisible = false;
-                _hidBar = true;
             }
 
             if (_window is { IsDisposed: true } or { IsClosing: true })

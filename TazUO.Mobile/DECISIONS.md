@@ -324,7 +324,7 @@ The simulator uses the Mac's processor, so its frame rate says little about a ph
 - **Also:** a real keyboard and mouse wheel now reach Myra. The wheel is one line in the Unity layer that the current app shares; nothing there reads it.
 
 ### 50. Windows stay within reach
-- A window larger than the screen is made to fit and scrolls. Its title bar can't be dragged off the screen, or under TazUO's top bar, which stays in front and would leave no way to move the window again.
+- A window larger than the screen is made to fit and scrolls. Its title bar can't be dragged off the screen, or under TazUO's top bar, which stays in front and would leave no way to move the window again. In the game that bar is now hidden (99).
 - The joystick hides while a Myra window covers it. It used to take every touch there, including those on the window's buttons.
 
 ### 51. Status of Myra by touch
@@ -335,7 +335,7 @@ The simulator uses the Mac's processor, so its frame rate says little about a ph
 | Lists scroll by finger, a tap presses a row | yes | yes | not tried | not tried |
 | Move, resize, close with X, a near miss or two fingers | yes, except two fingers | yes | not tried | not tried |
 | On-screen keyboard, number box, Return, box kept above it | yes | not tried | not tried | not tried |
-| Stays on the screen and below the top bar | yes | yes | not tried | not tried |
+| Stays on the screen and below the top bar (now hidden, 99) | yes | yes | not tried | not tried |
 
 60 frames a second on both. Only the test window was used: TazUO's own Myra windows come with milestones 7 to 9. The simulator can't show how near misses feel with a real finger. A real keyboard and mouse wheel are connected but weren't tried.
 
@@ -852,6 +852,14 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Left: ending Customize Joystick** takes several taps, back through ☰ and MobileUO.
 - **Tested** in the iPhone simulator with the real app: the buttons for modifier keys and View Scale change at once, and Customize Joystick starts. **Show Console** wasn't tried.
 
+### 99. The menu replaces TazUO's top bar
+- **Wanted by the player:** no top bar, or at least not its buttons for Myra windows.
+- **Choice:** the bar is always hidden, and everything on it is on the page **Windows**, which ☰ opens first. Inventory, the journal or the world map takes two taps, and the menu closes by itself. Assistant and Legion Script aren't on it, because they have pages of their own (Legion Script is **Scripts**).
+- **The bar is still made,** and `TopBarPage.cs` reads its buttons and menus. What TazUO adds to it should appear on the page as well.
+- **After a newer TazUO, check this page.** It reads the private fields `Button._caption` and `ContextMenuControl._items`. If one is renamed, opening the page fails with a `MissingFieldException` that names it.
+- **Left:** Polls, Gump Positions, XML Gump Editor and the developer windows float when opened from here.
+- **Tested** in the iPhone simulator with the real app: the bar is gone, the page shows its entries, and Journal and World Map open. The other buttons weren't tried.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
@@ -896,5 +904,6 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **Taps on a real device (96).** Best with the FPS Cap at 30 and MobileUO's frame rate at 60, in a window that scrolls.
 - [ ] **The ☰ menu (97, 98)** on the iPad, on Android and on a real phone. Also after 96, in the real app: taps on its pages, and one right after scrolling.
 - [ ] **The Assistant in the ☰ menu above View Scale 1.5 (97).** See if it scrolls sideways.
+- [ ] **The other buttons on the Windows page (99).** Only Journal and World Map were tried.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.

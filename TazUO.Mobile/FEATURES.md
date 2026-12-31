@@ -91,9 +91,9 @@ What TazUO `5ea60c0d3` can do in MobileUO, from the code and the tests in [DECIS
 | Hiding the HUD | Untested | |
 | Anchored windows | Untested | They close without Alt, because holding it is turned off (53) |
 | Tooltips of items | Untested | TazUO shows them under a resting pointer |
-| Chat commands, such as `-version` | Untested | They are typed. **Client Commands** in the top bar's **More** menu lists them |
+| Chat commands, such as `-version` | Untested | They are typed. **Client Commands** on the ☰ menu's **Windows** page lists them (99) |
 | Text size of windows and names | Works | Very large text needs a sideways scroll |
-| Developer windows: profiler, log history | Works | Under **More > Developer** |
+| Developer windows: profiler, log history | Works | On the ☰ menu's **Windows** page, under Developer (99) |
 | Tinkerer: browsers for art, gumps, sounds and hues | Untested | |
 | Item drag padding, low contrast highlight | Untested | |
 | Screen effects (poison, death and others) | Works | Off by default, as in TazUO. Not measured on a real device |
@@ -175,6 +175,7 @@ What TazUO `5ea60c0d3` can do in MobileUO, from the code and the tests in [DECIS
 
 | Feature | State | Notes |
 |---|---|---|
+| TazUO's top bar | Adapted | Hidden. Its buttons are on the ☰ menu's **Windows** page (99) |
 | Menu for the Assistant, Options, scripts and MobileUO's settings | Works | MobileUO's top right button, in the game. The chosen window fills the screen (97, 98) |
 | Server list | Works, iPad | Going from one server to another without closing the app was tried in the iPad simulator |
 | Downloading game files | Untested | Not tried again with the new client. Files that are there are used |
