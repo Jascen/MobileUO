@@ -733,7 +733,7 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 **The update test.** The older app made the files. 76 settings were changed, and a macro, a map marker and Assistant scripts added. The app was stopped during the backup, then started again.
 
 - The backup was the same as the files before. All 146 game files were unchanged.
-- The account was remembered, and the paperdoll opened where it was. All 7 macros were kept, and info bar, skill groups and spell bar were the same.
+- The account was remembered, and the paperdoll opened where it was. That isn't so for players who come from 1.0.40, see below. All 7 macros were kept, and info bar, skill groups and spell bar were the same.
 - **Of the character's settings, 404 were the same, 8 differed and 16 are gone** because TazUO no longer has them.
 - **The 8:** game view place, size and full size (a phone fills the screen), `hold_shift_for_context` and `hold_down_key_alt_to_close_anchored` (off on purpose, they need a keyboard), `global_scale` (View Scale replaces it), `vendor_gump_height`, and which version notes were shown.
 - **Organizer lists** (`OrganizerConfig.json`) are saved in a new form. TazUO converts the older one, and the fields have the same names. Tested only with an empty list; a filled one was checked by reading the code.
@@ -744,7 +744,12 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - They logged in, ran a script, logged out and looked at the classic character view.
 - Compared by file names and sizes only: nothing was missing, all 134 game files had the same size, and the backup was complete (42 entries).
 - The files of the nine characters that were entered were saved by TazUO at separate times.
-- Not checked there: whether every setting looks right to the player, and a second server.
+- The player said that everything looked good, but couldn't tell whether windows were where they had been.
+- **Four of the characters had files from 1.0.40,** compared with the backup (`profile.json`, `macros.xml`, `gumps.xml` and `skillsgroups.xml`). Of 236 settings, 216 to 218 were the same and 16 are gone. All macros and skill groups were the same. What differed was the place of the paperdoll and backpack, the game view, `hold_down_key_alt_to_close_anchored`, and `disable_auto_move` on one character, which is in Options and may have been tapped.
+- **Found: the paperdoll loses its place, once.** 1.0.40 only saved it in `gumps.xml`. TazUO reads it from `paperdoll_position` in the profile, which 1.0.40 didn't have, so it starts at 100, 100. From then on its place is kept. The update test in the simulator missed this, because its older app already saved that setting. Not fixed. `PlayerData.cs` could copy the place over at the first start.
+- **Open: the backpack** kept its place on two characters. On the other two it was at the same new place, 606, 518. The player may have moved it, or TazUO took the place from one character to the next (`_lastX` in `GridContainer.cs` is shared).
+- **Skill groups on this shard can't be customized for good,** in either client: the game files have a group name with an invalid character. It is saved to `skillsgroups.xml`, which then can't be read, so the default groups come back. Found by reading, not fixed.
+- Not checked there: a second server.
 
 **The build steps, on a Mac.**
 
