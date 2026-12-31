@@ -413,6 +413,16 @@ namespace ClassicUO
             return false;
         }
 
+        /// <summary>For a window that was opened by a finger, which is still down. The others wait until it is lifted.</summary>
+        public static void FitNow(MyraControl window)
+        {
+            if (DesktopOf(window)?.Root is not ResizableWindow root)
+                return;
+
+            TouchScripts.Fit(window, root, ScaleHelper.LogicalWindowHeight);
+            FitWindow(window, root);
+        }
+
         // A window larger than the screen would keep its lower part, or its close button, out of reach. Smaller, it scrolls.
         private static void FitWindow(MyraControl window, ResizableWindow root)
         {

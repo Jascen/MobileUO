@@ -841,9 +841,13 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Only Myra windows** fill the screen this way. The paperdoll, bags, journal and world map are TazUO's older kind and still float. Docking them, and bags as tabs, was thought too complex.
 - **Tried and removed:** breadcrumbs above the page, and a **Menu** button of its own.
 - **The page reaches the edge of the screen,** and only the side with the notch is kept clear. All seven main tabs of the Assistant fit at View Scale 1.5.
-- **Left: a tap right after ☰** can go to the wrong window, because the menu's windows aren't given their place while a finger is down. A tap sent by script on Assistant opened Chat, which was still under it. It takes a tap within a frame or two, or a stutter, so the player chose to leave it. Placing them at once was written and compiled, but never tried.
+- **Problem: pages flickered** when the player switched between them on the iPad. The buttons act when they are touched, but a window only got its place once the finger was lifted. Until then the page floated over the game with its title bar, and then jumped.
+- **Choice:** the list and the page get their place as soon as they open, also with a finger down (`MyraTouch.FitNow`). This also covers a tap right after ☰, which could go to a window still under the finger: a tap sent by script on Assistant had opened Chat.
+- **The list grows with View Scale.** It is 0.65 inches wide, or as wide as its longest name needs. Before, the names ran over their buttons at a large scale.
+- **The chosen page** has the dark look TazUO gives a button under the pointer. The menu's other buttons no longer take that look from a finger that was there before, because they seemed chosen too. They still darken while pressed.
+- **Tested** in the simulators: with recordings on the iPhone, where Options and Scripts first showed floating and now open in place, and on the iPad at View Scale 2.
 - **Left:** a window that is opened elsewhere still floats, such as Options from the paperdoll. The Assistant may scroll sideways above View Scale 1.5.
-- **Tested** in the iPhone simulator with the real app: every page, Close, and both ways of holding the phone. Not on an iPad, Android or a real phone.
+- **Tested** in the iPhone simulator with the real app: every page, Close, and both ways of holding the phone. The player has used the menu on the iPad since 2026-12-31. Not on Android or a real phone.
 
 ### 98. MobileUO's settings are a page of that menu
 - **Choice:** in the game the settings from MobileUO's sliding list (85) are on the page **MobileUO**, with the same reasons for the greyed-out ones. The app hands them over through `TazUOClient`, so there is one list of settings.
@@ -857,7 +861,7 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Choice:** the bar is always hidden, and everything on it is on the page **Windows**, which ☰ opens first. Inventory, the journal or the world map takes two taps, and the menu closes by itself. Assistant and Legion Script aren't on it, because they have pages of their own (Legion Script is **Scripts**).
 - **The bar is still made,** and `TopBarPage.cs` reads its buttons and menus. What TazUO adds to it should appear on the page as well.
 - **After a newer TazUO, check this page.** It reads the private fields `Button._caption` and `ContextMenuControl._items`. If one is renamed, opening the page fails with a `MissingFieldException` that names it.
-- **Left:** Polls, Gump Positions, XML Gump Editor and the developer windows float when opened from here.
+- **Left:** Polls, Gump Positions, XML Gump Editor and the developer windows float when opened from here. At View Scale 2 on an iPad, long names such as "Open original journal" wrap onto two or three lines. They can still be read.
 - **Tested** in the iPhone simulator with the real app: the bar is gone, the page shows its entries, and Journal and World Map open. The other buttons weren't tried.
 
 ## Found by playing on the iPad
@@ -887,6 +891,9 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 | 2026-12-30 | Paste with an empty clipboard did nothing and didn't say so | "Nothing to paste" beside the buttons | 92 | not yet |
 | 2026-12-31 | No way to select a whole script | A Select All button, set apart from the others | 93 | not yet |
 | 2026-12-31 | Resizing the script editor by its bottom corner selected the code | Nothing is pressed on a corner until the finger moves, and then only the border | 94 | not yet |
+| 2026-12-31 | The ☰ menu flickered with every change of page | The page gets its place as soon as it opens | 97 | not yet |
+| 2026-12-31 | A larger View Scale made the names in the menu's list run over their buttons | The list grows with its longest name | 97 | not yet |
+| 2026-12-31 | World Map stayed dark after a tap, and the orange of the chosen page looked tacky | The dark look is now only for the chosen page and a button being pressed | 97 | not yet |
 
 ### To verify later
 
@@ -902,7 +909,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **A short pause when the character dies (81).** Compare with effects off, and with TazUO's screenshot on death off.
 - [ ] **An Assistant agent on the iPad.** The player tried everything else in that session, but not this.
 - [ ] **Taps on a real device (96).** Best with the FPS Cap at 30 and MobileUO's frame rate at 60, in a window that scrolls.
-- [ ] **The ☰ menu (97, 98)** on the iPad, on Android and on a real phone. Also after 96, in the real app: taps on its pages, and one right after scrolling.
+- [ ] **The ☰ menu (97, 98)** on Android and on a real phone, and its flicker, list and chosen page on the iPad. Also after 96, in the real app: taps on its pages, and one right after scrolling.
 - [ ] **The Assistant in the ☰ menu above View Scale 1.5 (97).** See if it scrolls sideways.
 - [ ] **The other buttons on the Windows page (99).** Only Journal and World Map were tried.
 

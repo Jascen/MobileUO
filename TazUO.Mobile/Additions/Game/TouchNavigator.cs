@@ -81,7 +81,17 @@ namespace ClassicUO
             _page = page;
             _window = page.Find();
             _rail.Build();
+            MyraTouch.FitNow(_rail);
+
+            // The button acts when it is touched. Until the finger is lifted, the page would float in the middle of the screen.
+            if (_window != null)
+                MyraTouch.FitNow(_window);
         }
+
+        /// <summary>
+        /// The pointer stays where a finger last was, so a button that opens there would look chosen. It still darkens while it is pressed.
+        /// </summary>
+        public static void NoHover(MyraButton button) => button.OverBackground = button.Background;
 
         /// <summary>Once per frame.</summary>
         public static void Update()
@@ -115,7 +125,7 @@ namespace ClassicUO
                 return false;
 
             (int left, int right) = Insets();
-            int rail = left + (int)(Rail.Inches * MyraTouch.Inch);
+            int rail = left + Math.Max((int)(Rail.Inches * MyraTouch.Inch), _rail.TextWidth); // the text grows with View Scale
 
             if (window == _rail)
             {
@@ -175,7 +185,10 @@ namespace ClassicUO
 
         private sealed class Rail : MyraControl
         {
-            public const float Inches = 0.65f;
+            public const float Inches = 0.65f; // at least
+
+            /// <summary>What the widest button needs, without the room for the notch.</summary>
+            public int TextWidth { get; private set; }
 
             private readonly VerticalStackPanel _list = new VerticalStackPanel { Spacing = 4 };
 
@@ -204,6 +217,8 @@ namespace ClassicUO
 
                 foreach (Page page in Pages)
                     Add(page.Name, () => Choose(page), page == _page);
+
+                TextWidth = _list.Widgets.Max(b => b.Measure(new Point(10000, 10000)).X) + 8 + _rootWindow.Padding.Width;
             }
 
             private void Add(string text, Action pressed, bool chosen)
@@ -215,7 +230,9 @@ namespace ClassicUO
                 };
 
                 if (chosen)
-                    button.Background = button.OverBackground = new SolidBrush(new Color(150, 90, 40));
+                    button.Background = button.OverBackground;
+                else
+                    NoHover(button);
 
                 _list.Widgets.Add(button);
             }

@@ -79,6 +79,7 @@ namespace ClassicUO
                     var button = new MyraButton(text, () => Leave(pressed)) { Width = (int)(1.05f * MyraTouch.Inch), MinHeight = (int)(0.3f * MyraTouch.Inch) };
                     button.Content.HorizontalAlignment = HorizontalAlignment.Center;
                     button.Content.VerticalAlignment = VerticalAlignment.Center;
+                    TouchNavigator.NoHover(button);
                     row.Widgets.Add(button);
                 }
 
