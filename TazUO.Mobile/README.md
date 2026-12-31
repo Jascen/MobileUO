@@ -1,5 +1,7 @@
 # TazUO in MobileUO
 
+[FEATURES.md](FEATURES.md) says what works on phones, and [DECISIONS.md](DECISIONS.md) why it is built this way.
+
 Builds official TazUO, plus MobileUO's changes, into one DLL that Unity can load.
 
 | Folder | What goes in it |
@@ -7,6 +9,7 @@ Builds official TazUO, plus MobileUO's changes, into one DLL that Unity can load
 | `../external/TazUO` | Official source, pinned. Never edit it. |
 | `Overlay` | Copies of TazUO files that had to change. The path matches the original, and the copy replaces it. |
 | `Additions` | New files: stand-ins for missing .NET features, stubs, and the Unity side of graphics, sound and input. |
+| `Tools` | Scripts for updating TazUO and for the automatic builds. |
 | `Generators` | Source generators that replace ones TazUO relies on. |
 
 ## Build
@@ -21,7 +24,28 @@ The DLL and two libraries it needs are copied to `Assets/Plugins/TazUO`. They ar
 
 ### Python, for scripts (iOS)
 
-Scripts need CPython, which isn't in git. Download `python-3.15.3-iOS-XCframework.tar.gz` from [python.org](https://www.python.org/ftp/python/3.15.3/), unpack it anywhere, and set `MOBILEUO_PYTHON` to the folder that holds `Python.xcframework` before building the app in Unity. Xcode reads it from there too. Without it the app still builds, but scripts can't run.
+Scripts need CPython, which isn't in git. This gets it from python.org and checks it:
+
+    TazUO.Mobile/Tools/get-python.sh ~/python-ios
+
+Set `MOBILEUO_PYTHON` to that folder before building the app in Unity. Xcode reads it from there too. Without it the app still builds, but scripts can't run.
+
+### The app
+
+Build it as before, from `Assets/Scene.unity`. `ClientRunner` starts TazUO through the small assembly in `Assets/Scripts/TazUO`. The older client in `Assets/Scripts/ClassicUO` and MobileUO's Assistant are still compiled, but no longer used.
+
+For iOS without Xcode's window, after Unity has made the project:
+
+    TazUO.Mobile/Tools/build-ios.sh <Xcode project folder> ~/python-ios <output, without .ipa>
+
+GitHub does all of this in `.github/workflows/tazuoBuild.yml`. For a signed iOS app it needs three secrets: `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD` and `IOS_PROVISIONING_PROFILE_BASE64`.
+
+## Move to a newer TazUO
+
+1. Check out the new commit in `external/TazUO`, and update its submodules.
+2. `python3 TazUO.Mobile/Tools/overlay.py update` merges what changed into the overlay.
+3. Solve the conflicts it names, then `overlay.py accept <path>` for each.
+4. `overlay.py check`, build, and run the tests below.
 
 ## Test
 

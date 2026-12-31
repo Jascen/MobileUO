@@ -648,6 +648,118 @@ Measured in the simulators, so the graphics part was drawn by the Mac.
 - **Not tried:** effects started by a buff, by using an object or by an item's properties, and effects made by a script.
 - **Not tried:** heat, battery, and any real phone.
 
+## Milestone 13: the real app, player data and release builds
+
+### 83. The real app reaches TazUO through a small assembly of its own
+- **Problem:** the app's own scripts (`Assembly-CSharp`) are compiled together with the older client. It and `TazUO.dll` both define `ClassicUO.*` and `Microsoft.Xna.*`, so those scripts can't refer to the DLL.
+- **Choice:** `Assets/Scripts/TazUO` is an assembly that refers to `TazUO.dll` and shows none of its types to the outside. `ClientRunner` calls that, and nothing else in the app does. The test scene already worked this way.
+- **The older client and MobileUO's Assistant stay in the project, unused.** Deleting them is a milestone of its own, on its own branch, decided with the player on 2026-12-30. Until then Unity still compiles them, so a build takes longer.
+- **Going back:** revert the commits that connect the client.
+- **Considered:** a build setting that picks one of the two clients. It meant moving about eight files and keeping both working, for code that is already in git.
+
+### 84. Another server without closing the app
+- **Problem, found by reading:** TazUO remembers its folder once, for as long as the app runs (`CUOEnviroment.ExecutablePath`, `ProfileManager.RootPath` and about eight more). MobileUO keeps a folder for each server. A player who quits to the server list and picks another would have read and written the first server's profiles.
+- **Choice:** TazUO is always given the same path, a link that is pointed at the chosen server's folder before each start.
+- **Considered:** overlay copies of the ten or so files, which would all need merging, and a list of fields to correct by reflection, which misses the next one TazUO adds.
+- **Android:** the link has to be in the app's own cache folder, because shared storage allows none. Not tried. If no link can be made, the first server works, and a second one asks the player to close the app and open it again.
+- **Found by testing: the second start failed** with "Thread name can only be set once". TazUO names its main thread at each start. `Main.cs` in the overlay now does that only the first time.
+- **Found by reading: the login would have gone to the next server.** A server without a settings file was given the ones in memory, with the last account and its saved password. `TazUOHost` now empties them when the player quits.
+- **Also let go of:** map tile markers (`TileMarkerManager.cs`, a new overlay copy, because they would have been saved into the next server's file), and the databases of friends and window positions.
+- **Left:** the item database counts itself as closed after the first quit. After a second quit in one run, the last few items seen may not be in it.
+
+### 85. MobileUO's joystick, buttons and menu are used, not TazUO's or the test app's
+- **Joystick:** MobileUO's own, with the player's size, place, opacity and thresholds. It tells TazUO's touch layer where it is and how far it is pushed. A large TazUO window hides it.
+- **Settings in MobileUO's menu that do nothing with TazUO** are greyed out with the reason, as in TazUO's Options (53): close buttons, MobileUO's Assistant, larger small buttons, container item selection, DrawTexture, sprite sheets, the profiler, xBR and texture filtering. The last two are in TazUO's Options.
+- **Frame rate:** the one in MobileUO's menu. With "In-game FPS" it is TazUO's own FPS Cap.
+- **Problem: the reasons were unreadable.** The menu's text has a line spacing of 0, which never showed with one line. It is set to 1 for the reasons, and they are smaller and at most two lines.
+- **Left: the menu button's touch area** misses taps in its middle and right part on the iPhone, also in the server list, where TazUO isn't running. Taps a little further left work. Not looked into, and best checked on a real phone.
+- **Problem: a red warning at each login** that the game files are inside TazUO's folder. In MobileUO they always are. TazUO is now given their own path instead of the link's, and says nothing.
+- **Tablets** start with View Scale 1.5 until the player picks another (42).
+
+### 86. What happens to an existing player's files
+- **Assumed:** the new version replaces the current app under the same app ID, so all files stay where they are.
+- **A backup first.** Before TazUO starts on a server's folder for the first time, `PlayerData.cs` copies `Data` and `settings.json` to **Backup from before TazUO** beside them. It is copied under another name and renamed when it is complete, so an interruption only costs the unfinished copy. If it can't be made, such as with a full phone, TazUO doesn't start and says why.
+- **Not in the backup:** game files, which TazUO doesn't change, and pictures in `Data/Client`.
+- **Nothing deletes the backup.** It takes as much space as `Data`. Offering to remove it is left for later.
+
+| What | What happens |
+|---|---|
+| Server list, MobileUO's menu settings, joystick | used as they are |
+| Game files | used where they are, no new download |
+| Account name and saved password | used: both clients scramble it the same way |
+| Character profiles, macros, window positions, info bar, skill groups | read by TazUO from the same files. What TazUO has added gets its default. A few settings differ, see 89 |
+| Scripts of MobileUO's Assistant | copied as text to `Data/Old Assistant scripts`. They don't run |
+| MobileUO's Assistant: agents, hotkeys, filters, dress lists | stay in their files and the backup, and aren't converted. They have to be set up again in TazUO's Assistant |
+
+- **"Delete files" and updating a server's files** leave the player's folders alone: `Data`, the backup, `LegionScripts` and the folders for a player's own fonts, pictures and sounds. Before, only `Data` was kept, which would have deleted scripts.
+- **Exporting profiles** still only takes `Data`, so not TazUO's scripts. Left for later.
+- **From the older client:** it had the problem of 84 too. Someone who played on two servers without closing the app may find a character's profile in the other server's folder. Nothing is moved, because there is no telling which was meant.
+- **Running the old Assistant's scripts** is separate work before a release, agreed with the player on 2026-12-30.
+
+- **Left as it was: how the password is saved.** Both clients only scramble it, so somebody with the file can read it. Using the phone's own safe storage would be better, but isn't needed for the update.
+
+### 87. Automatic builds
+- **`tazuoBuild.yml`** first checks the overlay and builds `TazUO.dll`, without any secret, so also for pull requests from forks. The app is only built where the Unity licence is available.
+- **Unity's DLLs** for that come out of the same container the app is built in. Nothing of Unity runs, so it takes no licence.
+- **iOS** takes two jobs: Unity makes an Xcode project on Linux, and a Mac builds it with `Tools/build-ios.sh`. Without the signing secrets the result is named `-unsigned` and can't be installed.
+- **Python** comes from python.org through `Tools/get-python.sh`, with a fixed version and checksum.
+- **Releases and Discord** only on a push to `tazuodev`, now also checked in the workflow itself. They still only have the Android app: whether and how to give out an iOS app is for the maintainers.
+- **An iOS problem doesn't hold up an Android release.**
+- **Found by building from a fresh clone:** Unity refuses versions such as `2.0.3+7` for iOS. `iOSVersion.cs` leaves out the build number, which has a setting of its own.
+
+### 88. Moving to a newer TazUO
+- **`Tools/overlay.py`:** `list` shows which overlay files changed in TazUO, `update` merges them three ways, `accept` marks one solved by hand, and `check` is what the automatic build runs.
+- **An entry's `source` only moves on when its file is merged,** so an update can be done in parts and nothing is forgotten.
+- **Limit:** a clean merge can still be wrong. Additions that rely on a private name of TazUO aren't checked either; they fail when used (52, 59, 74).
+
+### 89. Milestone 13: what was tested
+
+On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iPad" are simulators.
+
+| What | iPhone | iPad |
+|---|---|---|
+| Server list, start, log in, enter the world, walk with the joystick, log out, quit | works | works |
+| MobileUO's menu, with reasons for greyed-out settings | works | works, but before the reasons were made smaller |
+| View Scale and game view size from the menu, Ctrl and Shift buttons | not tried | works |
+| The Esc button | not tried | works: cancels a target |
+| One server, another, and the first again without closing the app | not tried | works, each with its own files and login |
+| Update from the older app, stopped in the middle of the backup and started again | works, see below | not tried |
+| "Delete Server Files" | works: `Data`, backup and scripts stay | not tried |
+| Every window, Options and Assistant page in the test scene | all 99 open, nothing reported as cut off | the same |
+
+**The update test.** The older app made the files. 76 settings were changed, and a macro, a map marker and Assistant scripts added. The app was stopped during the backup, then started again.
+
+- The backup was the same as the files before. All 146 game files were unchanged.
+- The account was remembered, and the paperdoll opened where it was. All 7 macros were kept, and info bar, skill groups and spell bar were the same.
+- **Of the character's settings, 404 were the same, 8 differed and 16 are gone** because TazUO no longer has them.
+- **The 8:** game view place, size and full size (a phone fills the screen), `hold_shift_for_context` and `hold_down_key_alt_to_close_anchored` (off on purpose, they need a keyboard), `global_scale` (View Scale replaces it), `vendor_gump_height`, and which version notes were shown.
+- **The 16:** `skip_empty_corpse`, `use_x_b_r`, `double_click_for_grid_loot`, `use_alternate_journal` and its text border, `use_large_system_chat_text_box`, seven `tool_tip_override` settings, `global_scaling`, `spell_bar__show_hotkeys` and `disable_hotkeys`. Their old values stay in the backup.
+
+**The build steps, on a Mac.**
+
+| Step | Result |
+|---|---|
+| Overlay check | passes; fails as it should on an extra file, a missing file, a changed original and a removed original |
+| Update script, on a scratch copy | merges, reports conflicts and removed files |
+| `TazUO.dll` from a fresh clone | works |
+| Python: checksum and unpacking | works with a local copy, refuses a damaged one. The download itself wasn't run |
+| Unity project for iOS from the fresh clone | works |
+| iOS app without signing | works: version 2.0.3, build 7, with Python inside |
+| Workflow file | valid YAML and shell |
+
+**Only GitHub can show** that the jobs work together: the Linux container, passing files between jobs, the Unity licence, the Android build, signing, and that nothing is released from another branch.
+
+**Not tested at all:** Android, real devices with the real app, a real shard, downloading game files in the new app, importing and exporting profiles, and a real player's files.
+
+**The older client's share of the app:** about 4% of the C++ code Unity makes for iOS (73 of 1,850 MB), and 2.9 of the 17 MB that `TazUO.dll` has as a DLL. Unity already leaves out the rest.
+
+### 90. Open, for the maintainers
+- **App ID on Android.** Files are only kept if the new version has the same ID as the installed one. The automatic build makes `net.mandaria.mobiletazuo` or, without a keystore, `net.mandaria.mobileuo`. The production ID is `com.mobileuo.mobileuo`.
+- **MobileUO's Assistant.** TazUO's takes its place, and the old one is planned to be deleted with the older client. Its agents, hotkeys, filters and dress lists aren't converted.
+- **An iOS release:** whether, and how it is given out.
+- **The backup:** when a player may be offered to delete it.
+- **Exporting profiles:** whether to include TazUO's scripts.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
