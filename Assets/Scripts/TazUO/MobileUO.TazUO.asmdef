@@ -1,0 +1,20 @@
+{
+    "name": "MobileUO.TazUO",
+    "rootNamespace": "MobileUO",
+    "references": [
+        "MobileUO.UI",
+        "NativeFilePicker.Runtime",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "TazUO.dll"
+    ],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
