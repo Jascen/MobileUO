@@ -853,8 +853,10 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Choice:** in the game the settings from MobileUO's sliding list (85) are on the page **MobileUO**, with the same reasons for the greyed-out ones. The app hands them over through `TazUOClient`, so there is one list of settings.
 - **At the login screen ☰ still opens the sliding list.** Login and Quit are there, and the menu needs a running game.
 - **While the menu is open,** ☰ and the Ctrl, Alt, Shift and Esc buttons are hidden, because they lay on top of the page. A key that was on isn't held while it can't be seen.
+- **Problem: Customize Joystick couldn't move or resize it** on the player's iPad. The joystick lay 24 units in front of the other buttons in `Scene.unity`. Times the scale of an 11-inch iPad Pro (4.17) that is just over 100, and beyond that Unity no longer finds where a finger is on it. An iPhone stays at 72. It now lies at 0. The mistake is older than TazUO, and is probably also why "Use Legacy Joystick" failed on an iPad Pro.
 - **Left: ending Customize Joystick** takes several taps, back through ☰ and MobileUO.
 - **Tested** in the iPhone simulator with the real app: the buttons for modifier keys and View Scale change at once, and Customize Joystick starts. **Show Console** wasn't tried.
+- **Tested** in the iPad simulator, where dragging did nothing before: the joystick moves by its middle and resizes by a corner, keeps its size and place when customizing is turned off, and the character walks with it.
 
 ### 99. The menu replaces TazUO's top bar
 - **Wanted by the player:** no top bar, or at least not its buttons for Myra windows.
@@ -894,6 +896,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 | 2026-12-31 | The ☰ menu flickered with every change of page | The page gets its place as soon as it opens | 97 | not yet |
 | 2026-12-31 | A larger View Scale made the names in the menu's list run over their buttons | The list grows with its longest name | 97 | not yet |
 | 2026-12-31 | World Map stayed dark after a tap, and the orange of the chosen page looked tacky | The dark look is now only for the chosen page and a button being pressed | 97 | not yet |
+| 2026-12-31 | Customize Joystick didn't let the joystick be dragged at all | It lies level with the other buttons | 98 | not yet |
 
 ### To verify later
 
@@ -910,6 +913,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **An Assistant agent on the iPad.** The player tried everything else in that session, but not this.
 - [ ] **Taps on a real device (96).** Best with the FPS Cap at 30 and MobileUO's frame rate at 60, in a window that scrolls.
 - [ ] **The ☰ menu (97, 98)** on Android and on a real phone, and its flicker, list and chosen page on the iPad. Also after 96, in the real app: taps on its pages, and one right after scrolling.
+- [ ] **Customize Joystick on the iPad (98).** Move it, resize it, and walk with it afterwards.
 - [ ] **The Assistant in the ☰ menu above View Scale 1.5 (97).** See if it scrolls sideways.
 - [ ] **The other buttons on the Windows page (99).** Only Journal and World Map were tried.
 
