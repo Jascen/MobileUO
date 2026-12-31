@@ -802,6 +802,13 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **There is no undo.** Closing the editor without saving keeps the script as it was.
 - **Tested** in the iPhone simulator, with real taps: Select All, the keyboard's delete key, and Paste over the selection. By script on the iPhone and iPad: typing over the selection, Indent and Outdent after it.
 
+### 94. A finger that rests on a window's corner doesn't press what is under it
+- **Problem:** resizing the script editor by its bottom corner also selected code, scrolled it and opened the keyboard.
+- **Cause:** a finger that stayed on a corner for 0.06 seconds before moving was pressed right where it was. The corner reaches 0.17 inches into the window, over the code, so both the window and the code took the press. A drag that began at once took hold of the border instead, and was fine.
+- **Choice:** on a lower corner, or an edge that resizes, nothing is pressed until the finger moves. Then it always takes hold of the window's border. A tap there still goes to what is under it, when the finger is lifted.
+- **For all resizable Myra windows,** in `TouchInput.cs`. No TazUO file was copied.
+- **Tested** in both simulators, with the same drags in the app before and after: both lower corners and the side edge after a rest of 0.3 seconds, scrolling the code, and a slow tap in the corner, which still puts the cursor there. Quick drags end at the same sizes as before, and the window behind stays as it is (91).
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
@@ -828,6 +835,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 | 2026-12-30 | Resizing the script editor past its corner also resized the scripts window | A drag belongs to the window it began on | 91 | not yet |
 | 2026-12-30 | Paste with an empty clipboard did nothing and didn't say so | "Nothing to paste" beside the buttons | 92 | not yet |
 | 2026-12-31 | No way to select a whole script | A Select All button, set apart from the others | 93 | not yet |
+| 2026-12-31 | Resizing the script editor by its bottom corner selected the code | Nothing is pressed on a corner until the finger moves, and then only the border | 94 | not yet |
 
 ### To verify later
 
