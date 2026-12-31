@@ -662,15 +662,12 @@ public class ServerConfigurationEditPresenter : MonoBehaviour
 
         Directory.CreateDirectory(serverFilesFolderPath);
         var tempDirectory = new DirectoryInfo(tempPath);
-                var existingDataFolderPresent = new DirectoryInfo(serverFilesFolderPath)
-                    .GetDirectories()
-                    .Any(d => string.Equals(d.Name, "Data", System.StringComparison.OrdinalIgnoreCase));
-                foreach (var dir in tempDirectory.GetDirectories())
+        var existingFolders = new DirectoryInfo(serverFilesFolderPath).GetDirectories().Select(d => d.Name).ToHashSet(System.StringComparer.OrdinalIgnoreCase);
+        foreach (var dir in tempDirectory.GetDirectories())
         {
-            if (existingDataFolderPresent &&
-                string.Equals(dir.Name, "Data", System.StringComparison.OrdinalIgnoreCase))
+            if (MobileUO.PlayerData.IsPlayers(dir.Name) && existingFolders.Contains(dir.Name))
             {
-                Debug.Log("Skipping Data folder from zip, existing local Data folder is protected");
+                Debug.Log($"Skipping {dir.Name} folder from zip, existing local folder is protected");
                 continue;
             }
             Directory.Move(dir.FullName, Path.Combine(serverFilesFolderPath, dir.Name));

@@ -121,8 +121,8 @@ public static class ServerConfigurationModel
         {
             foreach (var dir in directoryInfo.GetDirectories())
             {
-                // Don't delete character profiles
-                if (!dir.Name.Equals("Data", StringComparison.OrdinalIgnoreCase))
+                // Don't delete character profiles, scripts or the backup of older profiles
+                if (!MobileUO.PlayerData.IsPlayers(dir.Name))
                 {
                     dir.Delete(true);
                 }
