@@ -11,6 +11,17 @@ namespace PreferenceEnums
         Two = 200
     }
 
+    // How much of the screen the game view covers, for screens with room to spare
+    public enum GameViewSizes
+    {
+        Fifty = 50,
+        Sixty = 60,
+        Seventy = 70,
+        Eighty = 80,
+        Ninety = 90,
+        Full = 100
+    }
+
     public enum TargetFrameRates
     {
         _30 = 30,

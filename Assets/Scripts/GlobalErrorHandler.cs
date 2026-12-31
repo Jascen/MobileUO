@@ -20,6 +20,7 @@ public class GlobalErrorHook : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Boot()
     {
+        ConsoleActivator.GetOrCreate();
         Application.logMessageReceived += OnLog;
         Application.logMessageReceivedThreaded += OnLogThreaded;
         AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;

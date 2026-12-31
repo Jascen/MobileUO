@@ -1,0 +1,4 @@
+<linker>
+    <!-- Myra, the JSON settings and the packet handlers find types by name, which Unity's stripping can't see -->
+    <assembly fullname="TazUO" preserve="all"/>
+</linker>

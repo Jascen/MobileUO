@@ -17,3 +17,6 @@
 /Atlas
 /ClassicUO.Resources/.vs/ProjectEvaluation
 /.github/copilot-instructions.md
+# Built by TazUO.Mobile
+/Assets/Plugins/TazUO/*.dll
+/Assets/Plugins/TazUO/*.pdb

@@ -68,6 +68,7 @@ public static class UserPreferences
     public static IntPreference UseMouseOnMobile;
     public static IntPreference DisableTouchscreenKeyboardOnMobile;
     public static IntPreference ScaleSize;
+    public static IntPreference GameViewSize;
     public static IntPreference TextureFiltering;
     public static IntPreference TargetFrameRate;
     public static IntPreference JoystickSize;
@@ -95,6 +96,7 @@ public static class UserPreferences
         ShowCloseButtons = new IntPreference(nameof(ShowCloseButtons), (int) PreferenceEnums.ShowCloseButtons.Off);
         UseMouseOnMobile = new IntPreference(nameof(UseMouseOnMobile), (int) PreferenceEnums.UseMouseOnMobile.Off);
         ScaleSize = new IntPreference(nameof(ScaleSize), (int) ScaleSizes.OneTwentyFive);
+        GameViewSize = new IntPreference(nameof(GameViewSize), (int) GameViewSizes.Full);
         TextureFiltering = new IntPreference(nameof(TextureFiltering), (int) TextureFilterMode.Sharp);
         TargetFrameRate = new IntPreference(nameof(TargetFrameRate), (int) TargetFrameRates._60);
         JoystickSize = new IntPreference(nameof(JoystickSize), (int) JoystickSizes.Normal);

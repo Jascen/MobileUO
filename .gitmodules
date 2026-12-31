@@ -1,0 +1,3 @@
+[submodule "external/TazUO"]
+	path = external/TazUO
+	url = https://github.com/PlayTazUO/TazUO.git

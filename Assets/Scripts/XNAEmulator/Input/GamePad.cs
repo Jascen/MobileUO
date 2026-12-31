@@ -56,6 +56,16 @@ namespace Microsoft.Xna.Framework.Input
 
         #region Public GamePad API
 
+#if MOBILEUO_DLL
+        // MobileUO: the on-screen joystick, which walks through TazUO's controller support
+        internal static Vector2 TouchStick;
+
+        private static GamePadState TouchState() =>
+            TouchStick == Vector2.Zero ? new GamePadState() : new GamePadState(TouchStick, Vector2.Zero, 0, 0);
+#else
+        private static GamePadState TouchState() => new GamePadState();
+#endif
+
         public static GamePadCapabilities GetCapabilities(PlayerIndex playerIndex)
         {
             return new GamePadCapabilities();
@@ -64,7 +74,7 @@ namespace Microsoft.Xna.Framework.Input
 
         public static GamePadState GetState(PlayerIndex playerIndex)
         {
-            return new GamePadState();
+            return TouchState();
             //return FNAPlatform.GetGamePadState(
             //    (int)playerIndex,
             //    GamePadDeadZone.IndependentAxes
@@ -73,7 +83,7 @@ namespace Microsoft.Xna.Framework.Input
 
         public static GamePadState GetState(PlayerIndex playerIndex, GamePadDeadZone deadZoneMode)
         {
-            return new GamePadState();
+            return TouchState();
             //return FNAPlatform.GetGamePadState(
             //    (int)playerIndex,
             //    deadZoneMode
