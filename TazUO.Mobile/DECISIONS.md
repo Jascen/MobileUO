@@ -602,7 +602,7 @@ Decision 68, about IronPython, is on the branch `spike/tazuo-ironpython`.
 - **Choice:** `ScreenOverlayEffect.shader` in `Assets/Resources/TazUO`, with the same maths and names as `ScreenOverlay.fx`. Each of its 18 techniques is a Unity pass with the technique's name, and `Effect.Techniques` finds a pass by that name. Nothing in TazUO's compositor or manager had to change.
 - **How "correct" was judged:** TazUO's own compiled shader was run on a Mac through FNA, and ours in Unity, on the same picture with the same noise, time and settings. 108 pictures: every technique, every layer of every built-in look, and each look with all its layers together, both across a whole target and in a part of a larger one.
 - **Result:** 98 of 108 differ by at most 1 of 255 in any pixel, and 2 by at most 2.
-- **The other 8 use the swirl.** It has a grain made from a `sin` of very large numbers, which every graphics chip rounds differently. The grain differs, by up to 110 in single pixels. Averaged over 12 by 12 pixels the pictures are within 5 of 255, so it looks the same. The same happens between two PCs.
+- **The other 8 use the swirl.** It has a grain made from a `sin` of very large numbers. Probably the two ways of drawing round those differently; that wasn't checked. The grain differs, by up to 110 in single pixels. Averaged over 12 by 12 pixels the pictures are within 5 of 255, so it looks the same.
 
 ### 79. Effects can be turned on, and stay off by default
 - **Where:** Options > Video > Visual Effects. **General** has the switches, **Rules** says what starts an effect, **Profiles** says how one looks. The three built-in rules (poisoned, dead, earthquake) are also off until chosen.
@@ -611,7 +611,7 @@ Decision 68, about IronPython, is on the branch `spike/tazuo-ironpython`.
 - **Covering windows:** an effect lies over the world and under all windows, unless its profile says "Draw over the whole window". Then it can hide the options too. Its preview ends when Options close.
 
 ### 80. Rules and profiles by finger
-- **Rows of a rule table** were 0.12 inch tall on a phone, and are 0.2 now, as other lists. **Edit and Delete** have a gap between them, because Delete on a rule doesn't ask. This also goes for the cooldown bars, which use the same table. It is one line in the overlay copy of `Rulebase.cs`; the rest is in `TouchOptions.cs`.
+- **Rows of a rule table** were 0.12 inch tall on a phone, and are 0.2 now, as other lists. **Edit and Delete** have a gap between them, because Delete on a rule doesn't ask: one wrong tap loses the rule. That is TazUO's own behaviour and was left as it is. The taller rows and the gap also go for the cooldown bars, which use the same table. It is one line in the overlay copy of `Rulebase.cs`; the rest is in `TouchOptions.cs`.
 - **The colour picker** opened outside the screen on a phone. Such dialogs now open in the middle and stay on the screen.
 - **Lists with a search box** opened the keyboard over what they listed, and the entry that was tapped wasn't chosen: closing the keyboard moved the picture down under the finger. Now the keyboard opens only for a tap on the search box, and the picture doesn't move down until the finger lets go. This helps every such list, not only here.
 
@@ -625,8 +625,8 @@ Measured in the simulators, so the graphics part was drawn by the Mac.
 | Poison | 60, 1.5 ms, 538 MB | 60, 1.2 ms, 731 MB |
 | Poison, death and one over the whole window | 60, 1.6 ms, 548 MB | 60, 1.4 ms, 751 MB |
 
-- **What it means:** the processor's part is next to nothing. The graphics chip's part on a real phone is **not measured**. An effect over the world covers about 0.6 million pixels on an iPhone 17 Pro, and one over the whole window about 3.2 million, some five times as much. The blurs are the dearest.
-- **Slow frames:** when the first effect appeared, one frame took 0.05 seconds. Frames of 0.12 to 0.17 seconds only came right after the test saved a picture.
+- **What it means:** the processor's part is next to nothing. The graphics chip's part on a real phone is **not measured**. An effect over the world covers about 0.6 million pixels on an iPhone 17 Pro, and one over the whole window about 3.2 million, some five times as much. The blurs are probably the dearest, which wasn't measured.
+- **Slow frames:** when the first effect appeared, one frame took 0.05 seconds. Single frames of 0.12 to 0.17 seconds came in some measurements around the start of the death effect. The test saved pictures then, and TazUO can take its own screenshot on death. The cause **wasn't found**, so a player may notice a short pause there.
 - **Default:** off, as in TazUO. For slow phones: use few effects at once, and leave "Draw over the whole window" off.
 
 ### 82. Milestone 12: what was tested
@@ -644,7 +644,7 @@ Measured in the simulators, so the graphics part was drawn by the Mac.
 | xBR and FSR with poison and death, and the shake with xBR | yes | yes | not tried | not tried |
 | 38 Options pages, 37 windows, 24 Assistant pages | yes | yes | - | - |
 
-- **No errors** in the log of any run.
+- **No errors from the game** in the logs that were kept. One run stopped on a mistake in its own test steps, and passed when repeated. The logs also have a few system messages that weren't looked into, such as a picture format (ASTC) the simulator doesn't support.
 - **Not tried:** effects started by a buff, by using an object or by an item's properties, and effects made by a script.
 - **Not tried:** heat, battery, and any real phone.
 
@@ -683,6 +683,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **Import (71).** It worked for the player on the iPad on 2026-12-30. Still open: from iCloud Drive, and of a script whose name is already taken.
 - [ ] **First letters in the script editor (73).** Once on the iPhone simulator, scripted text sent right after the tap that opens the keyboard didn't arrive. Sent again with the keyboard open, it did. Probably it came too early, but that wasn't checked. See if a fast typist loses letters.
 - [ ] **Screen effects on a real device (81).** Speed and heat with poison, and with an effect over the whole window, best on an older phone.
+- [ ] **A short pause when the character dies (81).** Compare with effects off, and with TazUO's screenshot on death off.
 - [ ] **An Assistant agent on the iPad.** The player tried everything else in that session, but not this.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.
