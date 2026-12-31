@@ -21,6 +21,7 @@ public class MenuPresenter : MonoBehaviour
 
     private readonly List<OptionEnumView> optionEnumViews = new List<OptionEnumView>();
     
+    private GameObject gameViewSizeOption;
     private bool menuOpened;
 
     void Awake()
@@ -34,41 +35,40 @@ public class MenuPresenter : MonoBehaviour
         loginButtonGameObject.SetActive(false);
 
         AddHeader("MobileUO Menu");
-        GetOptionEnumViewInstance().Initialize(typeof(ShowCloseButtons), UserPreferences.ShowCloseButtons, "Close Buttons", false, false);
-        GetOptionEnumViewInstance().Initialize(typeof(ShowModifierKeyButtons), UserPreferences.ShowModifierKeyButtons, "Show Modifier Key Buttons", false, false);
-//#if ENABLE_INTERNAL_ASSISTANT
-        GetOptionEnumViewInstance().Initialize(typeof(EnableAssistant), UserPreferences.EnableAssistant, "Enable Assistant", false, false);
-//#endif
+        AddOption(typeof(ShowCloseButtons), UserPreferences.ShowCloseButtons, "Close Buttons", false, false, "Use a second finger");
+        AddOption(typeof(ShowModifierKeyButtons), UserPreferences.ShowModifierKeyButtons, "Show Modifier Key Buttons", false, false);
+        AddOption(typeof(EnableAssistant), UserPreferences.EnableAssistant, "Enable Assistant", false, false, "TazUO has its own");
 
         AddHeader("Graphics");
-        GetOptionEnumViewInstance().Initialize(typeof(ScaleSizes), UserPreferences.ScaleSize, "View Scale", true, true);
-        GetOptionEnumViewInstance().Initialize(typeof(EnlargeSmallButtons), UserPreferences.EnlargeSmallButtons, "Enlarge Small Buttons", false, false);
-        GetOptionEnumViewInstance().Initialize(typeof(TargetFrameRates), UserPreferences.TargetFrameRate, "Target Frame Rate", false, false);
-        GetOptionEnumViewInstance().Initialize(typeof(ForceUseXbr), UserPreferences.ForceUseXbr, "Force Use Xbr", false, false);
-        GetOptionEnumViewInstance().Initialize(typeof(TextureFilterMode), UserPreferences.TextureFiltering, "Texture Filtering", false, false);
+        AddOption(typeof(ScaleSizes), UserPreferences.ScaleSize, "View Scale", true, true);
+        gameViewSizeOption = AddOption(typeof(GameViewSizes), UserPreferences.GameViewSize, "Game View Size", true, true).gameObject;
+        AddOption(typeof(EnlargeSmallButtons), UserPreferences.EnlargeSmallButtons, "Enlarge Small Buttons", false, false, "Not in TazUO");
+        AddOption(typeof(TargetFrameRates), UserPreferences.TargetFrameRate, "Target Frame Rate", false, false);
+        AddOption(typeof(ForceUseXbr), UserPreferences.ForceUseXbr, "Force Use Xbr", false, false, "In TazUO's Options, Video");
+        AddOption(typeof(TextureFilterMode), UserPreferences.TextureFiltering, "Texture Filtering", false, false, "In TazUO's Options, Video");
 
         AddHeader("Input");
-        GetOptionEnumViewInstance().Initialize(typeof(ContainerItemSelection), UserPreferences.ContainerItemSelection, "Container Item Selection", false, false);
-        GetOptionEnumViewInstance().Initialize(typeof(VisualizeFingerInput), UserPreferences.VisualizeFingerInput, "Visualize Finger Input", false, false);
-        GetOptionEnumViewInstance().Initialize(typeof(UseMouseOnMobile), UserPreferences.UseMouseOnMobile, "Use Mouse", false, false);
-        GetOptionEnumViewInstance().Initialize(typeof(DisableTouchscreenKeyboardOnMobile), UserPreferences.DisableTouchscreenKeyboardOnMobile, "Disable Touchscreen Keyboard", false, false);
-        GetOptionEnumViewInstance().Initialize(typeof(JoystickSizes), UserPreferences.JoystickSize, "Joystick Size", false, false);
-        GetOptionEnumViewInstance().Initialize(typeof(JoystickOpacity), UserPreferences.JoystickOpacity, "Joystick Opacity", false, false);
-        GetOptionEnumViewInstance().Initialize(typeof(JoystickDeadZone), UserPreferences.JoystickDeadZone, "Joystick DeadZone", false, false);
-        GetOptionEnumViewInstance().Initialize(typeof(JoystickRunThreshold), UserPreferences.JoystickRunThreshold, "Joystick Run Threshold", false, false);
-        GetOptionEnumViewInstance().Initialize(typeof(UseLegacyJoystick), UserPreferences.UseLegacyJoystick, "Use Legacy Joystick", false, false);
-        GetOptionEnumViewInstance().Initialize(typeof(JoystickCancelsFollow), UserPreferences.JoystickCancelsFollow, "Joystick Cancels Follow", false, false);
+        AddOption(typeof(ContainerItemSelection), UserPreferences.ContainerItemSelection, "Container Item Selection", false, false, "Not in TazUO");
+        AddOption(typeof(VisualizeFingerInput), UserPreferences.VisualizeFingerInput, "Visualize Finger Input", false, false);
+        AddOption(typeof(UseMouseOnMobile), UserPreferences.UseMouseOnMobile, "Use Mouse", false, false);
+        AddOption(typeof(DisableTouchscreenKeyboardOnMobile), UserPreferences.DisableTouchscreenKeyboardOnMobile, "Disable Touchscreen Keyboard", false, false);
+        AddOption(typeof(JoystickSizes), UserPreferences.JoystickSize, "Joystick Size", false, false);
+        AddOption(typeof(JoystickOpacity), UserPreferences.JoystickOpacity, "Joystick Opacity", false, false);
+        AddOption(typeof(JoystickDeadZone), UserPreferences.JoystickDeadZone, "Joystick DeadZone", false, false);
+        AddOption(typeof(JoystickRunThreshold), UserPreferences.JoystickRunThreshold, "Joystick Run Threshold", false, false);
+        AddOption(typeof(UseLegacyJoystick), UserPreferences.UseLegacyJoystick, "Use Legacy Joystick", false, false);
+        AddOption(typeof(JoystickCancelsFollow), UserPreferences.JoystickCancelsFollow, "Joystick Cancels Follow", false, false);
         
         //Only show customize joystick button when UO client is running and we're in the game scene
         customizeJoystickButtonGameObject.transform.SetAsLastSibling();
         customizeJoystickButtonGameObject.SetActive(false);
 
         AddHeader("Developer");
-        GetOptionEnumViewInstance().Initialize(typeof(ShowErrorDetails), UserPreferences.ShowErrorDetails, "Show Error Details", false, false);
-        GetOptionEnumViewInstance().Initialize(typeof(UseDrawTexture), UserPreferences.UseDrawTexture, "Use DrawTexture", false, false);
-        GetOptionEnumViewInstance().Initialize(typeof(UseSpriteSheet), UserPreferences.UseSpriteSheet, "Use Sprite Sheets", false, false);
-        GetOptionEnumViewInstance().Initialize(typeof(SpriteSheetSize), UserPreferences.SpriteSheetSize, "Sprite Sheet Size", false, false);
-        GetOptionEnumViewInstance().Initialize(typeof(UseProfiler), UserPreferences.UseProfiler, "Use Profiler", false, false);
+        AddOption(typeof(ShowErrorDetails), UserPreferences.ShowErrorDetails, "Show Error Details", false, false);
+        AddOption(typeof(UseDrawTexture), UserPreferences.UseDrawTexture, "Use DrawTexture", false, false, "Not in TazUO");
+        AddOption(typeof(UseSpriteSheet), UserPreferences.UseSpriteSheet, "Use Sprite Sheets", false, false, "Not in TazUO");
+        AddOption(typeof(SpriteSheetSize), UserPreferences.SpriteSheetSize, "Sprite Sheet Size", false, false, "Not in TazUO");
+        AddOption(typeof(UseProfiler), UserPreferences.UseProfiler, "Use Profiler", false, false, "Not in TazUO");
 
         showConsoleButtonGameObject.transform.SetAsLastSibling();
 
@@ -84,6 +84,24 @@ public class MenuPresenter : MonoBehaviour
         customizeJoystickButtonGameObject.SetActive(isGameScene);
         loginButtonGameObject.SetActive(isGameScene == false);
         quitButtonGameObject.SetActive(isGameScene == false);
+    }
+
+    // The game can only be smaller than the screen where there is room for that, such as on a tablet
+    private void Update()
+    {
+        gameViewSizeOption.SetActive(MobileUO.TazUOClient.HasRoomAroundGame);
+    }
+
+    /// <param name="unavailable">Why TazUO can't use this setting, if it can't.</param>
+    private OptionEnumView AddOption(System.Type enumType, UserPreferences.IntPreference preference, string label, bool useValuesInsteadOfNames, bool usePercentage, string unavailable = null)
+    {
+        var instance = GetOptionEnumViewInstance();
+        instance.Initialize(enumType, preference, label, useValuesInsteadOfNames, usePercentage);
+        if (unavailable != null)
+        {
+            instance.SetUnavailable(unavailable);
+        }
+        return instance;
     }
 
     private OptionEnumView GetOptionEnumViewInstance()

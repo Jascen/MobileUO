@@ -18,6 +18,7 @@ public class OptionEnumView : MonoBehaviour
     private List<int> enumValues;
     private bool useValuesInsteadOfNames;
     private bool usePercentage;
+    private string unavailable;
 
     public void Initialize(Type enumType, UserPreferences.IntPreference intPreference, string labelText, bool useValuesInsteadOfNames, bool usePercentage)
     {
@@ -49,8 +50,27 @@ public class OptionEnumView : MonoBehaviour
         enumText.color = interactable ? Color.black : Color.gray;
     }
 
+    /// <summary>For a setting that the client can't use: greyed out, with the reason in place of its value.</summary>
+    public void SetUnavailable(string reason)
+    {
+        unavailable = reason;
+        SetInteractable(false);
+        // Two lines, as large as fits
+        enumText.lineSpacing = 1;
+        enumText.verticalOverflow = VerticalWrapMode.Truncate;
+        enumText.resizeTextMinSize = 6;
+        enumText.resizeTextMaxSize = 11;
+        UpdateText();
+    }
+
     private void UpdateText()
     {
+        if (unavailable != null)
+        {
+            enumText.text = unavailable;
+            return;
+        }
+
         string text;
         if (useValuesInsteadOfNames)
         {
