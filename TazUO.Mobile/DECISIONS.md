@@ -673,6 +673,7 @@ Measured in the simulators, so the graphics part was drawn by the Mac.
 - **Frame rate:** the one in MobileUO's menu. With "In-game FPS" it is TazUO's own FPS Cap.
 - **Problem: the reasons were unreadable.** The menu's text has a line spacing of 0, which never showed with one line. It is set to 1 for the reasons, and they are smaller and at most two lines.
 - **Left: the menu button's touch area** misses taps in its middle and right part on the iPhone, also in the server list, where TazUO isn't running. Taps a little further left work. Not looked into, and best checked on a real phone.
+- **Left: the sides of the login screen** are black or purple instead of grey after logging out. Only looks, not looked into.
 - **Problem: a red warning at each login** that the game files are inside TazUO's folder. In MobileUO they always are. TazUO is now given their own path instead of the link's, and says nothing.
 - **Tablets** start with View Scale 1.5 until the player picks another (42).
 
@@ -705,7 +706,9 @@ Measured in the simulators, so the graphics part was drawn by the Mac.
 - **Python** comes from python.org through `Tools/get-python.sh`, with a fixed version and checksum.
 - **Releases and Discord** only on a push to `tazuodev`, now also checked in the workflow itself. They still only have the Android app: whether and how to give out an iOS app is for the maintainers.
 - **An iOS problem doesn't hold up an Android release.**
-- **Found by building from a fresh clone:** Unity refuses versions such as `2.0.3+7` for iOS. `iOSVersion.cs` leaves out the build number, which has a setting of its own.
+- **Found by building from a fresh clone:** Unity refuses versions such as `2.0.3+7` for iOS. `iOSVersion.cs` leaves out the build number, which has a setting of its own. It runs after `PreBuildScript.cs`, which stays as it is.
+- **A damaged Unity cache:** once, after Unity was stopped in the middle of a build, the next one reported 34 errors ("PPtr cast failed"). They were gone in the build after that, and in the one from a fresh clone. If they appear, delete the `Library` folder.
+- **Secrets to add for a signed iOS app:** `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD` and `IOS_PROVISIONING_PROFILE_BASE64`.
 
 ### 88. Moving to a newer TazUO
 - **`Tools/overlay.py`:** `list` shows which overlay files changed in TazUO, `update` merges them three ways, `accept` marks one solved by hand, and `check` is what the automatic build runs.
@@ -733,6 +736,7 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - The account was remembered, and the paperdoll opened where it was. All 7 macros were kept, and info bar, skill groups and spell bar were the same.
 - **Of the character's settings, 404 were the same, 8 differed and 16 are gone** because TazUO no longer has them.
 - **The 8:** game view place, size and full size (a phone fills the screen), `hold_shift_for_context` and `hold_down_key_alt_to_close_anchored` (off on purpose, they need a keyboard), `global_scale` (View Scale replaces it), `vendor_gump_height`, and which version notes were shown.
+- **Organizer lists** (`OrganizerConfig.json`) are saved in a new form. TazUO converts the older one, and the fields have the same names. Tested only with an empty list; a filled one was checked by reading the code.
 - **The 16:** `skip_empty_corpse`, `use_x_b_r`, `double_click_for_grid_loot`, `use_alternate_journal` and its text border, `use_large_system_chat_text_box`, seven `tool_tip_override` settings, `global_scaling`, `spell_bar__show_hotkeys` and `disable_hotkeys`. Their old values stay in the backup.
 
 **The build steps, on a Mac.**
