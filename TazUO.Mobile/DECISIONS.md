@@ -739,6 +739,13 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Organizer lists** (`OrganizerConfig.json`) are saved in a new form. TazUO converts the older one, and the fields have the same names. Tested only with an empty list; a filled one was checked by reading the code.
 - **The 16:** `skip_empty_corpse`, `use_x_b_r`, `double_click_for_grid_loot`, `use_alternate_journal` and its text border, `use_large_system_chat_text_box`, seven `tool_tip_override` settings, `global_scaling`, `spell_bar__show_hotkeys` and `disable_hotkeys`. Their old values stay in the backup.
 
+**On a real iPad, with a real player's files and shard,** later the same day. The new version was installed over 1.0.40 under the same app ID, and the player used it.
+
+- They logged in, ran a script, logged out and looked at the classic character view.
+- Compared by file names and sizes only: nothing was missing, all 134 game files had the same size, and the backup was complete (42 entries).
+- The files of the nine characters that were entered were saved by TazUO at separate times.
+- Not checked there: whether every setting looks right to the player, and a second server.
+
 **The build steps, on a Mac.**
 
 | Step | Result |
@@ -753,7 +760,7 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 
 **Only GitHub can show** that the jobs work together: the Linux container, passing files between jobs, the Unity licence, the Android build, signing, and that nothing is released from another branch.
 
-**Not tested at all:** Android, real devices with the real app, a real shard, downloading game files in the new app, importing and exporting profiles, and a real player's files.
+**Not tested at all:** Android, a real iPhone, downloading game files in the new app, and importing and exporting profiles.
 
 **The older client's share of the app:** about 4% of the C++ code Unity makes for iOS (73 of 1,850 MB), and 2.9 of the 17 MB that `TazUO.dll` has as a DLL. Unity already leaves out the rest.
 
