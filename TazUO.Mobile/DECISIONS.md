@@ -809,6 +809,14 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **For all resizable Myra windows,** in `TouchInput.cs`. No TazUO file was copied.
 - **Tested** in both simulators, with the same drags in the app before and after: both lower corners and the side edge after a rest of 0.3 seconds, scrolling the code, and a slow tap in the corner, which still puts the cursor there. Quick drags end at the same sizes as before, and the window behind stays as it is (91).
 
+### 95. Only the window that has the focus can be resized
+- **Wanted by the player:** a drag shouldn't resize a window that wasn't in use yet.
+- **Cause:** TazUO means to do this already, but it compares a window only with others on the same Myra desktop, and each window has its own. So each one took itself for the one in front.
+- **Choice:** the window with the focus is the one pressed last, or opened since. A press anywhere else, also in the game world, takes the focus away. The press that gives it back never resizes, but the next one can.
+- **A finger that drags the edge or lower corner of another window** still takes hold of its border (94), which brings it to the front and does nothing else. The first version let go of the border as well, and the drag then selected code and opened the keyboard.
+- **In `MyraTouch.cs`,** for fingers and a mouse. No TazUO file was copied.
+- **Tested** in the simulators. On the iPad, before: the Script Manager behind the editor went from 322x516 to 282x476 with one drag, and the editor could be resized right after a press in the game world. After: in both cases, and at the editor's side edge, the first drag changes nothing and the second resizes. The title bar still moves a window without the focus at once. The corner drags of 94 end at the same sizes as before on both. Not tried with a mouse.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
