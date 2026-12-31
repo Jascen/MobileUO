@@ -671,7 +671,7 @@ Measured in the simulators, so the graphics part was drawn by the Mac.
 - **Joystick:** MobileUO's own, with the player's size, place, opacity and thresholds. It tells TazUO's touch layer where it is and how far it is pushed. A large TazUO window hides it.
 - **Settings in MobileUO's menu that do nothing with TazUO** are greyed out with the reason, as in TazUO's Options (53): close buttons, MobileUO's Assistant, larger small buttons, container item selection, DrawTexture, sprite sheets, the profiler, xBR and texture filtering. The last two are in TazUO's Options.
 - **Since then** that menu is only at the login screen. In the game its settings are a page (98).
-- **Frame rate:** the one in MobileUO's menu. With "In-game FPS" it is TazUO's own FPS Cap.
+- **Frame rate:** it was the one in MobileUO's menu. Since 101 it is always TazUO's FPS Cap.
 - **Problem: the reasons were unreadable.** The menu's text has a line spacing of 0, which never showed with one line. It is set to 1 for the reasons, and they are smaller and at most two lines.
 - **Left: the menu button's touch area** misses taps in its middle and right part on the iPhone, also in the server list, where TazUO isn't running. Taps a little further left work. Not looked into, and best checked on a real phone.
 - **Left: the sides of the login screen** are black or purple instead of grey after logging out. Only looks, not looked into.
@@ -878,6 +878,14 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **iOS drops any tap within about 0.1 seconds of a letter,** anywhere on an iPhone's screen, so an arrow pressed that fast does nothing.
 - **Tested** in the simulators, with taps on the real on-screen keyboard. iPhone: typing and deleting in the middle of a word, holding an arrow, and the setting, in the login screen. iPad: the login screen and a Myra text box. With the other four keys, in the login screen: Ctrl+left on both, and on the iPhone Shift+left, the way back to the corner and the row without arrows. Not tried: Esc and Alt in the row, the row on the pages of the ☰ menu, chat, the script editor, up and down in a text with several lines, and Android. On the player's iPad only that the app starts and keeps running.
 
+### 101. One frame rate setting
+- **Problem:** MobileUO's menu had Target Frame Rate and TazUO has FPS Cap. The lower one won without saying so: the player's game ran at 31 frames a second because the first was at 30.
+- **Choice:** only TazUO's FPS Cap is left, and MobileUO always follows it. A value saved for Target Frame Rate no longer does anything.
+- **Given up:** running the app at 60 while drawing at 30. Whoever used 30 to save the battery sets it in FPS Cap.
+- **Left:** TazUO still skips frames to keep to its cap, although Unity already does. With uneven frames that may drop a few more; so far only a calculation shows it.
+- **In MobileUO's own scripts,** and one line in the older client. No TazUO file was copied.
+- **Not tried** in the app yet.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
@@ -909,6 +917,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 | 2026-12-31 | A larger View Scale made the names in the menu's list run over their buttons | The list grows with its longest name | 97 | not yet |
 | 2026-12-31 | World Map stayed dark after a tap, and the orange of the chosen page looked tacky | The dark look is now only for the chosen page and a button being pressed | 97 | not yet |
 | 2026-12-31 | Customize Joystick didn't let the joystick be dragged at all | It lies level with the other buttons | 98 | not yet |
+| 2026-12-31 | The game felt laggy at 31 frames a second, because MobileUO had its own limit at 30 | Only FPS Cap is left | 101 | not yet |
 
 ### To verify later
 
@@ -923,7 +932,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **Screen effects on a real device (81).** Speed and heat with poison, and with an effect over the whole window, best on an older phone.
 - [ ] **A short pause when the character dies (81).** Compare with effects off, and with TazUO's screenshot on death off.
 - [ ] **An Assistant agent on the iPad.** The player tried everything else in that session, but not this.
-- [ ] **Taps on a real device (96).** Best with the FPS Cap at 30 and MobileUO's frame rate at 60, in a window that scrolls.
+- [ ] **Taps on a real device (96).** In a window that scrolls.
 - [ ] **The ☰ menu (97, 98)** on Android and on a real phone, and its flicker, list and chosen page on the iPad. Also after 96, in the real app: taps on its pages, and one right after scrolling.
 - [ ] **Customize Joystick on the iPad (98).** Move it, resize it, and walk with it afterwards.
 - [ ] **The Assistant in the ☰ menu above View Scale 1.5 (97).** See if it scrolls sideways.

@@ -69,11 +69,7 @@ public class ClientRunner : MonoBehaviour
 
 	private static void UpdateFrameRate()
 	{
-		var frameRate = UserPreferences.TargetFrameRate.CurrentValue;
-		if (frameRate == (int) TargetFrameRates.InGameFPS)
-		{
-			frameRate = TazUOClient.FrameRate;
-		}
+		var frameRate = TazUOClient.FrameRate;
 		if (Application.targetFrameRate != frameRate)
 		{
 			Application.targetFrameRate = frameRate;

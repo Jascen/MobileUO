@@ -22,13 +22,6 @@ namespace PreferenceEnums
         Full = 100
     }
 
-    public enum TargetFrameRates
-    {
-        _30 = 30,
-        _60 = 60,
-        InGameFPS = -1
-    }
-
     public enum JoystickSizes
     {
         Small = 0,

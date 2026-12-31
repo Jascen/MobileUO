@@ -47,7 +47,6 @@ public class MenuPresenter : MonoBehaviour
         AddOption(typeof(ScaleSizes), UserPreferences.ScaleSize, "View Scale", true, true);
         gameViewSizeOption = AddOption(typeof(GameViewSizes), UserPreferences.GameViewSize, "Game View Size", true, true).gameObject;
         AddOption(typeof(EnlargeSmallButtons), UserPreferences.EnlargeSmallButtons, "Enlarge Small Buttons", false, false, "Not in TazUO");
-        AddOption(typeof(TargetFrameRates), UserPreferences.TargetFrameRate, "Target Frame Rate", false, false);
         AddOption(typeof(ForceUseXbr), UserPreferences.ForceUseXbr, "Force Use Xbr", false, false, "In TazUO's Options, Video");
         AddOption(typeof(TextureFilterMode), UserPreferences.TextureFiltering, "Texture Filtering", false, false, "In TazUO's Options, Video");
 

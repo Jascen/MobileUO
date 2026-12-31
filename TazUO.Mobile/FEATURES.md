@@ -183,7 +183,7 @@ What TazUO `5ea60c0d3` can do in MobileUO, from the code and the tests in [DECIS
 | Deleting server files | Works | Keeps the characters' settings, the backup and scripts |
 | Joystick: size, place, opacity, thresholds | Works, iPad in part | |
 | View Scale, Game View Size | Works, iPad | |
-| Frame rate | Works | With **In-game FPS** it is TazUO's FPS Cap |
+| Frame rate | Not tried since 101 | TazUO's FPS Cap, in Options, Video. MobileUO's menu no longer has its own (101) |
 | Ctrl, Alt, Shift and Esc buttons | Works | See Input. They move up beside the arrow keys while the on-screen keyboard is open (100); Esc and Alt are untested there |
 | Error console | Works | |
 | Exporting and importing profiles | Untested | Takes a character's settings, but not TazUO's scripts |

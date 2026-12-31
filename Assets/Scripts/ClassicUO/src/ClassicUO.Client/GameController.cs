@@ -326,11 +326,8 @@ namespace ClassicUO
             _intervalFixedUpdate[0] = frameDelay;
             _intervalFixedUpdate[1] = 217; // 5 FPS
 
-            // MobileUO: Use this frame rate if we aren't capped by MobileUO FPS settings
-            if (UserPreferences.TargetFrameRate.CurrentValue == (int)TargetFrameRates.InGameFPS)
-            {
-                UnityEngine.Application.targetFrameRate = rate;
-            }
+            // MobileUO: Unity runs at this frame rate too
+            UnityEngine.Application.targetFrameRate = rate;
         }
 
         private void SetWindowPosition(int x, int y)

@@ -70,7 +70,6 @@ public static class UserPreferences
     public static IntPreference ScaleSize;
     public static IntPreference GameViewSize;
     public static IntPreference TextureFiltering;
-    public static IntPreference TargetFrameRate;
     public static IntPreference JoystickSize;
     public static IntPreference JoystickOpacity;
     public static Vector3Preference CustomJoystickPositionAndSize;
@@ -99,7 +98,6 @@ public static class UserPreferences
         ScaleSize = new IntPreference(nameof(ScaleSize), (int) ScaleSizes.OneTwentyFive);
         GameViewSize = new IntPreference(nameof(GameViewSize), (int) GameViewSizes.Full);
         TextureFiltering = new IntPreference(nameof(TextureFiltering), (int) TextureFilterMode.Sharp);
-        TargetFrameRate = new IntPreference(nameof(TargetFrameRate), (int) TargetFrameRates._60);
         JoystickSize = new IntPreference(nameof(JoystickSize), (int) JoystickSizes.Normal);
         JoystickOpacity = new IntPreference(nameof(JoystickOpacity), (int) PreferenceEnums.JoystickOpacity.Normal);
         CustomJoystickPositionAndSize = new Vector3Preference("customJoystickSizeAndPosition", new Vector3(-1,-1,-1));
