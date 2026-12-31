@@ -777,6 +777,31 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **The backup:** when a player may be offered to delete it.
 - **Exporting profiles:** whether to include TazUO's scripts.
 
+## After milestone 13
+
+### 91. A drag belongs to the window it began on
+- **Problem:** dragging the script editor's edge past its corner also resized the Script Manager behind it. It could happen with every Myra window.
+- **Cause:** besides the window in front, TazUO lets the one under the pointer handle input, so that the first click on it isn't lost. That one only sees a button held down, and takes it for a new press. Near its own edge or corner, that starts a resize.
+- **When:** the finger has to leave the window it drags. An edge only follows one direction, so sliding on past the corner is enough.
+- **Choice:** `MyraTouch.cs` remembers where a press began, and every other window sees no button held until the finger is lifted. This also goes for a drag that begins in the game world or on one of TazUO's older windows.
+- **How it knows which window is asking:** Myra asks each window for the size of the screen just before it reads the mouse (`Desktop.BoundsFetcher`). No TazUO file was copied.
+- **Tested** in the simulators, with the same drag in the app before and after. On the iPad, before: the Script Manager went from 322x516 to 425x578. After: it stays, and the editor ends at the same size as before. A drag from the game world across it, resizing by a corner and moving by the title bar are fine too, and all 37 windows open on the iPhone.
+
+### 92. The script editor says when there is nothing to paste
+- **Problem:** **Paste** did nothing without a word when the clipboard was empty, or when the player didn't allow it.
+- **Choice:** "Nothing to paste" beside the buttons, for 4 seconds. Not in the chat, which the editor can cover. iOS doesn't tell the app whether the clipboard was empty or the player said no, so the text is the same.
+- **Found by testing:** the game stands still while iOS asks, so the 4 seconds were over before the message was seen. They now start after the answer.
+- **Tested** in the iPhone simulator by not allowing the paste: the message shows, and is gone after 5 seconds. A really empty clipboard shows it too.
+
+### 93. Select All in the script editor
+- **Problem:** replacing a whole script, or clearing it, meant deleting it letter by letter.
+- **Choice:** a **Select All** button after the others, 0.3 inches away from them, because the next tap can replace the whole script. A tap in the middle of that gap presses nothing.
+- **It opens the keyboard,** so that delete or typing works right away. Tapping the code to open it would select nothing again.
+- **Paste replaces what is selected.** Before, it added to it. If there is nothing to paste, the selection and the text stay.
+- **Indent and Outdent still change one line,** the last one after Select All, and end the selection.
+- **There is no undo.** Closing the editor without saving keeps the script as it was.
+- **Tested** in the iPhone simulator, with real taps: Select All, the keyboard's delete key, and Paste over the selection. By script on the iPhone and iPad: typing over the selection, Indent and Outdent after it.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
@@ -800,6 +825,9 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 | 2026-12-30 | The squares of that script's radar are a little small for a finger, even on an iPad | A tap just beside a square counts for the nearest one | 75 | yes, 2026-12-30 |
 | 2026-12-30 | A script's `E` key had no button to tap | A button for each key a script waits for | 76 | yes, 2026-12-30 |
 | 2026-12-30 | Scrolling in the script editor often resized the window sideways | At an edge the direction decides: along it scrolls, across it resizes | 77 | not yet |
+| 2026-12-30 | Resizing the script editor past its corner also resized the scripts window | A drag belongs to the window it began on | 91 | not yet |
+| 2026-12-30 | Paste with an empty clipboard did nothing and didn't say so | "Nothing to paste" beside the buttons | 92 | not yet |
+| 2026-12-31 | No way to select a whole script | A Select All button, set apart from the others | 93 | not yet |
 
 ### To verify later
 

@@ -10,6 +10,7 @@ using ClassicUO.Game.UI.Controls.ResizableComponents;
 using ClassicUO.Game.UI.MyraWindows;
 using ClassicUO.Game.UI.MyraWindows.Widgets;
 using Microsoft.Xna.Framework;
+using Myra.Graphics2D;
 using Myra.Graphics2D.UI;
 using TextBox = Myra.Graphics2D.UI.TextBox;
 
@@ -17,11 +18,17 @@ namespace ClassicUO
 {
     internal static class TouchEditor
     {
-        private const int Width = 780, Height = 580, Tab = 4;
+        private const int Width = 780, Height = 580, Tab = 4, NoteSeconds = 4;
+        private const float SelectAllGap = 0.3f; // in inches
 
         private static readonly FieldInfo Editor = Field(typeof(ScriptEditorWindow), "_editor"), Lines = Field(typeof(ScriptEditorWindow), "_lines"),
             Viewer = Field(typeof(ScriptEditorWindow), "_scrollViewer"), Save = Field(typeof(ScriptEditorWindow), "_saveButton"),
             CursorMoved = Field(typeof(TextBox), "CursorPositionChanged");
+
+        private static readonly MethodInfo Deselect = typeof(TextBox).GetMethod("ResetSelection", BindingFlags.Instance | BindingFlags.NonPublic)
+            ?? throw new MissingMethodException(nameof(TextBox), "ResetSelection");
+
+        private static TextBox _typeIn; // asks for the keyboard without a tap on it
 
         private static readonly ConditionalWeakTable<ScriptEditorWindow, Parts> Known = new ConditionalWeakTable<ScriptEditorWindow, Parts>();
 
@@ -30,6 +37,8 @@ namespace ClassicUO
             public MyraInputBox Editor, Lines;
             public ScrollViewer Viewer;
             public MyraButton Done;
+            public MyraLabel Note; // beside the buttons, because the editor can cover the chat
+            public float? NoteUntil;
             public int? FullHeight; // while the keyboard takes part of it
             public Point Shown;
         }
@@ -39,6 +48,16 @@ namespace ClassicUO
 
         /// <summary>Whether what is typed there is code, which the keyboard mustn't capitalise or give curly quotes.</summary>
         public static bool IsCode(IGui window) => window is ScriptEditorWindow or ScriptConstantsEditorWindow;
+
+        /// <summary>Whether the keyboard should open for a box that wasn't tapped itself. Only says so once.</summary>
+        public static bool TakeKeyboardRequest(TextBox box)
+        {
+            if (box != _typeIn)
+                return false;
+
+            _typeIn = null;
+            return true;
+        }
 
         /// <param name="height">What the top bar and the keyboard leave of the screen.</param>
         /// <param name="full">What the top bar leaves of it.</param>
@@ -53,6 +72,10 @@ namespace ClassicUO
                 root.Width = Math.Min(Width, width);
                 root.Height = Math.Min(Height, full);
             }
+
+            // Counted from here, because the game stands still while iOS asks whether it may paste
+            if (parts.Note.Visible && UnityEngine.Time.unscaledTime > (parts.NoteUntil ??= UnityEngine.Time.unscaledTime + NoteSeconds))
+                parts.Note.Visible = false;
 
             if (root.IsMinimized)
                 return;
@@ -97,10 +120,14 @@ namespace ClassicUO
             Grid.SetRow(save, 0); // it was below the code
             var buttons = new HorizontalStackPanel { Spacing = 4 };
             buttons.Widgets.Add(save);
-            buttons.Widgets.Add(new MyraButton("Paste", () => Edit(parts, () => Insert(editor, editor.CursorPosition, SDL3.SDL.SDL_GetClipboardText()))));
-            buttons.Widgets.Add(new MyraButton("Indent", () => Edit(parts, () => Insert(editor, LineStart(editor), new string(' ', Tab)))));
+            buttons.Widgets.Add(new MyraButton("Paste", () => Edit(parts, () => Paste(parts))));
+            buttons.Widgets.Add(new MyraButton("Indent", () => Edit(parts, () => Indent(editor))));
             buttons.Widgets.Add(new MyraButton("Outdent", () => Edit(parts, () => Outdent(editor))));
             buttons.Widgets.Add(parts.Done = new MyraButton("Done", () => window.CloseKeyboard()) { Visible = false });
+
+            // Away from the others: after it, one more tap can replace the whole script
+            buttons.Widgets.Add(new MyraButton("Select All", () => SelectAll(editor)) { Margin = new Thickness((int)(SelectAllGap * MyraTouch.Inch), 2, 2, 2) });
+            buttons.Widgets.Add(parts.Note = new MyraLabel("Nothing to paste", MyraLabel.TextStyle.P) { Visible = false });
 
             var grid = new MyraGrid();
             grid.AddRow();
@@ -161,6 +188,27 @@ namespace ClassicUO
                 parts.Editor.Desktop.FocusedKeyboardWidget = parts.Editor;
         }
 
+        // Also when iOS asked and the player said no: the app isn't told the difference
+        private static void Paste(Parts parts)
+        {
+            string text = SDL3.SDL.SDL_GetClipboardText();
+            parts.Note.Visible = string.IsNullOrEmpty(text);
+            parts.NoteUntil = null;
+
+            if (!string.IsNullOrEmpty(text) && parts.Editor.SelectStart != parts.Editor.SelectEnd)
+                parts.Editor.OnKeyDown(Microsoft.Xna.Framework.Input.Keys.Back);
+
+            Insert(parts.Editor, parts.Editor.CursorPosition, text);
+        }
+
+        // With the keyboard, because a tap on the code to open it would select nothing again
+        private static void SelectAll(TextBox box)
+        {
+            box.CursorPosition = box.Text?.Length ?? 0; // the keyboard only deletes what is before the cursor
+            box.SelectAll();
+            box.Desktop.FocusedKeyboardWidget = _typeIn = box;
+        }
+
         private static void Insert(TextBox box, int at, string text)
         {
             if (string.IsNullOrEmpty(text))
@@ -175,6 +223,13 @@ namespace ClassicUO
         private static int LineStart(TextBox box) =>
             string.IsNullOrEmpty(box.Text) || box.CursorPosition == 0 ? 0 : box.Text.LastIndexOf('\n', box.CursorPosition - 1) + 1;
 
+        // Both change one line, and Myra would go on selecting the same numbers in a text that is now longer or shorter
+        private static void Indent(TextBox box)
+        {
+            Insert(box, LineStart(box), new string(' ', Tab));
+            Deselect.Invoke(box, null);
+        }
+
         private static void Outdent(TextBox box)
         {
             int start = LineStart(box), spaces = 0, cursor = box.CursorPosition;
@@ -187,6 +242,7 @@ namespace ClassicUO
 
             box.Replace(start, spaces, null);
             box.CursorPosition = Math.Max(start, cursor - spaces);
+            Deselect.Invoke(box, null);
         }
 
         /// <summary>A new line, with as many spaces as the one before it, and more after a colon.</summary>

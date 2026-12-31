@@ -44,7 +44,8 @@ namespace ClassicUO
         private static readonly ConditionalWeakTable<MyraControl, object> Known = new ConditionalWeakTable<MyraControl, object>();
         private static readonly ConditionalWeakTable<Window, object> PlacedDialogs = new ConditionalWeakTable<Window, object>();
         private static MyraControl _pressed; // the window a finger went down on
-        private static bool _pressSpent;
+        private static bool _held, _pressSpent;
+        private static MyraControl _reading; // the window that Myra is handling input for
 
         /// <summary>What a finger that landed somewhere can do there.</summary>
         internal struct Spot
@@ -222,14 +223,12 @@ namespace ClassicUO
         {
             bool held = Input.Mouse.LButtonPressed;
 
-            if (!held)
+            // Only where it began counts: a finger that slides onto a window later didn't press it
+            if (held != _held)
             {
-                _pressed = null;
+                _held = held;
+                _pressed = held ? UIManager.MouseOverControl as MyraControl : null;
                 _pressSpent = false;
-            }
-            else if (_pressed == null)
-            {
-                _pressed = UIManager.MouseOverControl as MyraControl;
             }
 
             for (LinkedListNode<IGui> node = UIManager.Gumps.First; node != null; node = node.Next)
@@ -239,6 +238,17 @@ namespace ClassicUO
 
                 Known.Add(window, null);
                 _pressSpent |= held;
+
+                // Myra asks for this just before it reads the mouse, and nothing else says which window is reading
+                if (DesktopOf(window) is { } desktop)
+                {
+                    Func<Rectangle> bounds = desktop.BoundsFetcher;
+                    desktop.BoundsFetcher = () =>
+                    {
+                        _reading = window;
+                        return bounds();
+                    };
+                }
             }
         }
 
@@ -247,7 +257,9 @@ namespace ClassicUO
             FollowPress(); // a button may just have opened this very window
             MouseInfo mouse = Input.Mouse.GetMyraMouseInfo();
 
-            if (_pressSpent || _pressed is { IsDisposed: true } or { IsClosing: true })
+            // The window under the pointer reads the mouse too, not only the one in front. One that a drag from elsewhere passes
+            // over would take the held button for a new press, and be resized or moved along.
+            if (_pressSpent || _pressed != _reading || _pressed is { IsDisposed: true } or { IsClosing: true })
                 mouse.IsLeftButtonDown = false;
 
             return mouse;

@@ -332,7 +332,11 @@ namespace ClassicUO
             bool tapped = _tapped;
             _tapped = false;
 
-            if (_keyboard == null && wanted && tapped && box != null)
+            if (_keyboard == null && box != null && TouchEditor.TakeKeyboardRequest(box))
+            {
+                OpenForBox(focus, box);
+            }
+            else if (_keyboard == null && wanted && tapped && box != null)
             {
                 if (box.ContainsGlobalPoint(Input.Mouse.Position) && !IsInNewList(box))
                     OpenForBox(focus, box);
