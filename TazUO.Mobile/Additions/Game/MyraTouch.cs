@@ -44,7 +44,8 @@ namespace ClassicUO
         private static readonly ConditionalWeakTable<MyraControl, object> Known = new ConditionalWeakTable<MyraControl, object>();
         private static readonly ConditionalWeakTable<Window, object> PlacedDialogs = new ConditionalWeakTable<Window, object>();
         private static MyraControl _pressed; // the window a finger went down on
-        private static bool _held, _pressSpent;
+        private static MyraControl _focused; // the window pressed last, or opened since. Only this one can be resized.
+        private static bool _held, _pressSpent, _mayResize;
         private static MyraControl _reading; // the window that Myra is handling input for
 
         /// <summary>What a finger that landed somewhere can do there.</summary>
@@ -229,7 +230,15 @@ namespace ClassicUO
                 _held = held;
                 _pressed = held ? UIManager.MouseOverControl as MyraControl : null;
                 _pressSpent = false;
+
+                if (held)
+                {
+                    _mayResize = _pressed != null && _pressed == _focused;
+                    _focused = _pressed;
+                }
             }
+
+            bool opened = false;
 
             for (LinkedListNode<IGui> node = UIManager.Gumps.First; node != null; node = node.Next)
             {
@@ -239,9 +248,26 @@ namespace ClassicUO
                 Known.Add(window, null);
                 _pressSpent |= held;
 
+                // The first one is in front
+                if (!opened)
+                    _focused = window;
+
+                opened = true;
+
                 // Myra asks for this just before it reads the mouse, and nothing else says which window is reading
                 if (DesktopOf(window) is { } desktop)
                 {
+                    // TazUO means to resize only the window in front, but compares it with others on the same desktop, and each
+                    // has its own. This comes right after it started to resize, and letting go is what stops that.
+                    if (desktop.Root is ResizableWindow root)
+                    {
+                        root.TouchDown += (_, _) =>
+                        {
+                            if (!_mayResize)
+                                root.OnTouchUp();
+                        };
+                    }
+
                     Func<Rectangle> bounds = desktop.BoundsFetcher;
                     desktop.BoundsFetcher = () =>
                     {
@@ -447,6 +473,7 @@ namespace ClassicUO
         }
 
         // A corner always resizes. An edge only does if the drag goes across it; for that, the point moves to what is beside the edge.
+        // Also in a window without the focus: it won't be resized, but the drag shouldn't press what is inside it either.
         private static bool IsOnResizer(MyraControl window, ref Point point, ref Spot spot)
         {
             if (DesktopOf(window).Root is not ResizableWindow { IsCurrentlyResizable: true } root || Under[Under.Count - 1] != root)
