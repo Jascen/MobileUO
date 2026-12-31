@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - tazuodev
+      - mementazuo
       # - github-workflow
   pull_request:
     branches:
@@ -177,12 +178,12 @@ jobs:
         if: matrix.targetPlatform == 'Android'
         run: |
           mkdir -p final/${{ matrix.targetPlatform }} # have to copy renamed APK due to permission issues - can't just rename'
-          cp build/${{ matrix.targetPlatform }}/Android.apk final/${{ matrix.targetPlatform }}/MandoTazUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}.apk
+          cp build/${{ matrix.targetPlatform }}/Android.apk final/${{ matrix.targetPlatform }}/MemenTazUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}.apk
       - name: Upload Android artifact
         if: matrix.targetPlatform == 'Android'
         uses: actions/upload-artifact@v4
         with:
-          name: Build-${{ matrix.targetPlatform }}-MandoTazUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
+          name: Build-${{ matrix.targetPlatform }}-MemenTazUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
           path: final/${{ matrix.targetPlatform }}
   # Unity makes an Xcode project on Linux, and a Mac builds the app from it. Apart from Android, so that a problem here
   # doesn't hold up its release
