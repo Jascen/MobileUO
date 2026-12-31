@@ -323,10 +323,14 @@ namespace ClassicUO
             if (_nearButton && !moved)
                 return;
 
+            // On a window's corner or edge. Pressed while it rests, it would also press what is under it, and resizing would select text.
+            if (_list.Grip != null && !moved)
+                return;
+
             if (moved || UnityEngine.Time.unscaledTime - _landedAt >= PressDelay)
             {
                 _pressed = true;
-                _pressOffset = moved && _list.Grip is { } grip ? Offset(_landed, (_, _) => grip) : MyraOffset(_landed);
+                _pressOffset = _list.Grip is { } grip ? Offset(_landed, (_, _) => grip) : MyraOffset(_landed);
                 _mouse.MovePointer(_landed + _pressOffset);
                 _mouse.SendButton(0, true);
             }
