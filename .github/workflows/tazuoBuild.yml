@@ -8,9 +8,11 @@ on:
   pull_request:
     branches:
       - tazuodev
+  # Builds any branch from GitHub's Actions page. Only a push to tazuodev is released or announced
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   BLEEDING_EDGE_TAG: "MandoTazUO-BleedingEdge"
@@ -34,10 +36,73 @@ jobs:
           version=$(cat Assets/Scripts/VersionNumber.txt | tr -d '\n')
           echo "baseVersionNumber=$version" >> $GITHUB_OUTPUT
           echo "fullVersionNumber=${version}+${{ github.run_number }}" >> $GITHUB_OUTPUT
+  # Needs no secrets, so it also runs for pull requests from forks
+  buildTazUO:
+    name: Check and build TazUO.dll
+    runs-on: ubuntu-latest
+    outputs:
+      canUseUnity: ${{ steps.secrets.outputs.canUseUnity }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the check compares with the TazUO that each overlay file was made from
+          submodules: recursive
+      - name: Check the overlay
+        run: python3 TazUO.Mobile/Tools/overlay.py check
+      - name: Find the Unity version
+        id: unity
+        run: |
+          echo "version=$(sed -n 's/^m_EditorVersion: //p' ProjectSettings/ProjectVersion.txt)" >> $GITHUB_OUTPUT
+      - uses: actions/cache@v4
+        id: unityDlls
+        with:
+          path: ${{ runner.temp }}/unity
+          key: UnityDlls-${{ steps.unity.outputs.version }}
+      # Unity's DLLs are only compiled against, which takes no licence
+      - name: Get Unity's DLLs
+        if: steps.unityDlls.outputs.cache-hit != 'true'
+        run: |
+          image=unityci/editor:ubuntu-${{ steps.unity.outputs.version }}-base-3
+          dll=$(docker run --rm --entrypoint find $image /opt/unity/Editor/Data -path '*/Managed/UnityEngine/UnityEngine.dll' | head -n 1)
+          test -n "$dll"
+          container=$(docker create $image)
+          mkdir -p "$RUNNER_TEMP/unity"
+          docker cp "$container:$(dirname "$dll")/." "$RUNNER_TEMP/unity/"
+          docker rm "$container"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Build TazUO.dll
+        run: dotnet build TazUO.Mobile/TazUO.Mobile.csproj -c Release "-p:UnityManaged=$RUNNER_TEMP/unity/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TazUO-dll
+          path: |
+            Assets/Plugins/TazUO/*.dll
+            Assets/Plugins/TazUO/*.pdb
+          if-no-files-found: error
+      - name: See whether Unity can be used
+        id: secrets
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -n "$UNITY_LICENSE" ]; then
+            echo "canUseUnity=true" >> $GITHUB_OUTPUT
+          else
+            echo "canUseUnity=false" >> $GITHUB_OUTPUT
+            echo "::notice::The app isn't built, because this run has no UNITY_LICENSE. Pull requests from forks never have it."
+          fi
   buildForAllSupportedPlatforms:
     name: Build for ${{ matrix.targetPlatform }}
-    needs: getVersionNumber
+    needs: 
+      - getVersionNumber
+      - buildTazUO
+    if: needs.buildTazUO.outputs.canUseUnity == 'true'
     runs-on: ubuntu-latest
+    env:
+      # Without the keystore, a test build with Unity's own key and another app ID
+      BUILD_ENV: ${{ secrets.ANDROID_STAGING_KEYSTORE_BASE64 != '' && 'Staging' || 'Development' }}
+      GITHUB_BUILD_NUMBER: ${{ github.run_number }}
     strategy:
       fail-fast: false
       matrix:
@@ -46,8 +111,8 @@ jobs:
           #- StandaloneWindows # Build a Windows standalone.
           #- StandaloneWindows64 # Build a Windows 64-bit standalone.
           #- StandaloneLinux64 # Build a Linux 64-bit standalone.
-          #- iOS # Build an iOS player.
           - Android # Build an Android .apk standalone app.
+          # iOS has jobs of its own below
           #- WebGL # WebGL.
     steps:
       - uses: actions/checkout@v4
@@ -55,6 +120,10 @@ jobs:
           fetch-depth: 0
           lfs: true
           fetch-tags: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: TazUO-dll
+          path: Assets/Plugins/TazUO
       - uses: actions/cache@v3
         with:
           path: ${{ github.workspace }}/Library
@@ -93,8 +162,6 @@ jobs:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          BUILD_ENV: Staging
-          GITHUB_BUILD_NUMBER: ${{ github.run_number }}
         with:
           dockerWorkspacePath: /github/workspace
           targetPlatform: ${{ matrix.targetPlatform }}
@@ -117,19 +184,91 @@ jobs:
         with:
           name: Build-${{ matrix.targetPlatform }}-MandoTazUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
           path: final/${{ matrix.targetPlatform }}
-      - name: Upload non-Android artifact
-        if: matrix.targetPlatform != 'Android'
-        uses: actions/upload-artifact@v4
+  # Unity makes an Xcode project on Linux, and a Mac builds the app from it. Apart from Android, so that a problem here
+  # doesn't hold up its release
+  buildIOSProject:
+    name: Make the Xcode project
+    needs: buildTazUO
+    if: needs.buildTazUO.outputs.canUseUnity == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
         with:
-          name: Build-${{ matrix.targetPlatform }}-MandoTazUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
-          path: build/${{ matrix.targetPlatform }}
+          fetch-depth: 0
+          lfs: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: TazUO-dll
+          path: Assets/Plugins/TazUO
+      # In a folder that git ignores, because the builder refuses a changed checkout
+      - name: Get Python, for scripts
+        run: TazUO.Mobile/Tools/get-python.sh Builds/python
+      - uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/Library
+          key: LibraryTazUO-iOS
+      - uses: jlumbroso/free-disk-space@v1.3.1
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          dockerWorkspacePath: /github/workspace
+          targetPlatform: iOS
+          customParameters: >
+            -GITHUB_BUILD_NUMBER ${{ github.run_number }}
+            -MOBILEUO_PYTHON /github/workspace/Builds/python
+      # As one file, because artifacts forget which files are programs
+      - name: Pack the Xcode project
+        run: tar -czf "$RUNNER_TEMP/ios-project.tar.gz" -C build/iOS .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Xcode-project
+          path: ${{ runner.temp }}/ios-project.tar.gz
+          compression-level: 0
+          retention-days: 1
+  buildIOSApp:
+    name: Build the iOS app
+    needs:
+      - getVersionNumber
+      - buildIOSProject
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Xcode-project
+      - name: Unpack the Xcode project
+        run: |
+          mkdir project final
+          tar -xzf ios-project.tar.gz -C project
+          echo "PROJECT=$(dirname "$(find "$PWD/project" -maxdepth 3 -name Unity-iPhone.xcodeproj)")" >> $GITHUB_ENV
+      - name: Get Python, for scripts
+        run: TazUO.Mobile/Tools/get-python.sh "$RUNNER_TEMP/python"
+      - name: Build
+        run: >
+          TazUO.Mobile/Tools/build-ios.sh "$PROJECT" "$RUNNER_TEMP/python" ${{ needs.getVersionNumber.outputs.baseVersionNumber }}
+          "$PWD/final/MandoTazUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}"
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+      # Named so that the release below doesn't take it: whether to give out an iOS app is for the maintainers to decide
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iOS-MandoTazUO-${{ needs.getVersionNumber.outputs.fullVersionNumber }}
+          path: final
+          if-no-files-found: error
   release:
     name: Release
     runs-on: ubuntu-latest
     needs: 
       - getVersionNumber
       - buildForAllSupportedPlatforms
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/tazuodev'
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -139,6 +278,7 @@ jobs:
       - name: Download all builds
         uses: actions/download-artifact@v4
         with:
+          pattern: Build-*
           path: artifacts
       - name: Get last BleedingEdge commit
         id: bleed_base
