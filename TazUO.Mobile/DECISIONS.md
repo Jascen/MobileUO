@@ -1005,9 +1005,11 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 ### 113. Starting again without closing the app froze or crashed
 - **Found on the iPad** on 2027-01-01, in build 24: after quitting to the server list, choosing a character again froze the app twice and crashed it once.
 - **Cause, from its crash reports:** no addresses left (`vm_map_enter` failed), with little ordinary memory in use. TazUO maps its game files, about 2.6 GB here, and never closes them, so the second start (84) mapped them all again: 5.3 GB. In the freezes the graphics thread had crashed while copying a texture, and Unity's crash handler never finished.
-- **Choice:** `TazUOHost` closes the files and gives back the 4096x4096 textures when the player quits. Overlay copies of `MMFileReader.cs` and `TextureAtlas.cs` keep a list of what is open.
+- **Choice:** `TazUOHost` closes the files and gives back the 4096x4096 textures when the player quits. An overlay copy of `MMFileReader.cs` keeps a list of the open files. The textures are found through the five objects that own them, whose private field is looked up by name. If that fails after a TazUO update, TazUO stops at its start with an error that names it. A sixth owner would be missed.
 - **Reads in the background,** such as chunks and the world map, would crash on a closed file. Each read is counted, and a file goes away after the last one. Later reads get an ObjectDisposedException. This costs about 4 ns a read on a Mac.
-- **Tested** outside the game: 300 closes while six threads were reading, with nothing left mapped. **Not tried** in the app yet.
+- **Tested** outside the game: 300 closes while six threads were reading, with nothing left mapped. The textures, also outside the game and with stand-ins for them: all of each owner's are freed, and owners that are missing or never had any are skipped. **Not confirmed** in the app yet, and not tried there with the textures freed this way.
+- **First made with** an overlay copy of `TextureAtlas.cs` too (commit b0e0d3a8, builds 25 to 28), taken out again for the same reason as in 112.
+- **The copy of `MMFileReader.cs` stays:** threads in the background read the map files, and the app can crash if one is closed during a read, so the check has to be inside the read itself. A class of our own can't add it, because `UOFileUop` is sealed. Leaving only the maps open would still use up addresses with every restart.
 
 ### 114. "no such table: Items" on a second server
 - **Reported by an Android player:** `Failed to batch fetch custom names: SQLite Error 1: 'no such table: Items'`.

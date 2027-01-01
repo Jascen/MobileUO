@@ -51,6 +51,15 @@ namespace ClassicUO
         private static FieldInfo ItemDatabaseField(string name) =>
             typeof(ItemDatabaseManager).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new MissingFieldException(nameof(ItemDatabaseManager), name);
 
+        private static readonly FieldInfo AnimationAtlas = AtlasField(typeof(Renderer.Animations.Animations));
+        private static readonly FieldInfo ArtAtlas = AtlasField(typeof(Renderer.Arts.Art));
+        private static readonly FieldInfo GumpAtlas = AtlasField(typeof(Renderer.Gumps.Gump));
+        private static readonly FieldInfo LandAtlas = AtlasField(typeof(Renderer.Texmaps.Texmap));
+        private static readonly FieldInfo LightAtlas = AtlasField(typeof(Renderer.Lights.Light));
+
+        private static FieldInfo AtlasField(Type owner) =>
+            owner.GetField("_atlas", BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new MissingFieldException(owner.Name, "_atlas");
+
         private static UnityInput _input;
         private static float? _newGameViewSize;
         private static Microsoft.Xna.Framework.Point _lastScreen;
@@ -228,7 +237,7 @@ namespace ClassicUO
             if (_stopped)
                 LastCharacterManager.Load(); // it reads this once
 
-            ReleaseGameFiles(); // of a start that failed
+            ClassicUO.IO.MMFileReader.CloseAll(); // of a start that failed
             string error = null;
             Action<string, string> remember = (_, message) => error ??= message;
             SDL3.SDL.MessageBoxShown += remember;
@@ -413,22 +422,32 @@ namespace ClassicUO
                 return;
 
             using var threading = new DesktopThreading();
+            UltimaOnline uo = Client.Game.UO; // gone after this
             Client.Stop();
             _input = null;
             _newGameViewSize = null;
             _lastScreen = default;
             ForgetServer();
-            ReleaseGameFiles();
+            FreeTextures(uo);
+
+            // A second set of files doesn't fit in the addresses iOS gives an app, which then crashed or froze on entering the world again
+            ClassicUO.IO.MMFileReader.CloseAll();
         }
 
-        /// <summary>
-        /// TazUO leaves its files and large textures to the end of its process. A second set of files doesn't fit in the addresses
-        /// iOS gives an app, which then crashed or froze on entering the world again.
-        /// </summary>
-        private static void ReleaseGameFiles()
+        /// <summary>TazUO leaves its large textures to the end of its process. These five are all that have any.</summary>
+        private static void FreeTextures(UltimaOnline uo)
         {
-            ClassicUO.IO.MMFileReader.CloseAll();
-            ClassicUO.Renderer.TextureAtlas.DisposeAll();
+            Free(AnimationAtlas, uo?.Animations);
+            Free(ArtAtlas, uo?.Arts);
+            Free(GumpAtlas, uo?.Gumps);
+            Free(LandAtlas, uo?.Texmaps);
+            Free(LightAtlas, uo?.Lights);
+
+            static void Free(FieldInfo field, object owner)
+            {
+                if (owner != null && field.GetValue(owner) is Renderer.TextureAtlas { TexturesCount: > 0 } atlas) // can't dispose an empty one
+                    atlas.Dispose();
+            }
         }
 
         /// <summary>

@@ -139,11 +139,6 @@
       "path": "src/ClassicUO.IO/MMFileReader.cs",
       "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
       "reason": "Game files are closed when the player quits, so that starting again doesn't run out of addresses"
-    },
-    {
-      "path": "src/ClassicUO.Renderer/TextureAtlas.cs",
-      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
-      "reason": "Large textures are given back when the player quits, for the same reason"
     }
   ]
 }
