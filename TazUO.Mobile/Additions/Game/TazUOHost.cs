@@ -45,6 +45,12 @@ namespace ClassicUO
         private static readonly FieldInfo SkillListeners = typeof(EventSink).GetField(nameof(EventSink.SkillValueChangedEvent), BindingFlags.Static | BindingFlags.NonPublic)
             ?? throw new MissingFieldException(nameof(EventSink), nameof(EventSink.SkillValueChangedEvent));
 
+        private static readonly FieldInfo ItemDatabaseOpened = ItemDatabaseField("_initialized");
+        private static readonly FieldInfo ItemDatabaseClosed = ItemDatabaseField("_disposed");
+
+        private static FieldInfo ItemDatabaseField(string name) =>
+            typeof(ItemDatabaseManager).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new MissingFieldException(nameof(ItemDatabaseManager), name);
+
         private static UnityInput _input;
         private static float? _newGameViewSize;
         private static Microsoft.Xna.Framework.Point _lastScreen;
@@ -436,6 +442,8 @@ namespace ClassicUO
             TileMarkerManager.Reset();
             FriendliesSQLManager.Instance.Dispose();
             GumpPositionSQLManager.Instance.Dispose();
+            ItemDatabaseOpened.SetValue(ItemDatabaseManager.Instance, false); // or the next server's would get no tables
+            ItemDatabaseClosed.SetValue(ItemDatabaseManager.Instance, false); // or the next quit wouldn't save its last items
             LegionScripting.PersistentVars.ResetForTesting(); // closes it; the next use opens the next server's
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); // these hold the files open
             _stopped = true;

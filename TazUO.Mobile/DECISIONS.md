@@ -1012,8 +1012,10 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 ### 114. "no such table: Items" on a second server
 - **Reported by an Android player:** `Failed to batch fetch custom names: SQLite Error 1: 'no such table: Items'`.
 - **Cause:** the item database makes its table once for as long as the app runs, but each server has a folder of its own (84). On a second server without an `items.db`, SQLite made an empty one, and everything in it failed until the app was closed. The variables that scripts save (`legionvars.db`) had the same problem.
-- **Choice:** the item database opens again after the player quits, in an overlay copy of `ItemDatabaseManager.cs`. `TazUOHost` closes the script variables with TazUO's own method for tests. Empty files left by this get their tables at the next start.
-- **Tested** on a Mac with `TazUO.dll` outside the game, switching between three servers: the DLL from before gave the player's error, the new one didn't. **Not tried** in the app or on Android.
+- **Choice:** when the player quits, `TazUOHost` resets the two private fields in which the item database keeps that it was opened and closed, so the next login opens it as if for the first time. They are looked up by name. If that fails after a TazUO update, TazUO stops at its start with an error that names the field. The script variables are closed with TazUO's own method for tests. Empty files left by this get their tables at the next start.
+- **First made as** an overlay copy of `ItemDatabaseManager.cs` (commit f24560f0), and taken out again for the same reason as in 112: it copied 766 lines to change about 11.
+- **Given up with the copy:** it stopped a save or cleanup still waiting in the background when the player quit. Now one could run just after. At worst that should be a logged error, or a few items in the next server's database, under the name of their own server.
+- **Tested** on a Mac with `TazUO.dll` outside the game, with four visits to three servers: without the reset the second server gave the player's error, with it each server got its table and its last item was saved at every quit. **Not tried** in the app or on Android.
 
 ### 115. Crash reports can be copied or saved from the menu
 - **Problem:** after a crash TazUO asks the player to send the report, but on a phone there was no way to get it. TazUO writes it as a page in the temporary folder and opens that in the browser. The overlay skipped that on every phone, iOS too, and only logged it.
