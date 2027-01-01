@@ -1,4 +1,4 @@
-// MobileUO: near misses in the windows that scripts make, and in TazUO's own two for scripts. These are TazUO's older
+// MobileUO: near misses in the windows that scripts make, in TazUO's own two for scripts and in All Bags. These are TazUO's older
 // kind, which MyraTouch doesn't know. The game's and the shard's own gumps are left alone.
 
 using System;
@@ -20,7 +20,7 @@ namespace ClassicUO
             ?? throw new MissingFieldException(nameof(Control), "MouseUp");
 
         // A plain Gump is made either by a script or for the shard
-        private static bool IsScripts(IGui window) => window is ModernNineSliceGump or ScriptRecordingGump or ScriptingInfoGump
+        private static bool IsScripts(IGui window) => window is ModernNineSliceGump or ScriptRecordingGump or ScriptingInfoGump or AllBagsGump
             || window is Gump { IsFromServer: false } && window.GetType() == typeof(Gump);
 
         /// <summary>

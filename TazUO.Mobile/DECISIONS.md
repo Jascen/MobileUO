@@ -886,6 +886,75 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **In MobileUO's own scripts,** and one line in the older client. No TazUO file was copied.
 - **Not tried** in the app yet.
 
+### 102. All Bags: one window for everything the player carries
+- **Wanted by the player:** to find things without opening bags and moving their windows aside, to see which bag lies in which, and to be told when something isn't loaded.
+- **Choice:** a window with a heading for each bag, indented under the bag that holds it, and one search over all of them. Searching a single bag was possible at first and was removed (107). It opens from the ☰ menu's Windows page. TazUO's grid containers stay as they are.
+- **A window of its own,** in `BagTree.cs`, `BagList.cs` and `AllBagsGump.cs`. No TazUO file was copied: `GridContainer.cs` is made for one bag. The search, the scale of the items and the highlight rules are the same as there.
+- **Only opened bags are known.** The server tells what is in a bag when it is opened, and TazUO forgets it when that bag is moved or the one around it is opened again. So All Bags loads bags by itself (103), and each bag says how far that is.
+- **Open its bag brings a window that is already open to the front** and doesn't ask the server again, which would make TazUO forget the bags inside.
+- **A finger scrolls the list,** and only one that stays in place picks something, as in menus (`TouchInput.cs`).
+- **Compared four times a second:** TazUO has no event for an item that goes away.
+- **Tested** in the iPhone and iPad simulators against the stand-in shard, with bags four deep and 80 items in the backpack: opening from the Windows page, scrolling, folding, searching all bags and one branch, the path, double tap, and reopening the backpack. Not tried: the Use button, resizing, picking a target in it, a mouse, and Android.
+
+### 103. All Bags loads bags without showing their windows
+- **Wanted by the player:** to see that bags are loading, and to be told when one can't be loaded.
+- **Choice:** while the window is open, it opens one bag that isn't loaded after the other, of those the player has added (106), the outer ones first. A bar shows how many are done, with Stop. The bag being opened has a spinner.
+- **How the windows stay away:** TazUO already does that for corpses, with a list in `NearbyLootGump`. `BagLoader.cs` puts the bag in that private list. If the player opens the same bag meanwhile, its window shows.
+- **At TazUO's own speed for actions,** behind everything else that waits: 1 second for each bag with the default setting.
+- **It pauses** while the player is targeting, casting, in war mode, holding an item or dead, and says which.
+- **A bag that doesn't answer** in 5 seconds is tried once more and then marked, with Retry. If the server said something in that time, such as "It's locked", that is shown as the likely reason. It may be about something else.
+- **The last object of the player's macros stays the same,** because the bags aren't opened with TazUO's own double click.
+- **What was in a bag before is remembered** for each character, in `all_bags.json` in its profile. It shows dimmed, with when it was last seen, and can be searched but not used until the bag is loaded. Bags that can't be reached from the backpack any more are dropped.
+- **A bag that doesn't answer holds up the others** for about 10 seconds, because only one is opened at a time.
+- **Tested** in the simulators against the stand-in shard, with a bag that never answers, one that is locked at first, a late answer and pouches: the progress, Stop and Load, the pause while targeting, both failures, Retry, opening a pouch, remembered items after a restart, closing the window while a bag is being opened, opening the same bag by hand meanwhile, and Open its bag. Not tried: the other pauses and changing characters.
+
+### 104. Moving things in All Bags
+- **Wanted by the player:** to put things in another bag without opening either.
+- **Hold, then drag.** A finger that moves at once scrolls the list, so an item or a bag is picked up by resting on it for 0.4 seconds. A mouse does the same since 107. A label above the finger says where it would go, or why it can't. Near the top or bottom the list moves on.
+- **Hold and let go chooses it,** and further taps add more. With a mouse that is Ctrl+click. **Choose more** does the same without holding. **Move to...** shows the tree of bags for all that is chosen.
+- **A bag can't go into itself or into a bag inside it.** Neither the drag nor the menu allows it.
+- **Nothing is held in the hand meanwhile.** The item is only picked up when it is dropped on a bag, so a drag that is broken off, or ends outside the window, changes nothing. For the same reason things can't be dragged out of the window, to the ground or to the paperdoll.
+- **One after the other,** in TazUO's own queue for actions, with a bar and Stop. Stop only holds back what hasn't been sent.
+- **The server doesn't confirm a move,** so `BagMover.cs` looks where the item is. If it is still in the old bag after 5 seconds, or after 1.5 seconds when the server said something, it counts as failed, and the window says so with the server's words. What failed stays chosen. An item that disappears counts as added to a stack.
+- **A whole stack is moved.** Splitting one still needs the bag's own window.
+- **A bag that was moved is loaded again,** and shows what it held before until then.
+- **Tested** by finger in the simulators against the stand-in shard: dragging an item and a bag, the list moving on during a drag, a bag into one inside it, choosing several, Move to..., Stop, and a bag that refuses an item. Not tried: a mouse, a stack that is added to another, a second finger during a drag, and losing the connection.
+
+### 105. All Bags on phones, and instead of the backpack
+- **Wide and low windows have the details beside the list,** and the search and all buttons in one row. That is how the window opens on a phone, where it shows seven rows of items instead of four. It goes by the window's size, so resizing it switches as well.
+- **The details keep their place when nothing is chosen,** as long as the hints are on (107). If the list got smaller at a tap, the second tap of a double tap could meet a button.
+- **Kept for each character,** in `all_bags_window.json` in its profile: the window's place and size, and the folded bags. Saved at once, because an app that is swiped away gets no chance to.
+- **Options > Open this instead of the backpack** is off at first. It covers a double tap on the own backpack on both paperdolls, Inventory on the Windows page, and macros that open or close the backpack.
+- **The backpack's own window is still there,** through Open its bag. One that was open when the player logged out also comes back.
+- **Scripts get the backpack itself,** because they may wait for its window. `GameActions.DoubleClick` can't tell who calls it, so All Bags only opens while the button is down on a paperdoll.
+- **In war mode the backpack is loaded anyway,** but not the bags inside, because potions may be needed in a fight.
+- **Overlay:** `GameActions`, which was copied already.
+- **Tested** by finger in the simulators against the stand-in shard: the phone layout with details, search, a drag and resizing; folds, size and the option after a restart; the option with the old paperdoll and with Inventory, also in war mode; and Open its bag while the option is on. Not tried: the modern paperdoll, a macro, a script that opens the backpack, and a size saved on another screen.
+
+### 106. The player says what is a bag
+- **Problem:** on Ultima Memento, All Bags opened spellbooks, a song book, homeowner tools and a quest item. It took everything for a bag that the game files mark as a container. They mark those as well, and a shard's own artwork can't be on a list of exceptions.
+- **Choice, by the player:** no detection at all. Everything is an item until the player chooses it and presses **Add as bag**, also for several at once. Since 107, opening a bag in the list or ticking it takes the place of both buttons. Only these and the backpack are shown as bags and opened. **Remove as bag** undoes it.
+- **Not taken:** the server's line "Contents: 7/125 items" would tell bags apart on Memento and other shards based on RunUO. There is no way to check that on shards whose source isn't public.
+- **Something that turns out to be a book** is taken away again, and the window says so. Otherwise it would open at every login. Something that never was open is only tried once, because it may do whatever it does a second time.
+- **Pouches are no exception any more:** adding one is the player's decision. A trapped one goes off when it is opened.
+- **Kept for each character,** in `all_bags_window.json`. Bags that earlier versions had loaded have to be added.
+- **Anything else added by mistake** that isn't a bag stays marked "couldn't open", and is used again at the next login until it is removed. The client can't tell it from a bag that doesn't answer.
+- **Tested** by finger in the simulators against the stand-in shard: nothing but the backpack opened at first, adding one and several, a bag inside a bag, a book, a tool that doesn't answer, Remove as bag, and all of it after a restart.
+
+### 107. All Bags: bags are opened in place, and what the player changed about it
+- **Problem,** from playing on the iPad: adding a bag took too many steps (106), and the headers were too small. Twice that size was too large again, so they are a little under a quarter of an inch.
+- **Headers:** the bag's picture, scaled down to fit, its name and state, and the number of items on the far right. Tapping one folds the bag.
+- **Lock folding,** among the options, keeps all bags folded or unfolded as they are. The triangles are dim then. A padlock on each bag was tried first.
+- **Double tapping a bag in the list** unfolds it there, and it stays a bag. The server's answer decides (packet 0x24, without 0xFFFF, which means a spellbook). Tools and books just do what they do. This replaces "Add as bag".
+- **Choose bags:** every tap ticks a bag or takes it away, until Done. The window starts with this if no bag was ever chosen. What doesn't open the first time is taken off the list again, with the reason.
+- **Moving:** the window moves only by its top row, and a bag only by its header. Dragging over the items moves the list with the finger, and it glides on when let go. A mouse does the same, so an item has to be held for a moment to drag it.
+- **Tooltips:** the chosen item's properties are beside it. A tooltip at the pointer makes no sense without a mouse. Under the list are only the item's name, its bag and the buttons. Tapping an empty place hides both.
+- **Options** turn off the tooltips and the hints under the list. Without hints the list gets that space, and on a phone the whole width. The name and buttons show up only while something is chosen, and not before the time for a double tap is over, or the second tap could meet a button.
+- **Smallest size:** 160 by 200, about two items across. It was 280 by 300 only so that the buttons fit. When narrow, "Choose bags" is among the options, and Done takes their place while choosing.
+- **Searching a single bag** (102) was removed, as the player wished.
+- **Joystick:** hidden while All Bags covers its centre, as with a Myra window. It took the touches there, so the character walked.
+- **Tested** in the iPhone and iPad simulators against the stand-in shard: opening bags in place, also nested ones; ticking and unticking; a book, a tool, a locked bag and one that never answers; panning, gliding and stopping it; moving the window, an item and a bag; a refused move; folding, its lock, and folding all; tooltips, hints, the smallest size, and restarting. Not tried: moving several things in this version, searching while choosing bags, a second finger while panning, a mouse, and Android.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
@@ -918,6 +987,12 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 | 2026-12-31 | World Map stayed dark after a tap, and the orange of the chosen page looked tacky | The dark look is now only for the chosen page and a button being pressed | 97 | not yet |
 | 2026-12-31 | Customize Joystick didn't let the joystick be dragged at all | It lies level with the other buttons | 98 | not yet |
 | 2026-12-31 | The game felt laggy at 31 frames a second, because MobileUO had its own limit at 30 | Only FPS Cap is left | 101 | not yet |
+| 2026-12-31 | All Bags opened spellbooks and tools by itself | No detection: the player says what is a bag | 106 | not yet |
+| 2026-12-31 | Adding bags to All Bags was awkward, and the headers were too small | Opening a bag in the list adds it, or tick several. Larger headers, then half that size | 107 | not yet |
+| 2026-12-31 | Dragging over the items of All Bags should move the list, and only the headers move a bag or the window | The list follows the finger and glides | 107 | not yet |
+| 2026-12-31 | The tooltip button of All Bags did nothing, and there is no pointer without a mouse | The tooltip belongs to the chosen item. It is an option instead of a button | 107 | not yet |
+| 2026-12-31 | A lock on every bag was too much | One option, Lock folding | 107 | not yet |
+| 2026-12-31 | Without hints, All Bags still kept their space, and it couldn't be made narrow | The list gets the space, and the window can be two items wide | 107 | not yet |
 
 ### To verify later
 
@@ -937,5 +1012,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **Customize Joystick on the iPad (98).** Move it, resize it, and walk with it afterwards.
 - [ ] **The Assistant in the ☰ menu above View Scale 1.5 (97).** See if it scrolls sideways.
 - [ ] **The other buttons on the Windows page (99).** Only Journal and World Map were tried.
+- [ ] **All Bags on a real shard (102 to 107).** Whether 5 seconds is long enough for an answer, whether the shard lets nested bags be opened one a second, whether opening a bag reveals a hidden player, how it runs with several hundred items, and whether stacks and full bags are recognized when things are moved.
+- [ ] **All Bags, never tried in its present form (107).** Moving several things at once, searching while choosing bags, a second finger while panning, a mouse, Android, and opening it instead of the backpack, which last worked in 105. On the iPad: that the joystick hides under it and comes back.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.

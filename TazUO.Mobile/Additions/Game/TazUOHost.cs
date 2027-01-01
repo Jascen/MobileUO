@@ -219,6 +219,7 @@ namespace ClassicUO
             // Leaves the pointer to the system, and phones have none to show
             Settings.GlobalSettings.RunMouseInASeparateThread = Application.isMobilePlatform;
             _input = new UnityInput(options.TouchControls);
+            BagTree.Listen();
         }
 
         /// <summary>Runs one frame. Returns false once TazUO has closed.</summary>

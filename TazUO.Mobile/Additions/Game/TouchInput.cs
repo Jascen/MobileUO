@@ -44,6 +44,9 @@ namespace ClassicUO
         // it into a pinch or a two-finger tap without clicking anything first.
         private const float PressDelay = 0.06f;
 
+        // The list of All Bags scrolls with a finger, so only one that rested this long picks something up
+        private const float HoldDelay = 0.4f;
+
         private readonly struct Finger
         {
             public Finger(int id, Vector2 position, bool lifted)
@@ -71,6 +74,7 @@ namespace ClassicUO
         private float _pinchFrom, _zoomFrom;
         private ScrollBarBase _scrolled;
         private int _scrolledFrom;
+        private bool _caught; // this finger stopped a list that was still moving
         private Vector2 _pressOffset; // from the finger to the Myra control it was meant for
         private MyraTouch.Spot _list;
         private Microsoft.Xna.Framework.Point _listFrom, _outerFrom;
@@ -104,9 +108,9 @@ namespace ClassicUO
             }
         }
 
-        /// <summary>Not under a Myra window: those are large, and their own controls may be right there.</summary>
+        /// <summary>Not under a Myra window or All Bags: those are large, and their own controls may be right there.</summary>
         public static bool StickVisible => Client.Game?.Scene is GameScene && World.Instance != null && World.Instance.InGame
-            && !MyraTouch.IsWindowAt(ToGame(StickCentre));
+            && !MyraTouch.IsWindowAt(ToGame(StickCentre)) && !AllBagsGump.IsAt(ToGame(StickCentre));
 
         /// <summary>For automated tests: a finger that stays down until lifted.</summary>
         public void Script(int id, Vector2 position, bool lifted) => _scripted[id] = new Finger(id, position, lifted);
@@ -143,6 +147,8 @@ namespace ClassicUO
         /// <summary>Lets go of everything, when the app goes to the background.</summary>
         public void Cancel()
         {
+            BagList.CancelDrag();
+
             if (_pressed)
                 _mouse.SendButton(0, false);
 
@@ -203,6 +209,7 @@ namespace ClassicUO
                 _scrolled = null;
                 _list = default;
                 _looked = _listMoving = _nearButton = false;
+                _caught = BagList.StopGlide();
                 _pressOffset = Vector2.zero;
                 _landed = finger.Position;
                 _landedAt = UnityEngine.Time.unscaledTime;
@@ -251,7 +258,12 @@ namespace ClassicUO
 
             if (_scrolled != null)
             {
-                _scrolled.Value = _scrolledFrom + (int)((_landed.y - finger.Position.y) / Client.Game.RenderScale);
+                int reached = _scrolledFrom + (int)((_landed.y - finger.Position.y) / Client.Game.RenderScale);
+
+                if (_scrolled.Parent is BagList bags)
+                    bags.Pan(reached, finger.Lifted);
+                else
+                    _scrolled.Value = reached;
 
                 if (finger.Lifted)
                 {
@@ -302,7 +314,7 @@ namespace ClassicUO
                 }
             }
 
-            // A menu scrolls with the finger, and only a finger that stayed in place picks from it
+            // A menu, and the list of All Bags, scrolls with the finger, and only a finger that stayed in place picks from it
             if (MenuUnderPointer(out ScrollBarBase menu))
             {
                 if (menu != null && Mathf.Abs(finger.Position.y - _landed.y) > StickRadius * 0.12f)
@@ -310,6 +322,14 @@ namespace ClassicUO
                     _scrolled = menu;
                     _scrolledFrom = menu.Value;
                     (menu.Parent?.Parent as ContextMenuShowMenu)?.OpenSubMenu(null); // closes what a tap opened
+                }
+                else if (UIManager.MouseOverControl is BagList list && UnityEngine.Time.unscaledTime - _landedAt >= HoldDelay && !_mouse.PressUnseen)
+                {
+                    list.PickUpNext = true;
+                    _pressed = true;
+                    _pressOffset = Vector2.zero;
+                    _mouse.MovePointer(_landed);
+                    _mouse.SendButton(0, true);
                 }
 
                 return;
@@ -335,11 +355,17 @@ namespace ClassicUO
             }
         }
 
-        /// <summary>Whether a menu's entry was touched, and what scrolls the menu if it is longer than it shows.</summary>
+        /// <summary>Whether a menu's entry or the list of All Bags was touched, and what scrolls it if it is longer than it shows.</summary>
         private static bool MenuUnderPointer(out ScrollBarBase bar)
         {
             bar = null;
             IGui control = UIManager.MouseOverControl;
+
+            if (control is BagList bags)
+            {
+                bar = bags.Bar.MaxValue > 0 ? bags.Bar : null;
+                return true;
+            }
 
             if (control == null || control is ScrollBarBase || control.RootParent is not ContextMenuShowMenu)
                 return false;
@@ -369,6 +395,10 @@ namespace ClassicUO
         private void Lift()
         {
             _main = null;
+
+            if (_caught && UIManager.MouseOverControl is BagList)
+                return;
+
             Vector2 spot = _landed;
 
             _taps.Enqueue(() =>
@@ -435,6 +465,8 @@ namespace ClassicUO
 
         private void StartGesture(Finger second)
         {
+            BagList.CancelDrag();
+
             if (_pressed)
             {
                 _mouse.SendButton(0, false);

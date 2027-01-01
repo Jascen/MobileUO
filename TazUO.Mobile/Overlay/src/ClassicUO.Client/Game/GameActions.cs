@@ -540,6 +540,10 @@ internal static class GameActions
             return false;
         }
 
+        // MobileUO: All Bags can take the place of this window
+        if (AllBagsGump.CloseInstead())
+            return true;
+
             // Record action for script recording
             ScriptRecorder.Instance.RecordCloseContainer(backpack.Serial, "backpack");
 
@@ -563,6 +567,10 @@ internal static class GameActions
         {
             return false;
         }
+
+        // MobileUO: All Bags can take the place of this window
+        if (AllBagsGump.ShowInstead())
+            return true;
 
         Gump backpackGump = UIManager.GetGump<ContainerGump>(backpack);
         if (backpackGump == null)
@@ -689,6 +697,10 @@ internal static class GameActions
 
     internal static void DoubleClick(World world, uint serial, bool ignoreWarMode = false, bool ignoreQueue = false)
     {
+        // MobileUO: All Bags can take the place of the backpack's window
+        if (AllBagsGump.IsTapOnBackpack(world, serial) && AllBagsGump.ShowInstead())
+            return;
+
         bool isItem = SerialHelper.IsItem(serial);
         bool isMobile = SerialHelper.IsMobile(serial);
 

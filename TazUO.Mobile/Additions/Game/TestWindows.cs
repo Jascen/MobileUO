@@ -62,6 +62,8 @@ namespace ClassicUO
                 Serial = 0x40000013, Graphic = 0x13B9, Name = "a viking sword", Container = 0x40000001, UpdatedTime = DateTime.Now,
                 Properties = "Damage Increase 35%|Swing Speed Increase 20%|Hit Lightning 40%|Durability 90 / 90"
             }),
+            ["allbags"] = AllBagsGump.Show,
+            ["menu"] = AppMenu.Open,
             ["xml"] = () => XmlGumpEditorWindow.Show(World),
             ["profiler"] = ProfilerWindow.Show,
             ["log"] = LogHistoryWindow.Show,

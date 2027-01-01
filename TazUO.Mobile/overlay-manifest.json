@@ -23,7 +23,7 @@
     {
       "path": "src/ClassicUO.Client/Game/GameActions.cs",
       "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
-      "reason": "string.Join is ambiguous without a newer overload"
+      "reason": "string.Join is ambiguous without a newer overload; All Bags can open instead of the backpack"
     },
     {
       "path": "src/ClassicUO.Client/Game/GameObjects/MovingEffect.cs",

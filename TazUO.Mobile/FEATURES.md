@@ -178,6 +178,7 @@ What TazUO `5ea60c0d3` can do in MobileUO, from the code and the tests in [DECIS
 |---|---|---|
 | TazUO's top bar | Adapted | Hidden. Its buttons are on the ☰ menu's **Windows** page (99) |
 | Menu for the Assistant, Options, scripts and MobileUO's settings | Works | MobileUO's top right button, in the game. The chosen window fills the screen (97, 98) |
+| All Bags: every bag in one window, with one search | Works | On the ☰ menu's **Windows** page. The player opens or ticks what is a bag, and it loads those by itself, shows the progress and what failed, and remembers what was in them. Things are moved by holding and dragging them, or with **Move to...**, also several at once. Can open instead of the backpack (102 to 107) |
 | Server list | Works, iPad | Going from one server to another without closing the app was tried in the iPad simulator |
 | Downloading game files | Untested | Not tried again with the new client. Files that are there are used |
 | Deleting server files | Works | Keeps the characters' settings, the backup and scripts |

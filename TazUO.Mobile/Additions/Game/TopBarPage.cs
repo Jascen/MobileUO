@@ -33,7 +33,7 @@ namespace ClassicUO
 
             TopBarGump bar = UIManager.GetGump<TopBarGump>();
             List<Button> buttons = bar.Children.OfType<Button>().Where(b => Caption.GetValue(b) != null).ToList();
-            var windows = new List<(string, Action)>();
+            var windows = new List<(string, Action)> { ("All Bags", AllBagsGump.Show) };
 
             foreach (Button button in buttons.Where(b => b.ButtonID != NoAction))
             {
