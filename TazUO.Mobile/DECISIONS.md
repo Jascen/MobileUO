@@ -1002,6 +1002,13 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Not covered:** logging in again without quitting still leaves the old player listening, as in TazUO on a desktop. At worst that should mean extra skill bars.
 - **Tested** with `TazUO.dll` outside the game: a listener hears nothing after the quit, and works when added again. **Not tried** in the app yet, and we haven't reproduced the crash.
 
+### 113. Starting again without closing the app froze or crashed
+- **Found on the iPad** on 2027-01-01, in build 24: after quitting to the server list, choosing a character again froze the app twice and crashed it once.
+- **Cause, from its crash reports:** no addresses left (`vm_map_enter` failed), with little ordinary memory in use. TazUO maps its game files, about 2.6 GB here, and never closes them, so the second start (84) mapped them all again: 5.3 GB. In the freezes the graphics thread had crashed while copying a texture, and Unity's crash handler never finished.
+- **Choice:** `TazUOHost` closes the files and gives back the 4096x4096 textures when the player quits. Overlay copies of `MMFileReader.cs` and `TextureAtlas.cs` keep a list of what is open.
+- **Reads in the background,** such as chunks and the world map, would crash on a closed file. Each read is counted, and a file goes away after the last one. Later reads get an ObjectDisposedException. This costs about 4 ns a read on a Mac.
+- **Tested** outside the game: 300 closes while six threads were reading, with nothing left mapped. **Not tried** in the app yet.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.

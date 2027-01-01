@@ -220,6 +220,7 @@ namespace ClassicUO
             if (_stopped)
                 LastCharacterManager.Load(); // it reads this once
 
+            ReleaseGameFiles(); // of a start that failed
             string error = null;
             Action<string, string> remember = (_, message) => error ??= message;
             SDL3.SDL.MessageBoxShown += remember;
@@ -409,6 +410,17 @@ namespace ClassicUO
             _newGameViewSize = null;
             _lastScreen = default;
             ForgetServer();
+            ReleaseGameFiles();
+        }
+
+        /// <summary>
+        /// TazUO leaves its files and large textures to the end of its process. A second set of files doesn't fit in the addresses
+        /// iOS gives an app, which then crashed or froze on entering the world again.
+        /// </summary>
+        private static void ReleaseGameFiles()
+        {
+            ClassicUO.IO.MMFileReader.CloseAll();
+            ClassicUO.Renderer.TextureAtlas.DisposeAll();
         }
 
         /// <summary>
