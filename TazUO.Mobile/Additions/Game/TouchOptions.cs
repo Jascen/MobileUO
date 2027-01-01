@@ -27,7 +27,7 @@ namespace ClassicUO
             Computer = "Only works on a computer.",
             Pinch = "Needs a keyboard and a mouse wheel. Pinch the screen to zoom.",
             Missing = "Not available in this app yet.",
-            Controller = "Always on. Only walking with the left stick works in this app so far.",
+            Controller = "Always on. Set up the buttons on the menu's Controller page. The right stick isn't used yet.",
             GameViewSize = "Use Game View Size instead, in the menu at the top right of the screen.",
             Phone = "On a phone, the game always fills the screen.";
 

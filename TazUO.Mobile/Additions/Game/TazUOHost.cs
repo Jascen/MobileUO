@@ -491,6 +491,9 @@ namespace ClassicUO
         public static void PushController(float x, float y, bool connected = true) =>
             ControllerStick.Scripted = (new Vector2(x, y), connected);
 
+        /// <summary>For automated tests: holds a controller's buttons, such as "LT + Y", until called again. Empty for none.</summary>
+        public static void HoldController(string buttons) => ControllerButtons.Scripted = ControllerButtons.Parse(buttons);
+
         /// <summary>For automated tests.</summary>
         public static string Position => World.Instance?.Player is { } player ? $"{player.X},{player.Y}" : "none";
 

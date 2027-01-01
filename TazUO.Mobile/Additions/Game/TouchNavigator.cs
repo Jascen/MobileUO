@@ -35,6 +35,7 @@ namespace ClassicUO
             new Page { Name = "Assistant", Open = AssistantWindow.Show, Find = () => Existing<AssistantWindow>() },
             new Page { Name = "Options", Open = () => GameActions.OpenSettings(World.Instance), Find = () => Existing<OptionsWindow>() },
             new Page { Name = "Scripts", Open = ScriptManagerWindow.Show, Find = () => Existing<ScriptManagerWindow>() },
+            new Page { Name = "Controller", Open = () => UIManager.Add(new ControllerPage()), Find = () => Existing<ControllerPage>() },
             new Page { Name = "MobileUO", Open = () => UIManager.Add(new AppMenuPage()), Find = () => Existing<AppMenuPage>() }
         };
 

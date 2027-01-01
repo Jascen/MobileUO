@@ -118,6 +118,11 @@ namespace MobileUO.TazUOTests
                         string[] pad = words[1].Split(' ');
                         TazUOHost.PushController(float.Parse(pad[0]), float.Parse(pad[1]), pad.Length < 3);
                         break;
+                    // "hold LT + Y" holds the controller's buttons until "hold" without any
+                    case "hold":
+                        TazUOHost.HoldController(words.Length > 1 ? words[1] : "");
+                        yield return new WaitForSecondsRealtime(0.15f);
+                        break;
                     case "focus":
                         TazUOHost.FocusChanged(words[1] == "on");
                         break;

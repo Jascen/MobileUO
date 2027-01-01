@@ -145,6 +145,7 @@ namespace ClassicUO
             if (TouchSettings.AppJoystick != null)
                 Stick = TouchSettings.AppPush;
 
+            ControllerButtons.Update();
             Walk();
             return busy || !UInput.mousePresent;
         }
@@ -165,6 +166,7 @@ namespace ClassicUO
             _taps.Clear();
             _ignored.Clear();
             Stick = Vector2.zero;
+            ControllerButtons.Update(); // lets go of its buttons too
             Walk();
         }
 

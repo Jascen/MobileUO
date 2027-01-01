@@ -1,4 +1,4 @@
-// MobileUO: the left stick of a game controller. Buttons and the right stick aren't used yet.
+// MobileUO: the left stick of a game controller, which walks. Its buttons are in ControllerButtons.cs. The right stick isn't used yet.
 
 using System;
 using UnityEngine;
@@ -26,6 +26,9 @@ namespace ClassicUO
         {
             Vector2 push = Scripted?.Push ?? new Vector2(UInput.GetAxisRaw(AxisX), UInput.GetAxisRaw(AxisY));
 
+            if (ControllerButtons.IsDPadHeld)
+                return Vector2.zero;
+
             if (push.magnitude < Mathf.Max(LeastDeadZone, TouchSettings.ControllerDeadZone))
             {
                 _waitForCentre = false;
@@ -39,6 +42,6 @@ namespace ClassicUO
         }
 
         // Unity keeps the place of a controller that is gone, with an empty name
-        private static bool IsConnected() => Scripted?.Connected ?? Array.Exists(UInput.GetJoystickNames(), name => !string.IsNullOrEmpty(name));
+        public static bool IsConnected() => Scripted?.Connected ?? Array.Exists(UInput.GetJoystickNames(), name => !string.IsNullOrEmpty(name));
     }
 }

@@ -354,7 +354,7 @@ Still open from decision 45: interface text is slightly soft. It is readable on 
 - **Need keys:** hold Tab, Shift, Alt or Ctrl for something, WASD, assigning hotkeys, opening chat with Enter, turning keys off. The on-screen keyboard only types text.
 - **Need a desktop window:** VSync, full screen, borderless, slower or silent in the background, a separate mouse thread.
 - **Already in MobileUO's menu:** global scaling (View Scale) and the full size viewport (Game View Size). Their reasons point there. The other viewport settings are greyed out on phones only, where the game always fills the screen.
-- **Not in this app yet:** voice to text, and most of what a controller does (its left stick walks, see 109). Take them off the list with the feature.
+- **Not in this app yet:** voice to text, and a controller's right stick (its left stick walks, see 109, and its buttons have actions, see 111). Take them off the list with the feature.
 - **Crash reports:** TazUO's source has no address to send them to, so the setting does nothing in a build of our own.
 - **Myra stays as it is.** Its own slider ignores being disabled, but TazUO uses one of its own that doesn't. Only the reason needed something new: a cover on top of the setting.
 - **Near misses:** a tap on a greyed out setting went to the nearest working one and changed it. It now stays where it landed.
@@ -972,7 +972,7 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Dead zone:** at least 0.24, as in XNA, because a stick rarely rests at 0. MobileUO's setting can only enlarge it.
 - **Disconnecting, or leaving the app,** stops the character. The stick then has to be let go once before it counts again, in case Unity still reports the last push.
 - **TazUO's controller setting is turned on in every profile.** The joystick on the screen needs it too, and a profile made on a computer with it off would have left no way to walk or to turn it on again. It stays greyed out, with a new reason.
-- **Not in this step:** buttons, triggers and the right stick. This replaces what 53 says about controllers.
+- **Not in this step:** buttons and triggers, which came with 111, and the right stick. This replaces what 53 says about controllers.
 - **Tested** in the Unity editor against the stand-in shard, with pushes made up by the test (`pad` in `TazUOGame.cs`, with `focus off`, `focus on` and `position`): directions, walking and running, the dead zone, both sticks at once, disconnecting, leaving and coming back, an open Options window, and a profile with the setting off. **Not tried:** any real controller, iOS and Android, "cancels follow" with a controller, MobileUO's own dead zone and run settings with it, and a tap on the greyed out setting to read its new reason.
 
 ### 110. Gumps can go 90% off the screen
@@ -981,6 +981,18 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Choice:** both now keep a tenth of the width and height on the screen, in an overlay copy of `Gump.cs`. `SetInScreen` also runs when a gump is opened again or refreshed by the server, so it stays where it was put.
 - **Not changed:** Myra windows, whose title bar stays within reach (`MyraTouch.cs`), and the game view.
 - **Not tried** in the app yet. Small gumps, like macro buttons, may be hard to take hold of again at the edge.
+
+### 111. A controller's buttons do what the player gives them
+- **Wanted by the player:** a page in the ☰ menu. Tap Configure, press a button on the controller, and choose what it does from the actions of TazUO's action bars. This replaced a larger plan with fixed buttons, a target ring and moving through windows with the D-pad. A list of common actions was offered and turned down.
+- **Actions:** `ControllerActions.cs` uses TazUO's `CounterBarSlot`, the same as a tile of an action bar: spell, skill, weapon ability, macro, script and outfit. An item is used from the backpack by its kind and color, as a tile does. The list of items is empty until the backpack has been opened once, and the page says so. TazUO's classes weren't copied or changed.
+- **Not a real action bar,** because closing one removes its keys. They are in `controller.json` in the character's profile, and the page is `ControllerPage.cs`.
+- **Several buttons at once,** such as LT + Y. Of what is held, the longest match runs. If LT also has an action of its own, that waits until LT is let go, and is dropped if LT + Y ran. Y doesn't wait.
+- **Limits:** a button has one action, and bags and menus still need touch. If a macro or hotkey in TazUO has the same button, both run.
+- **Nothing runs** while the ☰ menu is open, while the player types, or when a button is let go because the app was left. Holding a button doesn't repeat it.
+- **Also sent to TazUO,** so a macro, hotkey or action bar there can have a controller button. Left out on purpose: TazUO's GameController opens Options with Start, and clicks with a pressed stick where a finger was last.
+- **Names:** `ControllerButtons.cs` gives Unity's numbers a name. iOS is from Unity's manual, Android is a guess. What isn't known is "Button 16" and can be used too. A wrong name doesn't matter for what the button does.
+- **Triggers** are buttons 10 and 11 on iOS. On Android they and the D-pad can be axes, so those have axes of their own in `InputManager.asset`. While the D-pad is held, the left stick doesn't walk, since some controllers report one as the other.
+- **Tested** in the Unity editor against the stand-in shard, with made up presses (`hold LT + Y` in `TazUOGame.cs`): choosing and clearing, a spell, skill, item, weapon ability, macro and outfit, LT beside LT + Y, a restart, leaving the app, typing, the open menu, walking meanwhile, Start and the sticks. A script was started, but Python isn't in the editor's build, so none ran. **Not tried:** any real controller, iOS, Android and the axes there, TazUO's own hotkeys with a controller, giving a button another action with Change, Y with an action of its own beside LT + Y, the line "Last pressed", which only shows with a controller connected, and a tap on the greyed out setting to read its new reason.
 
 ## Found by playing on the iPad
 
@@ -1044,6 +1056,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **All Bags on a real shard (102 to 107).** Whether 5 seconds is long enough for an answer, whether the shard lets nested bags be opened one a second, whether opening a bag reveals a hidden player, how it runs with several hundred items, and whether stacks and full bags are recognized when things are moved.
 - [ ] **Gumps at the edge (110).** Drag one 90% off each side and take hold of it again, also a small one like a macro button. Reopen one there, and have the server refresh one: it should stay.
 - [ ] **A real controller (109).** The player has a GameSir X2. See that up is up, that it doesn't walk by itself, that it cancels following, and that it stops when the controller is disconnected or the app is left.
+- [ ] **A real controller's buttons (111).** Use Change to give a button another action, and try Y beside LT + Y. Press each one on the page and see if its name is right, above all the triggers, the D-pad and pressing a stick. That one press is one button, not two. That an action runs in the game, also a script. On Android, that B doesn't also act as Back.
 - [ ] **All Bags, never tried in its present form (107).** Moving several things at once, searching while choosing bags, a second finger while panning, a mouse, Android, and opening it instead of the backpack, which last worked in 105. On the iPad: that the joystick hides under it and comes back.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.
