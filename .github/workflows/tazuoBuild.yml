@@ -125,6 +125,9 @@ jobs:
         with:
           name: TazUO-dll
           path: Assets/Plugins/TazUO
+      # In a folder that git ignores, because the builder refuses a changed checkout
+      - name: Get Python, for scripts
+        run: TazUO.Mobile/Tools/get-python.sh Builds/python android
       - uses: actions/cache@v3
         with:
           path: ${{ github.workspace }}/Library
@@ -169,11 +172,16 @@ jobs:
           customParameters: >
             -BUILD_ENV ${{ env.BUILD_ENV }}
             -GITHUB_BUILD_NUMBER ${{ env.GITHUB_BUILD_NUMBER }}
+            -MOBILEUO_PYTHON /github/workspace/Builds/python
           androidKeystoreName: user.keystore # This file won't exist, but this property needs to exist
           androidKeystoreBase64: ${{ secrets.ANDROID_STAGING_KEYSTORE_BASE64 }}
           androidKeystorePass:  ${{ secrets.ANDROID_STAGING_KEYSTORE_PASS }}
           androidKeyaliasName:  ${{ secrets.ANDROID_STAGING_KEYALIAS_NAME }}
           androidKeyaliasPass:  ${{ secrets.ANDROID_STAGING_KEYALIAS_PASS }}
+      # Without it scripts can't run. The releases wait for this job, so none is made then
+      - name: Check that Python is in the app
+        if: matrix.targetPlatform == 'Android'
+        run: python3 TazUO.Mobile/Tools/check-apk.py build/${{ matrix.targetPlatform }}/Android.apk
       - name: Rename output APK
         if: matrix.targetPlatform == 'Android'
         run: |
@@ -203,7 +211,7 @@ jobs:
           path: Assets/Plugins/TazUO
       # In a folder that git ignores, because the builder refuses a changed checkout
       - name: Get Python, for scripts
-        run: TazUO.Mobile/Tools/get-python.sh Builds/python
+        run: TazUO.Mobile/Tools/get-python.sh Builds/python ios
       - uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/Library
@@ -246,7 +254,7 @@ jobs:
           tar -xzf ios-project.tar.gz -C project
           echo "PROJECT=$(dirname "$(find "$PWD/project" -maxdepth 3 -name Unity-iPhone.xcodeproj)")" >> $GITHUB_ENV
       - name: Get Python, for scripts
-        run: TazUO.Mobile/Tools/get-python.sh "$RUNNER_TEMP/python"
+        run: TazUO.Mobile/Tools/get-python.sh "$RUNNER_TEMP/python" ios
       - name: Build
         run: >
           TazUO.Mobile/Tools/build-ios.sh "$PROJECT" "$RUNNER_TEMP/python"

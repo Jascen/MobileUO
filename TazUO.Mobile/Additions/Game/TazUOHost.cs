@@ -173,14 +173,30 @@ namespace ClassicUO
             Scene scene => scene.GetType().Name
         };
 
+        /// <summary>Put there when the app is built, see iOSPython.cs and AndroidPython.cs. Scripts say so if it is missing.</summary>
+        private static void FindPython()
+        {
+            if (Application.platform != RuntimePlatform.Android)
+            {
+                LegionScripting.Python.UseFolder(Path.Combine(Path.GetDirectoryName(Application.dataPath), "python"));
+                return;
+            }
+
+            // Android only loads libraries from the app's private storage, which Unity's persistentDataPath usually isn't.
+            // This part of it is left out of backups.
+            using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+            using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+            using var storage = activity.Call<AndroidJavaObject>("getNoBackupFilesDir");
+            LegionScripting.Python.UseApk(Application.dataPath, storage.Call<string>("getAbsolutePath"));
+        }
+
         /// <summary>Starts TazUO and returns once its first screen has loaded. Set AppPaths.WritableRoot first.</summary>
         public static void Start(TazUOOptions options)
         {
             // Copying with a real keyboard in a Myra text box: its own way to the clipboard is for a Mac or a PC
             TextCopy.Clipboard.UseLocalClipboard = true;
 
-            // Put there when the app is built, see iOSPython.cs. Scripts say so if it is missing.
-            LegionScripting.Python.Home = Path.Combine(Path.GetDirectoryName(Application.dataPath), "python");
+            FindPython();
 
             if (IsRunning)
                 throw new InvalidOperationException("TazUO is already running.");

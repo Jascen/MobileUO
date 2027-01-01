@@ -4,6 +4,7 @@
     - TazUO's EventGenerator, compiled from its source so nothing is written into the submodule
     - FileEmbedGenerator, which replaces TazUO's because that one looks in the wrong project folder here
     - RegexGenerator, which replaces .NET's because that one's output needs newer .NET than Unity has
+    - PlatformImportGenerator, for libraries whose name differs between iOS and Android
   -->
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>

@@ -482,7 +482,7 @@ Decision 68, about IronPython, is on the branch `spike/tazuo-ironpython`.
 
 ### 69. Run TazUO's scripts with CPython instead of IronPython
 - **Question:** can a script read the player's state, move an item and be stopped safely in an IL2CPP build?
-- **Result: go for iOS.** It works in the simulator, and the player confirmed it on a real iPad on 2026-12-30. Android wasn't tried. All results are in [SPIKE-RESULTS.md](SPIKE-RESULTS.md).
+- **Result: go for iOS.** It works in the simulator, and the player confirmed it on a real iPad on 2026-12-30. Android wasn't tried then; it was added in decision 108. All results are in [SPIKE-RESULTS.md](SPIKE-RESULTS.md).
 - **Choice:** the official CPython 3.15.3 for iOS, unchanged. Stand-ins in `Additions/Python` take the place of IronPython's classes, so no TazUO file had to be copied for it.
 - **One interpreter for each script,** each with its own lock. Scripts run side by side, and one that hangs doesn't hold up the others or the game.
 - **The bridge uses reflection** and generates no code, so a TazUO update needs no extra step.
@@ -955,6 +955,17 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Joystick:** hidden while All Bags covers its centre, as with a Myra window. It took the touches there, so the character walked.
 - **Tested** in the iPhone and iPad simulators against the stand-in shard: opening bags in place, also nested ones; ticking and unticking; a book, a tool, a locked bag and one that never answers; panning, gliding and stopping it; moving the window, an item and a bag; a refused move; folding, its lock, and folding all; tooltips, hints, the smallest size, and restarting. Not tried: moving several things in this version, searching while choosing bags, a second finger while panning, a mouse, and Android.
 
+### 108. Python in the Android app
+- **Problem:** reported on 2026-12-31: scripts don't run in the released Android app. Python was only ever put into the iOS one (69), and nothing said so when building.
+- **Choice:** python.org's own CPython 3.15.3 for Android, the same version as on iOS, for 64-bit ARM only, as the app.
+- **The library's name** differs: a framework on iOS, `libpython3.15.so` on Android. `TazUO.dll` is the same for both, so `PlatformImportGenerator` writes both calls for each function, and `OnAndroid` picks one. What iOS calls is unchanged.
+- **Packing:** `get-python.sh` leaves out what iOS leaves out too (`pack-python-android.py`), and `AndroidPython.cs` adds the result while Unity makes the app. The standard library is one zip, because Android's packer skips some folders that begin with `_`.
+- **Unpacking:** once after an install or a change of Python, into the app's private storage, the only place Android loads libraries from. It happens in the background when TazUO prepares Python, so the game doesn't wait. A script started before that does.
+- **Python's source instead of compiled files,** because the Android download has no compiled ones. Python keeps what it compiled beside its own files, never in the folder with the player's scripts.
+- **No release without it:** the build on GitHub stops if Python is missing, and `check-apk.py` looks into the finished app. Both releases wait for that.
+- **App size:** about 13 MB of libraries and 4.7 MB of zip before the app is compressed; about 16 MB more once unpacked.
+- **Tested** on a Mac: packing, a damaged download, unpacking (new, again, after an older one, without Python), the check with and without Python, and that everything compiles. **Not tried:** an Android build, anything on an Android phone, and iOS since the calls are generated.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
@@ -1010,6 +1021,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **Taps on a real device (96).** In a window that scrolls.
 - [ ] **The ☰ menu (97, 98)** on Android and on a real phone, and its flicker, list and chosen page on the iPad. Also after 96, in the real app: taps on its pages, and one right after scrolling.
 - [ ] **Customize Joystick on the iPad (98).** Move it, resize it, and walk with it afterwards.
+- [ ] **Python on an Android phone (108).** The first start after installing, a script that reads the player's state, one that moves an item, stopping an endless loop, `import json, re, random`, and a second start of the app. On the iPad, that scripts still run.
 - [ ] **The Assistant in the ☰ menu above View Scale 1.5 (97).** See if it scrolls sideways.
 - [ ] **The other buttons on the Windows page (99).** Only Journal and World Map were tried.
 - [ ] **All Bags on a real shard (102 to 107).** Whether 5 seconds is long enough for an answer, whether the shard lets nested bags be opened one a second, whether opening a bag reveals a hidden player, how it runs with several hundred items, and whether stacks and full bags are recognized when things are moved.

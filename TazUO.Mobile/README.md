@@ -22,13 +22,18 @@ Needs the .NET 10 SDK and the project's Unity version.
 
 The DLL and two libraries it needs are copied to `Assets/Plugins/TazUO`. They are build output and not in git, so build before opening the project in Unity.
 
-### Python, for scripts (iOS)
+### Python, for scripts
 
 Scripts need CPython, which isn't in git. This gets it from python.org and checks it:
 
-    TazUO.Mobile/Tools/get-python.sh ~/python-ios
+    TazUO.Mobile/Tools/get-python.sh ~/python-ios ios
+    TazUO.Mobile/Tools/get-python.sh ~/python-android android
 
-Set `MOBILEUO_PYTHON` to that folder before building the app in Unity. Xcode reads it from there too. Without it the app still builds, but scripts can't run.
+Set `MOBILEUO_PYTHON` to that folder before building the app in Unity. Xcode reads it from there too. One folder can hold both. Without it the app still builds, but scripts can't run.
+
+To see whether an Android app has Python: `python3 TazUO.Mobile/Tools/check-apk.py <app.apk>`. The builds on GitHub do this, and release nothing without it.
+
+For a newer Python, change the version and both checksums in `get-python.sh`. If the second number changes too (3.15 to 3.16), also change the library's name in `Additions/Python/PythonLibrary.cs` and the names in `check-apk.py`.
 
 ### The app
 

@@ -7,7 +7,7 @@ TazUO runs its Python scripts with IronPython, which never ran on IL2CPP (decisi
 **Go for iOS.** In an IL2CPP build with High stripping, scripts read the player's state, moved items and were stopped safely, through TazUO's real script API. The game stayed at 60 frames a second.
 
 - **Confirmed on a real iPad** on 2026-12-30, after the tests below. The player ran four small scripts by touch on the real shard: read, move an item, an endless loop that was stopped, and an error. The loop was also left running while the app was in the background for a few seconds. Speed, memory and battery were not measured there. All numbers below are from the iOS Simulator.
-- **Android was not tried.** The Android tools aren't installed. python.org has CPython for Android too, from 3.14 on, but nothing here says that it works in MobileUO.
+- **Android was not tried** in this test. Python has since been added to the Android app (decision 108), but hasn't run on a phone yet. At the time: the Android tools aren't installed. python.org has CPython for Android too, from 3.14 on, but nothing here says that it works in MobileUO.
 - **Scripts can't use .NET** (`clr`, `System`). None of the 51 public scripts looked at does.
 
 ## Compared with IronPython
@@ -155,7 +155,7 @@ Apple's review isn't part of that. Python's iOS build is laid out for the App St
 
 1. Measure speed, memory and battery on a real iPad. That it runs there is confirmed.
 2. Decide how the Python files are kept and delivered to whoever builds the app.
-3. Android: the library's name and loading, unpacking the standard library, a build step, and all tests again.
+3. Android: the library's name and loading, unpacking the standard library and a build step are there (decision 108). All tests again, on a real phone.
 4. Move the Constants window to Python's own parser, then drop IronPython's DLLs. Until then it works with IronPython's parser alone (decision 74).
 5. Run the public scripts, and call every member of the API once.
 6. Decide what happens to scripts when the app goes to the background.

@@ -21,8 +21,21 @@ namespace ClassicUO.LegionScripting
         private static bool _started;
         private static string _bridge;
 
-        /// <summary>The folder with Python's standard library, set by Unity at startup.</summary>
-        public static string Home { get; set; }
+        /// <summary>The folder with Python's standard library, set by Unity at startup. On Android it is known once unpacked.</summary>
+        public static string Home { get; private set; }
+
+        private static string _apk, _storage;
+
+        /// <summary>On iOS, Python's files lie in the app as they are.</summary>
+        public static void UseFolder(string home) => Home = home;
+
+        /// <summary>On Android they are packed in the app's own file, and have to be unpacked into its private storage.</summary>
+        public static void UseApk(string apk, string storage)
+        {
+            OnAndroid = true;
+            _apk = apk;
+            _storage = storage;
+        }
 
         internal static string BridgeText
         {
@@ -53,6 +66,9 @@ namespace ClassicUO.LegionScripting
                 if (_started)
                     return;
 
+                if (OnAndroid)
+                    Home ??= PythonFiles.Unpack(_apk, _storage); // not on the main thread: TazUO starts Python in the background
+
                 if (Home == null || !Directory.Exists(Home))
                     throw new PlatformNotSupportedException("Python isn't part of this build.");
 
@@ -61,7 +77,11 @@ namespace ClassicUO.LegionScripting
                 try
                 {
                     PyInitConfig_SetStr(config, "home", Home);
-                    PyInitConfig_SetInt(config, "write_bytecode", 0); // an app can't write in its own folder
+
+                    if (OnAndroid) // has Python's source, so keep what was compiled, but never beside the player's scripts
+                        PyInitConfig_SetStr(config, "pycache_prefix", Path.Combine(Home, "cache"));
+
+                    PyInitConfig_SetInt(config, "write_bytecode", OnAndroid ? 1 : 0); // an iOS app can't write in its own folder
                     PyInitConfig_SetInt(config, "install_signal_handlers", 0); // they are Unity's
                     PyInitConfig_SetInt(config, "site_import", 0); // looks for installed packages, which there are none of
 

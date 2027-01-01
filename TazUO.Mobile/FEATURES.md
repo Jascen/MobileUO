@@ -138,7 +138,7 @@ What TazUO `5ea60c0d3` can do in MobileUO, from the code and the tests in [DECIS
 
 | Feature | State | Notes |
 |---|---|---|
-| Python scripts | Adapted, iPad | CPython 3.15 in place of IronPython, so `clr` and `System` are missing |
+| Python scripts | Adapted, iPad | CPython 3.15 in place of IronPython, so `clr` and `System` are missing. Built for Android too since decision 108, but not tried there yet |
 | Every function of the API | Untested in part | A sample was tried |
 | Several scripts at once, stopping a script | Works, iPad in part | Six at 60 frames a second. An endless loop stops |
 | Windows made by scripts | Adapted, iPad | A tap just beside a small button counts for it |
