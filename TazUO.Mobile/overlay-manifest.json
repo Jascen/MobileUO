@@ -124,6 +124,11 @@
       "path": "src/ClassicUO.Client/Game/Managers/TileMarkerManager.cs",
       "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
       "reason": "Tile markers of one server aren't saved to the next one played without closing the app"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/UI/Gumps/Gump.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "Gumps can be dragged up to 90% off the screen instead of half"
     }
   ]
 }

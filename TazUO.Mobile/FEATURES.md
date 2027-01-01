@@ -164,7 +164,7 @@ What TazUO `5ea60c0d3` can do in MobileUO, from the code and the tests in [DECIS
 | On-screen keyboard | Works, iPad | Dictation and other keyboards are untested |
 | Arrow keys above the on-screen keyboard | Works, simulators | Can be turned off in MobileUO's menu (100). Android is untested |
 | Tap, drag, and scrolling with a finger | Works, iPad | A drag belongs to the window it began on (91) |
-| Moving and resizing windows | Works, iPad in part | By the title bar, and by edges and corners. Resizing only in the window used last (95) |
+| Moving and resizing windows | Works, iPad in part | By the title bar, and by edges and corners. Resizing only in the window used last (95). TazUO's older windows (gumps) can go 90% off the screen (110), which is untested |
 | Right click | Adapted | A tap with a second finger. What needs a right click and a drag has no way by touch |
 | Long press | Missing | Resting a finger is the same as holding the mouse button |
 | Ctrl, Alt, Shift and Esc | Adapted | MobileUO's buttons, turned on in its menu. Hidden while that is open (98) |

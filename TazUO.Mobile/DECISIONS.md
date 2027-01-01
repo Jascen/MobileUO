@@ -975,6 +975,13 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Not in this step:** buttons, triggers and the right stick. This replaces what 53 says about controllers.
 - **Tested** in the Unity editor against the stand-in shard, with pushes made up by the test (`pad` in `TazUOGame.cs`, with `focus off`, `focus on` and `position`): directions, walking and running, the dead zone, both sticks at once, disconnecting, leaving and coming back, an open Options window, and a profile with the setting off. **Not tried:** any real controller, iOS and Android, "cancels follow" with a controller, MobileUO's own dead zone and run settings with it, and a tap on the greyed out setting to read its new reason.
 
+### 110. Gumps can go 90% off the screen
+- **Wanted by the player:** half was too little.
+- **Cause:** TazUO allows three quarters when a drag ends, but `SetInScreen` holds every step of the drag at half.
+- **Choice:** both now keep a tenth of the width and height on the screen, in an overlay copy of `Gump.cs`. `SetInScreen` also runs when a gump is opened again or refreshed by the server, so it stays where it was put.
+- **Not changed:** Myra windows, whose title bar stays within reach (`MyraTouch.cs`), and the game view.
+- **Not tried** in the app yet. Small gumps, like macro buttons, may be hard to take hold of again at the edge.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
@@ -1013,6 +1020,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 | 2026-12-31 | The tooltip button of All Bags did nothing, and there is no pointer without a mouse | The tooltip belongs to the chosen item. It is an option instead of a button | 107 | not yet |
 | 2026-12-31 | A lock on every bag was too much | One option, Lock folding | 107 | not yet |
 | 2026-12-31 | Without hints, All Bags still kept their space, and it couldn't be made narrow | The list gets the space, and the window can be two items wide | 107 | not yet |
+| 2026-12-31 | Gumps could only be dragged half off the screen | Up to 90% | 110 | not yet |
 
 ### To verify later
 
@@ -1034,6 +1042,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **The Assistant in the ☰ menu above View Scale 1.5 (97).** See if it scrolls sideways.
 - [ ] **The other buttons on the Windows page (99).** Only Journal and World Map were tried.
 - [ ] **All Bags on a real shard (102 to 107).** Whether 5 seconds is long enough for an answer, whether the shard lets nested bags be opened one a second, whether opening a bag reveals a hidden player, how it runs with several hundred items, and whether stacks and full bags are recognized when things are moved.
+- [ ] **Gumps at the edge (110).** Drag one 90% off each side and take hold of it again, also a small one like a macro button. Reopen one there, and have the server refresh one: it should stay.
 - [ ] **A real controller (109).** The player has a GameSir X2. See that up is up, that it doesn't walk by itself, that it cancels following, and that it stops when the controller is disconnected or the app is left.
 - [ ] **All Bags, never tried in its present form (107).** Moving several things at once, searching while choosing bags, a second finger while panning, a mouse, Android, and opening it instead of the backpack, which last worked in 105. On the iPad: that the joystick hides under it and comes back.
 
