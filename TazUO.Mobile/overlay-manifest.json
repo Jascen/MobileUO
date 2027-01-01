@@ -81,6 +81,11 @@
       "reason": "Dictionary references are not available in .NET Standard 2.1"
     },
     {
+      "path": "src/ClassicUO.Client/HtmlCrashLogGen.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "A phone can't open the crash report as a page in the browser, so it is kept as text"
+    },
+    {
       "path": "src/ClassicUO.Client/LegionScripting/LegionScripting.cs",
       "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
       "reason": "Python may be missing from the build; log a warning when preloading it fails instead of an unhandled error"

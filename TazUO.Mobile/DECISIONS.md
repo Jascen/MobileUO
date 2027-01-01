@@ -1015,6 +1015,20 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Choice:** the item database opens again after the player quits, in an overlay copy of `ItemDatabaseManager.cs`. `TazUOHost` closes the script variables with TazUO's own method for tests. Empty files left by this get their tables at the next start.
 - **Tested** on a Mac with `TazUO.dll` outside the game, switching between three servers: the DLL from before gave the player's error, the new one didn't. **Not tried** in the app or on Android.
 
+### 115. Crash reports can be copied or saved from the menu
+- **Problem:** after a crash TazUO asks the player to send the report, but on a phone there was no way to get it. TazUO writes it as a page in the temporary folder and opens that in the browser. The overlay skipped that on every phone, iOS too, and only logged it.
+- **Worse for a server's window that can't be read:** its error was only in that page, so it wasn't in the console either.
+- **Choice:** the report is plain text in `MobileUO-crash-report.txt`. **Copy Crash Report** and **Save Crash Report** are at the end of the menu at the top right, and only there once a report exists. Save uses the file picker that exports profiles.
+- **In the game** they are on the page **MobileUO** (98). Nothing there says that the report was copied, because the list closes.
+- **In the app's own folder,** not the server's: the menu must find it after a restart, before a server is chosen. TazUO still writes its own `crash.txt` in the server's `Logs`.
+- **The crashes of one run stay together,** because one can cause the next. The next run that crashes replaces them. The same error twice in a row is kept once, and the file starts over at about 100,000 characters.
+- **The whole report is also an error in MobileUO's console,** which leaves out lesser messages at first. With Show Error Details on, the console opens, as it does for other errors. So it now also opens for a server's window that can't be read.
+- **The two texts after a crash** now say where the report is, in English in every language.
+- **One more overlay copy,** `HtmlCrashLogGen.cs`. It is used from two namespaces, so a stand-in would have been needed in each.
+- **Not changed:** the page that compares a settings file changed by two programs still can't be opened on a phone.
+- **Tested** in the Unity editor, in the app's own scene, with made-up errors: the buttons are hidden until there is a report, Copy puts the whole file on the clipboard, a repeated error is kept once, an error from another thread is kept, the file starts over when it gets too long, and the new text after a crash is used.
+- **On the iPad** on 2027-01-01, in build 27, which had a button to throw an error inside the game: the crash was caught, and the file had the right error, app version, device and client version. That button is on no branch, and build 28 is the same without it. **Not confirmed:** Copy and Save on the iPad, both after a restart, and how the text looks in its window. **Not tried:** Android.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
@@ -1079,5 +1093,6 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **A real controller (109).** The player has a GameSir X2. See that up is up, that it doesn't walk by itself, that it cancels following, and that it stops when the controller is disconnected or the app is left.
 - [ ] **A real controller's buttons (111).** Use Change to give a button another action, and try Y beside LT + Y. Press each one on the page and see if its name is right, above all the triggers, the D-pad and pressing a stick. That one press is one button, not two. That an action runs in the game, also a script. On Android, that B doesn't also act as Back.
 - [ ] **All Bags, never tried in its present form (107).** Moving several things at once, searching while choosing bags, a second finger while panning, a mouse, Android, and opening it instead of the backpack, which last worked in 105. On the iPad: that the joystick hides under it and comes back.
+- [ ] **Crash reports on a phone (115).** Copy and save one on Android and on iOS, also after a restart, and see that the text after a crash fits its window. On the iPad, a crash is saved; the rest is open. On Android, nothing was tried.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.

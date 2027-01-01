@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System.Collections;
+using System.Collections.Generic;
 using DG.Tweening;
 using MobileUO;
 using PreferenceEnums;
@@ -23,6 +24,8 @@ public class MenuPresenter : MonoBehaviour
     private readonly List<OptionEnumView> optionEnumViews = new List<OptionEnumView>();
     
     private GameObject gameViewSizeOption;
+    private GameObject copyCrashReportButton;
+    private GameObject saveCrashReportButton;
     private bool menuOpened;
 
     void Awake()
@@ -78,6 +81,11 @@ public class MenuPresenter : MonoBehaviour
         showConsoleButtonGameObject.transform.SetAsLastSibling();
         TazUOClient.AddMenuButton("Show Console", () => showConsoleButtonGameObject.GetComponent<Button>().onClick.Invoke());
 
+        copyCrashReportButton = AddButton("Copy Crash Report", () => StartCoroutine(CopyCrashReport()));
+        saveCrashReportButton = AddButton("Save Crash Report", TazUOClient.SaveCrashReport);
+        TazUOClient.AddMenuButton("Copy Crash Report", () => StartCoroutine(CopyCrashReport()), () => TazUOClient.HasCrashReport);
+        TazUOClient.AddMenuButton("Save Crash Report", TazUOClient.SaveCrashReport, () => TazUOClient.HasCrashReport);
+
         clientRunner.SceneChanged += OnUoSceneChanged;
 
         //Options that are hidden by default
@@ -103,6 +111,10 @@ public class MenuPresenter : MonoBehaviour
         gameViewSizeOption.SetActive(TazUOClient.HasRoomAroundGame);
         // It would lie on top of the page, and the list has a Close button
         menuButton.targetGraphic.enabled = TazUOClient.IsMenuOpen == false;
+
+        var hasCrashReport = TazUOClient.HasCrashReport;
+        copyCrashReportButton.SetActive(hasCrashReport);
+        saveCrashReportButton.SetActive(hasCrashReport);
     }
 
     /// <param name="unavailable">Why TazUO can't use this setting, if it can't.</param>
@@ -123,6 +135,36 @@ public class MenuPresenter : MonoBehaviour
         var instance = Instantiate(optionEnumViewInstance.gameObject, optionEnumViewInstance.transform.parent).GetComponent<OptionEnumView>();
         optionEnumViews.Add(instance);
         return instance;
+    }
+
+    /// <summary>A button that looks like Show Console, below all that is in the list so far.</summary>
+    private GameObject AddButton(string label, UnityEngine.Events.UnityAction pressed)
+    {
+        // Without what makes the original show the console
+        var button = Instantiate(showConsoleButtonGameObject, showConsoleButtonGameObject.transform.parent);
+        foreach (var script in button.GetComponents<MonoBehaviour>())
+        {
+            if (script is Button == false && script is Graphic == false)
+            {
+                Destroy(script);
+            }
+        }
+
+        button.name = label;
+        button.GetComponentInChildren<Text>().text = label;
+        var click = new Button.ButtonClickedEvent();
+        click.AddListener(pressed);
+        button.GetComponent<Button>().onClick = click;
+        button.transform.SetAsLastSibling();
+        return button;
+    }
+
+    private IEnumerator CopyCrashReport()
+    {
+        var label = copyCrashReportButton.GetComponentInChildren<Text>();
+        label.text = TazUOClient.CopyCrashReport() ? "Copied" : "Couldn't Read It";
+        yield return new WaitForSecondsRealtime(2);
+        label.text = "Copy Crash Report";
     }
 
     private void AddHeader(string title)

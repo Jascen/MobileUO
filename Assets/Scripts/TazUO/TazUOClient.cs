@@ -89,9 +89,38 @@ namespace MobileUO
         public static void OpenMenu() => AppMenu.Open();
         public static void ClearMenu() => AppMenu.Clear();
         public static void AddMenuHeader(string title) => AppMenu.AddHeader(title);
-        public static void AddMenuButton(string label, Action pressed) => AppMenu.AddButton(label, pressed);
+        public static void AddMenuButton(string label, Action pressed, Func<bool> isShown = null) => AppMenu.AddButton(label, pressed, isShown);
         public static void AddMenuOption(OptionEnumView option, Func<bool> isShown = null) =>
             AppMenu.AddOption(option.Label, () => option.ValueText, option.UpdateValue, option.Unavailable, isShown);
+
+        /// <summary>Whether TazUO left a crash report, now or the last time the app ran.</summary>
+        public static bool HasCrashReport
+        {
+            get
+            {
+                CrashReports.Prepare();
+                return CrashReports.Any;
+            }
+        }
+
+        /// <summary>Puts the crash report on the clipboard. Returns false if it can't be read.</summary>
+        public static bool CopyCrashReport()
+        {
+            string report = HasCrashReport ? CrashReports.Read() : null;
+
+            if (string.IsNullOrEmpty(report))
+                return false;
+
+            GUIUtility.systemCopyBuffer = report;
+            return true;
+        }
+
+        /// <summary>Lets the player choose where to save the crash report.</summary>
+        public static void SaveCrashReport()
+        {
+            if (HasCrashReport)
+                NativeFilePicker.ExportFile(CrashReports.FilePath, saved => Debug.Log(saved ? "Saved the crash report" : "Didn't save the crash report"));
+        }
 
         private static void Connect()
         {

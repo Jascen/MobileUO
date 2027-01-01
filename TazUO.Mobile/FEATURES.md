@@ -106,7 +106,8 @@ What TazUO `5ea60c0d3` can do in MobileUO, from the code and the tests in [DECIS
 | Statistics in the title bar | Greyed out | There is no title bar |
 | Screenshots | Untested | TazUO's own only by a key, or on death. The phone's own always work |
 | Polls | Untested | The window opens. Voting would have reached the real poll |
-| Crash reports to TazUO | Greyed out | Reports go to MobileUO's error console |
+| Crash reports to TazUO | Greyed out | They aren't sent by themselves. See the next row |
+| Copy or save a crash report | Adapted | In the menu at the top right, once there is one, also after a restart. TazUO opens it in the browser. On the iPad a crash was saved; not tried on Android (115) |
 | Update check | Missing | The app is updated as an app |
 
 ## Assistant

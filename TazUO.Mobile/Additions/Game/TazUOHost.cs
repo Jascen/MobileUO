@@ -206,6 +206,8 @@ namespace ClassicUO
             if (IsRunning)
                 throw new InvalidOperationException("TazUO is already running.");
 
+            CrashReports.Prepare();
+
             var args = new System.Collections.Generic.List<string>
             {
                 "-uopath", options.UoFolder,

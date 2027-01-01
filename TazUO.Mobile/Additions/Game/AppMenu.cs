@@ -36,6 +36,7 @@ namespace ClassicUO
             Entries.Add(new Entry { Label = label, Value = value, Step = step, Unavailable = unavailable, IsShown = isShown });
 
         /// <summary>The list closes when it is pressed, because it shows something of the app's own.</summary>
-        public static void AddButton(string label, Action pressed) => Entries.Add(new Entry { Label = label, Pressed = pressed });
+        public static void AddButton(string label, Action pressed, Func<bool> isShown = null) =>
+            Entries.Add(new Entry { Label = label, Pressed = pressed, IsShown = isShown });
     }
 }
