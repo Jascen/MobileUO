@@ -1,5 +1,6 @@
 // MobileUO: makes TazUO's script editor usable with a finger and the on-screen keyboard. The code scrolls by itself,
-// so that the buttons stay in place, and the window shrinks to what the keyboard leaves of the screen.
+// so that the buttons stay in place, and the window shrinks to what the keyboard leaves of the screen. Beside it is a list
+// of the script API.
 
 using System;
 using System.Collections.Generic;
@@ -19,6 +20,7 @@ namespace ClassicUO
     internal static class TouchEditor
     {
         private const int Width = 780, Height = 580, Tab = 4, NoteSeconds = 4;
+        private const int PanelWidth = 270, CodeWidth = 400; // the least that is left of the code beside the panel
         private const float SelectAllGap = 0.3f; // in inches
 
         private static readonly FieldInfo Editor = Field(typeof(ScriptEditorWindow), "_editor"), Lines = Field(typeof(ScriptEditorWindow), "_lines"),
@@ -27,6 +29,8 @@ namespace ClassicUO
 
         private static readonly MethodInfo Deselect = typeof(TextBox).GetMethod("ResetSelection", BindingFlags.Instance | BindingFlags.NonPublic)
             ?? throw new MissingMethodException(nameof(TextBox), "ResetSelection");
+
+        private static readonly PropertyInfo SelectStart = Selection(nameof(TextBox.SelectStart)), SelectEnd = Selection(nameof(TextBox.SelectEnd));
 
         private static TextBox _typeIn; // asks for the keyboard without a tap on it
 
@@ -41,7 +45,12 @@ namespace ClassicUO
             public float? NoteUntil;
             public int? FullHeight; // while the keyboard takes part of it
             public Point Shown;
+            public ScriptApiPanel Api;
+            public bool Beside = true, Instead; // whether the panel is wanted where it fits beside the code, and where it takes its place
+            public bool IsWide;
         }
+
+        private static PropertyInfo Selection(string name) => typeof(TextBox).GetProperty(name) ?? throw new MissingMemberException(nameof(TextBox), name);
 
         private static FieldInfo Field(Type type, string name) =>
             type.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new MissingFieldException(type.Name, name);
@@ -69,7 +78,7 @@ namespace ClassicUO
                     return; // the script is too large, and TazUO closes the window again
 
                 Known.Add(window, parts = Rebuild(window, root));
-                root.Width = Math.Min(Width, width);
+                root.Width = Math.Min(Width + PanelWidth, width);
                 root.Height = Math.Min(Height, full);
             }
 
@@ -94,6 +103,11 @@ namespace ClassicUO
                 parts.FullHeight = null;
             }
 
+            PlacePanel(parts, window.Width);
+
+            if (!parts.Viewer.Visible)
+                return;
+
             // Wide enough to tap beside a short line
             var shown = new Point(parts.Viewer.ActualBounds.Width, parts.Viewer.ActualBounds.Height);
 
@@ -103,7 +117,7 @@ namespace ClassicUO
             parts.Shown = shown;
             parts.Editor.MinWidth = Math.Max(100, shown.X - parts.Lines.Bounds.Width - parts.Viewer.VerticalThumbWidth);
 
-            if (typing)
+            if (typing && parts.Editor.IsKeyboardFocused) // not for the panel's filter
                 Follow(parts);
         }
 
@@ -124,6 +138,7 @@ namespace ClassicUO
             buttons.Widgets.Add(new MyraButton("Indent", () => Edit(parts, () => Indent(editor))));
             buttons.Widgets.Add(new MyraButton("Outdent", () => Edit(parts, () => Outdent(editor))));
             buttons.Widgets.Add(parts.Done = new MyraButton("Done", () => window.CloseKeyboard()) { Visible = false });
+            buttons.Widgets.Add(new MyraButton("API", () => TogglePanel(parts)));
 
             // Away from the others: after it, one more tap can replace the whole script
             buttons.Widgets.Add(new MyraButton("Select All", () => SelectAll(editor)) { Margin = new Thickness((int)(SelectAllGap * MyraTouch.Inch), 2, 2, 2) });
@@ -133,8 +148,10 @@ namespace ClassicUO
             grid.AddRow();
             grid.AddRow(new Proportion(ProportionType.Fill));
             grid.AddColumn(new Proportion(ProportionType.Fill));
-            grid.AddWidget(buttons, 0, 0);
+            grid.AddColumn();
+            grid.AddWidget(buttons, 0, 0, colspan: 2);
             grid.AddWidget(parts.Viewer, 1, 0);
+            grid.AddWidget(parts.Api = new ScriptApiPanel(entry => InsertApi(parts, entry)) { Visible = false }, 1, 1);
             root.Props.Resize.ScrollerMode = ScrollViewerMode.None;
             root.Content = grid;
 
@@ -146,6 +163,60 @@ namespace ClassicUO
             CursorMoved.SetValue(editor, null);
             editor.CursorPositionChanged += (_, _) => Follow(parts);
             return parts;
+        }
+
+        private static void TogglePanel(Parts parts)
+        {
+            if (parts.IsWide)
+                parts.Beside = !parts.Beside;
+            else
+                parts.Instead = !parts.Instead;
+        }
+
+        // On a phone there is no room for both, so there the panel takes the place of the code until something is chosen
+        private static void PlacePanel(Parts parts, int width)
+        {
+            parts.IsWide = width >= PanelWidth + CodeWidth;
+            parts.Instead &= !parts.IsWide;
+            bool shown = parts.IsWide ? parts.Beside : parts.Instead;
+
+            // Its filter can't be typed in while it is hidden
+            if (!shown && parts.Api.Visible && parts.Api.Desktop?.FocusedKeyboardWidget is TextBox box && box != parts.Editor)
+                parts.Api.Desktop.FocusedKeyboardWidget = null;
+
+            parts.Api.Visible = shown;
+            parts.Viewer.Visible = !parts.Instead;
+            parts.Api.Width = parts.IsWide ? PanelWidth : null;
+            Grid.SetColumn(parts.Api, parts.IsWide ? 1 : 0);
+        }
+
+        // The first thing to fill in is selected, so that typing replaces it, and the keyboard opens for that
+        private static void InsertApi(Parts parts, ScriptApiList.Entry entry)
+        {
+            MyraInputBox editor = parts.Editor;
+            bool typing = parts.Done.Visible, wasCode = editor.IsKeyboardFocused;
+            parts.Instead = false;
+            parts.Viewer.Visible = true;
+
+            if (editor.SelectStart != editor.SelectEnd)
+                editor.OnKeyDown(Microsoft.Xna.Framework.Input.Keys.Back);
+
+            int start = editor.CursorPosition;
+            Insert(editor, start, entry.Code);
+            Deselect.Invoke(editor, null);
+
+            if (entry.PlaceholderLength > 0)
+            {
+                // The keyboard only deletes what is before the cursor
+                editor.CursorPosition = start + entry.PlaceholderStart + entry.PlaceholderLength;
+                SelectStart.SetValue(editor, start + entry.PlaceholderStart);
+                SelectEnd.SetValue(editor, editor.CursorPosition);
+            }
+
+            editor.Desktop.FocusedKeyboardWidget = editor;
+
+            if (entry.PlaceholderLength > 0 || typing && !wasCode)
+                _typeIn = editor;
         }
 
         private static void CloseKeyboard(this ScriptEditorWindow window) => MyraTouch.DesktopOf(window).FocusedKeyboardWidget = null;
