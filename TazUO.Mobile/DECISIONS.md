@@ -1005,7 +1005,7 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 ### 113. Starting again without closing the app froze or crashed
 - **Found on the iPad** on 2027-01-01, in build 24: after quitting to the server list, choosing a character again froze the app twice and crashed it once.
 - **Cause, from its crash reports:** no addresses left (`vm_map_enter` failed), with little ordinary memory in use. TazUO maps its game files, about 2.6 GB here, and never closes them, so the second start (84) mapped them all again: 5.3 GB. In the freezes the graphics thread had crashed while copying a texture, and Unity's crash handler never finished.
-- **Choice:** `TazUOHost` closes the files and gives back the 4096x4096 textures when the player quits. An overlay copy of `MMFileReader.cs` keeps a list of the open files. The textures are found through the five objects that own them, whose private field is looked up by name. If that fails after a TazUO update, TazUO stops at its start with an error that names it. A sixth owner would be missed.
+- **Choice:** `TazUOHost` closes the files and gives back the large textures (4096x4096 and 2048x2048) when the player quits. An overlay copy of `MMFileReader.cs` keeps a list of the open files. The textures are found through the five objects that own them, whose private field is looked up by name. If that fails after a TazUO update, TazUO stops at its start with an error that names it. A sixth owner would be missed.
 - **Reads in the background,** such as chunks and the world map, would crash on a closed file. Each read is counted, and a file goes away after the last one. Later reads get an ObjectDisposedException. This costs about 4 ns a read on a Mac.
 - **Tested** outside the game: 300 closes while six threads were reading, with nothing left mapped. The textures, also outside the game and with stand-ins for them: all of each owner's are freed, and owners that are missing or never had any are skipped. **Not confirmed** in the app yet, and not tried there with the textures freed this way.
 - **First made with** an overlay copy of `TextureAtlas.cs` too (commit b0e0d3a8, builds 25 to 28), taken out again for the same reason as in 112.
@@ -1072,6 +1072,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 | 2026-12-31 | A lock on every bag was too much | One option, Lock folding | 107 | not yet |
 | 2026-12-31 | Without hints, All Bags still kept their space, and it couldn't be made narrow | The list gets the space, and the window can be two items wide | 107 | not yet |
 | 2026-12-31 | Gumps could only be dragged half off the screen | Up to 90% | 110 | not yet |
+| 2027-01-01 | After quitting to the server list, choosing a character again froze the app twice and crashed it once | The game files and large textures are let go of when the player quits | 113 | not yet |
 
 ### To verify later
 
@@ -1097,6 +1098,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **A real controller (109).** The player has a GameSir X2. See that up is up, that it doesn't walk by itself, that it cancels following, and that it stops when the controller is disconnected or the app is left.
 - [ ] **A real controller's buttons (111).** Use Change to give a button another action, and try Y beside LT + Y. Press each one on the page and see if its name is right, above all the triggers, the D-pad and pressing a stick. That one press is one button, not two. That an action runs in the game, also a script. On Android, that B doesn't also act as Back.
 - [ ] **All Bags, never tried in its present form (107).** Moving several things at once, searching while choosing bags, a second finger while panning, a mouse, Android, and opening it instead of the backpack, which last worked in 105. On the iPad: that the joystick hides under it and comes back.
+- [ ] **Starting again without closing the app (112 to 114).** In a build after 28, quit to the server list and log in again several times, also to a second server and back. It shouldn't freeze or crash, with the world map open when quitting too. With the skill bar on, a changed skill should show one bar. The Item Database should find items on each server. On Android too, where the error of 114 was reported.
 - [ ] **Crash reports on a phone (115).** Copy and save one on Android and on iOS, also after a restart, and see that the text after a crash fits its window. On the iPad, a crash is saved; the rest is open. On Android, nothing was tried.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.

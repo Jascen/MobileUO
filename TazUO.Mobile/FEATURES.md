@@ -128,7 +128,7 @@ What TazUO `5ea60c0d3` can do in MobileUO, from the code and the tests in [DECIS
 | Hotkeys | Untested | The pages can be used, but need a real keyboard or a controller (111) |
 | Filters: journal, sounds, music, seasons, graphics | Untested | Their pages open |
 | Friends list | Untested | Its page opens |
-| Item database | Untested | Its page opens. After quitting to the server list twice, the last items seen may be missing (84) |
+| Item database | Untested | Its page opens. Going to a second server broke it until the app was closed. Solved outside the game, not tried in the app (114) |
 | Pathfinding, HUD and spell indicator pages | Untested | They open |
 | Game scale | Greyed out | View Scale in MobileUO's menu does this |
 | Title bar page | Greyed out | There is no title bar |
@@ -180,7 +180,7 @@ What TazUO `5ea60c0d3` can do in MobileUO, from the code and the tests in [DECIS
 | TazUO's top bar | Adapted | Hidden. Its buttons are on the ☰ menu's **Windows** page (99) |
 | Menu for the Assistant, Options, scripts, controller buttons and MobileUO's settings | Works | MobileUO's top right button, in the game. The chosen window fills the screen (97, 98) |
 | All Bags: every bag in one window, with one search | Works | On the ☰ menu's **Windows** page. The player opens or ticks what is a bag, and it loads those by itself, shows the progress and what failed, and remembers what was in them. Things are moved by holding and dragging them, or with **Move to...**, also several at once. Can open instead of the backpack (102 to 107) |
-| Server list | Works, iPad | Going from one server to another without closing the app was tried in the iPad simulator |
+| Server list | Works, iPad | Going from one server to another without closing the app was tried in the iPad simulator. On the iPad, starting again froze or crashed in build 24. The fix isn't confirmed there yet (113) |
 | Downloading game files | Untested | Not tried again with the new client. Files that are there are used |
 | Deleting server files | Works | Keeps the characters' settings, the backup and scripts |
 | Joystick: size, place, opacity, thresholds | Works, iPad in part | |
