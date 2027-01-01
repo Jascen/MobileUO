@@ -434,6 +434,7 @@ namespace ClassicUO
             TileMarkerManager.Reset();
             FriendliesSQLManager.Instance.Dispose();
             GumpPositionSQLManager.Instance.Dispose();
+            LegionScripting.PersistentVars.ResetForTesting(); // closes it; the next use opens the next server's
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); // these hold the files open
             _stopped = true;
         }

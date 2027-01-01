@@ -665,7 +665,7 @@ Measured in the simulators, so the graphics part was drawn by the Mac.
 - **Found by testing: the second start failed** with "Thread name can only be set once". TazUO names its main thread at each start. `Main.cs` in the overlay now does that only the first time.
 - **Found by reading: the login would have gone to the next server.** A server without a settings file was given the ones in memory, with the last account and its saved password. `TazUOHost` now empties them when the player quits.
 - **Also let go of:** map tile markers (`TileMarkerManager.cs`, a new overlay copy, because they would have been saved into the next server's file), and the databases of friends and window positions.
-- **Left:** the item database counts itself as closed after the first quit. After a second quit in one run, the last few items seen may not be in it.
+- **The item database** counted itself as closed after the first quit, and had no table on a second server. Solved in 114.
 
 ### 85. MobileUO's joystick, buttons and menu are used, not TazUO's or the test app's
 - **Joystick:** MobileUO's own, with the player's size, place, opacity and thresholds. It tells TazUO's touch layer where it is and how far it is pushed. A large TazUO window hides it.
@@ -1008,6 +1008,12 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Choice:** `TazUOHost` closes the files and gives back the 4096x4096 textures when the player quits. Overlay copies of `MMFileReader.cs` and `TextureAtlas.cs` keep a list of what is open.
 - **Reads in the background,** such as chunks and the world map, would crash on a closed file. Each read is counted, and a file goes away after the last one. Later reads get an ObjectDisposedException. This costs about 4 ns a read on a Mac.
 - **Tested** outside the game: 300 closes while six threads were reading, with nothing left mapped. **Not tried** in the app yet.
+
+### 114. "no such table: Items" on a second server
+- **Reported by an Android player:** `Failed to batch fetch custom names: SQLite Error 1: 'no such table: Items'`.
+- **Cause:** the item database makes its table once for as long as the app runs, but each server has a folder of its own (84). On a second server without an `items.db`, SQLite made an empty one, and everything in it failed until the app was closed. The variables that scripts save (`legionvars.db`) had the same problem.
+- **Choice:** the item database opens again after the player quits, in an overlay copy of `ItemDatabaseManager.cs`. `TazUOHost` closes the script variables with TazUO's own method for tests. Empty files left by this get their tables at the next start.
+- **Tested** on a Mac with `TazUO.dll` outside the game, switching between three servers: the DLL from before gave the player's error, the new one didn't. **Not tried** in the app or on Android.
 
 ## Found by playing on the iPad
 
