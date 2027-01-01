@@ -33,7 +33,7 @@
     {
       "path": "src/ClassicUO.Client/Game/Map/Map.cs",
       "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
-      "reason": "A world map picture cut short when the app is killed was used for good"
+      "reason": "A world map picture cut short when the app is killed was used for good; a load left waiting failed when the player quit to the server list"
     },
     {
       "path": "src/ClassicUO.Client/Game/UI/Controls/ContextMenuControl.cs",

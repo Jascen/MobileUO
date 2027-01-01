@@ -757,6 +757,10 @@ namespace ClassicUO.Game.Map
                     _mapPngGenerating = 0;
                     return null;
                 }
+                catch (NullReferenceException) when (Client.Game?.UO?.World != world)
+                {
+                    return null; // MobileUO: the player quit to the server list while this waited its turn
+                }
             }
         }
 

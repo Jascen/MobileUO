@@ -1000,14 +1000,14 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Choice:** `TazUOHost` clears the list of skill listeners when the player quits to the server list, and the next login adds its own. The list is private, so it is looked up by name. If that fails after a TazUO update, TazUO stops at its start with an error that names it.
 - **First tried:** an overlay copy of `PlayerMobile.cs`, in which the player stopped listening when it was destroyed. Builds 25 to 28 have that one. It was taken out again: copying the whole file felt overly aggressive for a guard that only MAY be needed, especially because only one player could reproduce the crash.
 - **Not covered:** logging in again without quitting still leaves the old player listening, as in TazUO on a desktop. At worst that should mean extra skill bars.
-- **Tested** with `TazUO.dll` outside the game: a listener hears nothing after the quit, and works when added again. **Not tried** in the app yet, and we haven't reproduced the crash.
+- **Tested** with `TazUO.dll` outside the game: a listener hears nothing after the quit, and works when added again. **On the iPad** on 2027-01-01, in build 29, the player went between two servers several times. The app didn't crash, but the error console opened with a null reference, probably the one of 118. We never reproduced the crash, so this doesn't prove its cause.
 
 ### 113. Starting again without closing the app froze or crashed
 - **Found on the iPad** on 2027-01-01, in build 24: after quitting to the server list, choosing a character again froze the app twice and crashed it once.
 - **Cause, from its crash reports:** no addresses left (`vm_map_enter` failed), with little ordinary memory in use. TazUO maps its game files, about 2.6 GB here, and never closes them, so the second start (84) mapped them all again: 5.3 GB. In the freezes the graphics thread had crashed while copying a texture, and Unity's crash handler never finished.
 - **Choice:** `TazUOHost` closes the files and gives back the large textures (4096x4096 and 2048x2048) when the player quits. An overlay copy of `MMFileReader.cs` keeps a list of the open files. The textures are found through the five objects that own them, whose private field is looked up by name. If that fails after a TazUO update, TazUO stops at its start with an error that names it. A sixth owner would be missed.
 - **Reads in the background,** such as chunks and the world map, would crash on a closed file. Each read is counted, and a file goes away after the last one. Later reads get an ObjectDisposedException. This costs about 4 ns a read on a Mac.
-- **Tested** outside the game: 300 closes while six threads were reading, with nothing left mapped. The textures, also outside the game and with stand-ins for them: all of each owner's are freed, and owners that are missing or never had any are skipped. **Not confirmed** in the app yet, and not tried there with the textures freed this way.
+- **Tested** outside the game: 300 closes while six threads were reading, with nothing left mapped. The textures, also outside the game and with stand-ins for them: all of each owner's are freed, and owners that are missing or never had any are skipped. **On the iPad** on 2027-01-01, in build 29, the player went between two servers several times. The app didn't crash, but the error console opened with a null reference, probably the one of 118. Before that, not tried in the app with the textures freed this way.
 - **First made with** an overlay copy of `TextureAtlas.cs` too (commit b0e0d3a8, builds 25 to 28), taken out again for the same reason as in 112.
 - **The copy of `MMFileReader.cs` stays:** threads in the background read the map files, and the app can crash if one is closed during a read, so the check has to be inside the read itself. A class of our own can't add it, because `UOFileUop` is sealed. Leaving only the maps open would still use up addresses with every restart.
 
@@ -1017,7 +1017,7 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Choice:** when the player quits, `TazUOHost` resets the two private fields in which the item database keeps that it was opened and closed, so the next login opens it as if for the first time. They are looked up by name. If that fails after a TazUO update, TazUO stops at its start with an error that names the field. The script variables are closed with TazUO's own method for tests. Empty files left by this get their tables at the next start.
 - **First made as** an overlay copy of `ItemDatabaseManager.cs` (commit f24560f0), and taken out again for the same reason as in 112: it copied 766 lines to change about 11.
 - **Given up with the copy:** it stopped a save or cleanup still waiting in the background when the player quit. Now one could run just after. At worst that should be a logged error, or a few items in the next server's database, under the name of their own server.
-- **Tested** on a Mac with `TazUO.dll` outside the game, with four visits to three servers: without the reset the second server gave the player's error, with it each server got its table and its last item was saved at every quit. **Not tried** in the app or on Android.
+- **Tested** on a Mac with `TazUO.dll` outside the game, with four visits to three servers: without the reset the second server gave the player's error, with it each server got its table and its last item was saved at every quit. **On the iPad** on 2027-01-01, in build 29, the player went between two servers several times. The app didn't crash, but the error console opened with a null reference, probably the one of 118. **Not tried** on Android, where the error was reported.
 
 ### 115. Crash reports can be copied or saved from the menu
 - **Problem:** after a crash TazUO asks the player to send the report, but on a phone there was no way to get it. TazUO writes it as a page in the temporary folder and opens that in the browser. The overlay skipped that on every phone, iOS too, and only logged it.
@@ -1046,6 +1046,14 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Choice:** its `Directory.Build.props` puts both folders in `Library/MP3Sharp`, which Unity and git leave alone.
 - **Folders from before stay** until they are deleted by hand.
 - **Tested** by building copies with `dotnet`: before, 35 files and folders appeared in `Assets`; after, none. **Not tried** in an IDE or with Unity.
+
+### 118. Quitting while the world map waits to load no longer shows an error
+- **Found on the iPad** on 2027-01-01, in build 29: while going between two servers the error console opened with a null reference. The app went on. The player didn't keep the stack trace, so this is the likely cause and not a certain one.
+- **Cause:** the first time on a server, the world map draws its picture in the background. A second load can be waiting for that. If the player quits to the server list meanwhile, it gets its turn when `Client.Game` is gone, and fails on its first line.
+- **Choice:** `GenerateMapPng` in `Map.cs` gives up quietly on a null reference if the world it was started for is no longer the current one. In the same world it is still reported. `Map.cs` was in the overlay already, so this copies nothing new.
+- **The old map isn't drawn.** The next login has a new world, which starts a load of its own.
+- **Left as it is:** the log still says "Failed to generate map PNG", which doesn't open the console.
+- **Tested** in the Unity editor against the stand-in shard, going between two servers six times with a load held back until after each quit: six null references without the fix, none with it. A login after that drew its map. **Not tried** on the iPad or on Android.
 
 ## Found by playing on the iPad
 
@@ -1086,7 +1094,8 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 | 2026-12-31 | A lock on every bag was too much | One option, Lock folding | 107 | not yet |
 | 2026-12-31 | Without hints, All Bags still kept their space, and it couldn't be made narrow | The list gets the space, and the window can be two items wide | 107 | not yet |
 | 2026-12-31 | Gumps could only be dragged half off the screen | Up to 90% | 110 | not yet |
-| 2027-01-01 | After quitting to the server list, choosing a character again froze the app twice and crashed it once | The game files and large textures are let go of when the player quits | 113 | not yet |
+| 2027-01-01 | After quitting to the server list, choosing a character again froze the app twice and crashed it once | The game files and large textures are let go of when the player quits | 113 | build 29: no crash, but see the next row |
+| 2027-01-01 | The error console opened with a null reference while going between two servers | A world map load left waiting gives up when the player quits | 118 | not yet |
 
 ### To verify later
 
@@ -1112,7 +1121,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **A real controller (109).** The player has a GameSir X2. See that up is up, that it doesn't walk by itself, that it cancels following, and that it stops when the controller is disconnected or the app is left.
 - [ ] **A real controller's buttons (111).** Use Change to give a button another action, and try Y beside LT + Y. Press each one on the page and see if its name is right, above all the triggers, the D-pad and pressing a stick. That one press is one button, not two. That an action runs in the game, also a script. On Android, that B doesn't also act as Back.
 - [ ] **All Bags, never tried in its present form (107).** Moving several things at once, searching while choosing bags, a second finger while panning, a mouse, Android, and opening it instead of the backpack, which last worked in 105. On the iPad: that the joystick hides under it and comes back.
-- [ ] **Starting again without closing the app (112 to 114).** In a build after 28, quit to the server list and log in again several times, also to a second server and back. It shouldn't freeze or crash, with the world map open when quitting too. With the skill bar on, a changed skill should show one bar. The Item Database should find items on each server. On Android too, where the error of 114 was reported.
+- [ ] **Starting again without closing the app (112 to 114, 118).** In build 29 on the iPad, changing servers didn't crash, but the console showed a null reference, probably the one of 118. In a build with that fix, quit to the server list and log in again several times, also to a second server and back. It shouldn't freeze or crash, with the world map open when quitting too. With the skill bar on, a changed skill should show one bar. The Item Database should find items on each server. On Android too, where the error of 114 was reported.
 - [ ] **Crash reports on a phone (115).** Copy and save one on Android and on iOS, also after a restart, and see that the text after a crash fits its window. On the iPad, a crash is saved; the rest is open. On Android, nothing was tried.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.
