@@ -25,6 +25,7 @@ jobs:
     outputs: 
       baseVersionNumber: ${{ steps.version.outputs.baseVersionNumber }}
       fullVersionNumber: ${{ steps.version.outputs.fullVersionNumber }}
+      changes: ${{ steps.changes.outputs.changes }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,6 +38,16 @@ jobs:
           version=$(cat Assets/Scripts/VersionNumber.txt | tr -d '\n')
           echo "baseVersionNumber=$version" >> $GITHUB_OUTPUT
           echo "fullVersionNumber=${version}+${{ github.run_number }}" >> $GITHUB_OUTPUT
+      # For MemenTazUO's release and Discord message. Starts at HEAD^, so that a run started again skips its own tag
+      - name: List the commit titles since the last MemenTazUO release
+        id: changes
+        run: |
+          if prev=$(git describe --tags --abbrev=0 --match 'MemenTazUO-v*' HEAD^); then
+            changes=$(git log --no-merges --reverse --format='- %s' "$prev..HEAD")
+          else
+            changes=$(git log --no-merges --reverse -10 --format='- %s')
+          fi
+          printf 'changes<<END_OF_CHANGES\n%s\nEND_OF_CHANGES\n' "$changes" >> $GITHUB_OUTPUT
   # Needs no secrets, so it also runs for pull requests from forks
   buildTazUO:
     name: Check and build TazUO.dll
@@ -283,10 +294,22 @@ jobs:
           WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           RESULT: ${{ needs.buildForAllSupportedPlatforms.result }}
           VERSION: ${{ needs.getVersionNumber.outputs.fullVersionNumber }}
+          CHANGES: ${{ needs.getVersionNumber.outputs.changes }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        # Discord refuses more than 2000 characters, and a title must not be able to ping anyone
         run: |
           [ -n "$WEBHOOK" ] || exit 0
-          jq -n --arg content "MemenTazUO $VERSION, Android build: $RESULT. $RUN" '{content: $content}' |
+          content="MemenTazUO $VERSION, Android build: $RESULT. $RUN"
+          if [ -n "$CHANGES" ]; then
+            content="$content
+
+          Changes since the last release:
+          $CHANGES"
+          fi
+          jq -n --arg content "$content" '{
+            content: (if ($content | length) > 1900 then $content[:1900] + "…" else $content end),
+            allowed_mentions: {parse: []}
+          }' |
             curl --fail --silent --show-error -H "Content-Type: application/json" -d @- "$WEBHOOK"
   # A public download of the Android app, marked as a pre-release. Apart from the origin's own releases below
   releaseMemenTazUO:
@@ -319,6 +342,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.getVersionNumber.outputs.fullVersionNumber }}
+          CHANGES: ${{ needs.getVersionNumber.outputs.changes }}
           SOURCE: ${{ github.server_url }}/${{ github.repository }}/tree/${{ github.sha }}
         run: |
           tag="MemenTazUO-v$VERSION"
@@ -331,6 +355,9 @@ jobs:
           git tag --force "$tag"
           git push origin "refs/tags/$tag"
           gh release create "$tag" "$apk" --verify-tag --prerelease --title "MemenTazUO v$VERSION" --notes "Android test build. Download the .apk file below and open it on your phone.
+
+          ## What's new
+          $CHANGES
 
           Source code: $SOURCE"
   release:

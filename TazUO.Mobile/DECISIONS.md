@@ -1033,6 +1033,14 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Tested** in the Unity editor, in the app's own scene, with made-up errors: the buttons are hidden until there is a report, Copy puts the whole file on the clipboard, a repeated error is kept once, an error from another thread is kept, the file starts over when it gets too long, and the new text after a crash is used.
 - **On the iPad** on 2027-01-01, in build 27, which had a button to throw an error inside the game: the crash was caught, and the file had the right error, app version, device and client version. That button is on no branch, and build 28 is the same without it. **Not confirmed:** Copy and Save on the iPad, both after a restart, and how the text looks in its window. **Not tried:** Android.
 
+### 116. Releases and Discord say what changed
+- **Problem:** a MemenTazUO release and its Discord message only had the version, so nobody could see what was new.
+- **Choice:** `tazuoBuild.yml` lists the titles of the commits since the last `MemenTazUO-v*` tag, oldest first, without merges. Without such a tag it takes the last ten.
+- **So every commit title on `mementazuo` is public** in the next release, as it is written.
+- **A run that is started again** has already tagged its own commit. The search starts one commit earlier, so the list does not come out empty.
+- **Discord** refuses more than 2000 characters, so its message is cut at 1900. Titles in it can't ping anyone.
+- **Tested** on a Mac with the steps taken out of the file: the seven titles since 2.0.3+9 were listed, no titles leaves the old message, and 200 long ones are cut. Nothing was sent. **Not tried** on GitHub yet.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
