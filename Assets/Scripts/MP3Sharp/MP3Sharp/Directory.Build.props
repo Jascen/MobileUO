@@ -1,4 +1,9 @@
 ﻿<Project>
+  <!-- MobileUO: keep IDE build output out of Assets, otherwise Unity compiles the generated AssemblyInfo.cs -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)../../../../Library/MP3Sharp/obj/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)../../../../Library/MP3Sharp/bin/</BaseOutputPath>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.*" PrivateAssets="All" />
   </ItemGroup>

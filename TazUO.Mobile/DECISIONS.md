@@ -1041,6 +1041,12 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Discord** refuses more than 2000 characters, so its message is cut at 1900. Titles in it can't ping anyone.
 - **Tested** on a Mac with the steps taken out of the file: the seven titles since 2.0.3+9 were listed, no titles leaves the old message, and 200 long ones are cut. Nothing was sent. **Not tried** on GitHub yet.
 
+### 117. Building MP3Sharp in an IDE no longer breaks Unity
+- **Problem:** an IDE that opens `MP3Sharp.csproj` writes `obj` and `bin` beside it, inside `Assets`. Unity then compiles the generated `AssemblyInfo.cs` too and stops with duplicate attributes. This happened in the `tazuo-final` checkout.
+- **Choice:** its `Directory.Build.props` puts both folders in `Library/MP3Sharp`, which Unity and git leave alone.
+- **Folders from before stay** until they are deleted by hand.
+- **Tested** by building copies with `dotnet`: before, 35 files and folders appeared in `Assets`; after, none. **Not tried** in an IDE or with Unity.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
