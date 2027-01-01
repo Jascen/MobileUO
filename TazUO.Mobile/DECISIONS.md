@@ -1074,7 +1074,7 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Not there:** what the returned objects have, such as `API.Player.Hits`, the values of `API.Notoriety` and the like, optional parameters, and suggestions while typing.
 - **Known:** in a very narrow window with the keyboard open, **Select All** is cut off at the edge.
 - **Found while testing:** the rows that the filter hides still took up their spacing, so what was left began below a gap. Clearing the filter gave the focus back to the game, so typing went to the chat.
-- **Tested** in the iPhone and iPad simulators, by script: filtering, no matches, clearing, choosing at the cursor, in the middle of a line and over a selection, hiding the panel, a narrow window, and saving. With real taps and the on-screen keyboard on the iPad: filter, choose, and type over the parameter. 60 frames a second, also with a script of 900 lines. **On the iPad** since 2027-01-01, in build 31: it starts, but the panel wasn't tried there yet. **Not tried** on Android.
+- **Tested** in the iPhone and iPad simulators, by script: filtering, no matches, clearing, choosing at the cursor, in the middle of a line and over a selection, hiding the panel, a narrow window, and saving. With real taps and the on-screen keyboard on the iPad: filter, choose, and type over the parameter. 60 frames a second, also with a script of 900 lines. **On the iPad** on 2027-01-01, in build 31: the player tried it briefly and it worked fine. **Not tried** on Android.
 
 ## Found by playing on the iPad
 
@@ -1145,6 +1145,6 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **Starting again without closing the app (112 to 114, 118).** In build 29 on the iPad, changing servers didn't crash, but the console showed a null reference, probably the one of 118. In a build with that fix, quit to the server list and log in again several times, also to a second server and back. It shouldn't freeze or crash, with the world map open when quitting too. With the skill bar on, a changed skill should show one bar. The Item Database should find items on each server. On Android too, where the error of 114 was reported.
 - [ ] **Saving a script on Android (119).** Change a script, save, and open it again, also after a restart. The chat should say "Saved" and its name.
 - [ ] **Crash reports on a phone (115).** Copy and save one on Android and on iOS, also after a restart, and see that the text after a crash fits its window. On the iPad, a crash is saved; the rest is open. On Android, nothing was tried.
-- [ ] **The API panel in the script editor (120)** on the iPad and on Android: filtering and choosing with a finger, and typing over a parameter.
+- [ ] **The API panel in the script editor (120)** on Android: filtering and choosing with a finger, and typing over a parameter. On the iPad it worked for the player in a brief try on 2027-01-01.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.
