@@ -255,10 +255,35 @@ namespace System.IO
             /// <summary>Replaces an existing file in one step, so a reader never sees it missing.</summary>
             public static void Move(string sourceFileName, string destFileName, bool overwrite)
             {
-                if (overwrite && File.Exists(destFileName))
-                    File.Replace(sourceFileName, destFileName, null);
-                else
+                if (!overwrite || !File.Exists(destFileName))
+                {
                     File.Move(sourceFileName, destFileName);
+                    return;
+                }
+
+                try
+                {
+                    File.Replace(sourceFileName, destFileName, null);
+                }
+                catch (IOException) when (File.Exists(sourceFileName))
+                {
+                    // Replace can't go from one storage to another, and on Android the temporary folder is on a different one
+                    // than the player's files. So the copying is done beside the old file, which stays whole until the end.
+                    string beside = destFileName + ".new";
+
+                    try
+                    {
+                        File.Copy(sourceFileName, beside, true);
+                        File.Replace(beside, destFileName, null);
+                    }
+                    catch
+                    {
+                        File.Delete(beside);
+                        throw;
+                    }
+
+                    File.Delete(sourceFileName);
+                }
             }
         }
 

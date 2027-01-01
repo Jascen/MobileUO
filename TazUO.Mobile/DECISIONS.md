@@ -58,7 +58,7 @@ What broke, what was chosen, and why. Newest entries go at the end of each miles
 ### 11. Add newer .NET methods as extension members
 - **Problem:** the last compile errors were mostly single methods .NET Standard 2.1 lacks, such as `File.Move(…, overwrite)`, `Enum.GetValues<T>()`, `Environment.ProcessId` and `Stream.ReadExactly`.
 - **Choice:** C# 14 extension members in `Additions/StandIns/NewerDotNetMethods.cs`. TazUO's calls compile unchanged.
-- **Detail:** `File.Move` with overwrite uses `File.Replace`, so the old file is never missing partway through.
+- **Detail:** `File.Move` with overwrite uses `File.Replace`, so the old file is never missing partway through. Between two storages that fails; see 119.
 - **Exception:** `AtomicFile` needed an overlay copy, because an extension can't add a `StreamWriter` constructor. That makes five overlay files.
 
 ### 12. Make the DLL opt-in for Unity assemblies
@@ -1055,6 +1055,13 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Left as it is:** the log still says "Failed to generate map PNG", which doesn't open the console.
 - **Tested** in the Unity editor against the stand-in shard, going between two servers six times with a load held back until after each quit: six null references without the fix, none with it. A login after that drew its map. **Not tried** on the iPad or on Android.
 
+### 119. Saving a script works on Android
+- **Reported by an Android player:** Save in the script editor doesn't keep the changes.
+- **Cause:** TazUO writes the script to the temporary folder and moves it over the old one. Our stand-in for that move (11) used `File.Replace`, which can't go from one storage to another. On Android the temporary folder is in the app's private storage and the scripts are on the shared one, so every save of an existing script failed and the old one stayed. The error was only in the chat, which the editor can cover. On iOS both are on the same storage.
+- **Choice:** if `File.Replace` fails, the stand-in copies the new file beside the old one and replaces it from there. The old script is never missing or half written. No TazUO file was copied.
+- **Also covers** saving in the script constants window, and every other place where TazUO moves a file over another.
+- **Tested** on a Mac with the built `TazUO.dll` in Unity's Mono, with the script on a second disk: `File.Replace` alone gave "Cross-device link" and left the old text, the new stand-in saves it and leaves nothing behind. On one disk it works as before. Unity's source for phones has the same limit. **Not tried** on an Android phone.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
@@ -1122,6 +1129,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **A real controller's buttons (111).** Use Change to give a button another action, and try Y beside LT + Y. Press each one on the page and see if its name is right, above all the triggers, the D-pad and pressing a stick. That one press is one button, not two. That an action runs in the game, also a script. On Android, that B doesn't also act as Back.
 - [ ] **All Bags, never tried in its present form (107).** Moving several things at once, searching while choosing bags, a second finger while panning, a mouse, Android, and opening it instead of the backpack, which last worked in 105. On the iPad: that the joystick hides under it and comes back.
 - [ ] **Starting again without closing the app (112 to 114, 118).** In build 29 on the iPad, changing servers didn't crash, but the console showed a null reference, probably the one of 118. In a build with that fix, quit to the server list and log in again several times, also to a second server and back. It shouldn't freeze or crash, with the world map open when quitting too. With the skill bar on, a changed skill should show one bar. The Item Database should find items on each server. On Android too, where the error of 114 was reported.
+- [ ] **Saving a script on Android (119).** Change a script, save, and open it again, also after a restart. The chat should say "Saved" and its name.
 - [ ] **Crash reports on a phone (115).** Copy and save one on Android and on iOS, also after a restart, and see that the text after a crash fits its window. On the iPad, a crash is saved; the rest is open. On Android, nothing was tried.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.
