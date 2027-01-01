@@ -3,6 +3,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 using System.Text.Json;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -39,6 +40,10 @@ namespace ClassicUO
         private const float UsualScale = 1.25f; // MobileUO's own default for its View Scale
         private const int ScriptTime = 8; // milliseconds of a frame, of the 16 there are, until which scripts are answered
         private const int RoomyHeight = 700; // from here a game window smaller than the screen makes sense
+
+        // Only EventSink itself can clear its event otherwise
+        private static readonly FieldInfo SkillListeners = typeof(EventSink).GetField(nameof(EventSink.SkillValueChangedEvent), BindingFlags.Static | BindingFlags.NonPublic)
+            ?? throw new MissingFieldException(nameof(EventSink), nameof(EventSink.SkillValueChangedEvent));
 
         private static UnityInput _input;
         private static float? _newGameViewSize;
@@ -413,6 +418,7 @@ namespace ClassicUO
         private static void ForgetServer()
         {
             Settings.GlobalSettings = new Settings(); // a server without settings yet would be given this one's, with the account
+            SkillListeners.SetValue(null, null); // players never stop listening, and would show skill bars in a world that is gone
             TileMarkerManager.Reset();
             FriendliesSQLManager.Instance.Dispose();
             GumpPositionSQLManager.Instance.Dispose();

@@ -994,6 +994,14 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Triggers** are buttons 10 and 11 on iOS. On Android they and the D-pad can be axes, so those have axes of their own in `InputManager.asset`. While the D-pad is held, the left stick doesn't walk, since some controllers report one as the other.
 - **Tested** in the Unity editor against the stand-in shard, with made up presses (`hold LT + Y` in `TazUOGame.cs`): choosing and clearing, a spell, skill, item, weapon ability, macro and outfit, LT beside LT + Y, a restart, leaving the app, typing, the open menu, walking meanwhile, Start and the sticks. A script was started, but Python isn't in the editor's build, so none ran. **Not tried:** any real controller, iOS, Android and the axes there, TazUO's own hotkeys with a controller, giving a button another action with Change, Y with an action of its own beside LT + Y, the line "Last pressed", which only shows with a controller connected, and a tap on the greyed out setting to read its new reason.
 
+### 112. The skill bar crashed after going back into the game
+- **Reported by a player:** a NullReferenceException in `SkillProgressBar.BuildGump` when a skill changed.
+- **Cause, found by reading:** each `PlayerMobile` listens for skill changes and never stopped. Quitting to the server list and starting again (84) makes a new `World`, but the old player still asked for a bar in the old one, which has no player.
+- **Choice:** `TazUOHost` clears the list of skill listeners when the player quits to the server list, and the next login adds its own. The list is private, so it is looked up by name. If that fails after a TazUO update, TazUO stops at its start with an error that names it.
+- **First tried:** an overlay copy of `PlayerMobile.cs`, in which the player stopped listening when it was destroyed. Builds 25 to 28 have that one. It was taken out again: copying the whole file felt overly aggressive for a guard that only MAY be needed, especially because only one player could reproduce the crash.
+- **Not covered:** logging in again without quitting still leaves the old player listening, as in TazUO on a desktop. At worst that should mean extra skill bars.
+- **Tested** with `TazUO.dll` outside the game: a listener hears nothing after the quit, and works when added again. **Not tried** in the app yet, and we haven't reproduced the crash.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
