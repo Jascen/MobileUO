@@ -354,7 +354,7 @@ Still open from decision 45: interface text is slightly soft. It is readable on 
 - **Need keys:** hold Tab, Shift, Alt or Ctrl for something, WASD, assigning hotkeys, opening chat with Enter, turning keys off. The on-screen keyboard only types text.
 - **Need a desktop window:** VSync, full screen, borderless, slower or silent in the background, a separate mouse thread.
 - **Already in MobileUO's menu:** global scaling (View Scale) and the full size viewport (Game View Size). Their reasons point there. The other viewport settings are greyed out on phones only, where the game always fills the screen.
-- **Not in this app yet:** voice to text and controllers. Neither was tried; take them off the list with the feature.
+- **Not in this app yet:** voice to text, and most of what a controller does (its left stick walks, see 109). Take them off the list with the feature.
 - **Crash reports:** TazUO's source has no address to send them to, so the setting does nothing in a build of our own.
 - **Myra stays as it is.** Its own slider ignores being disabled, but TazUO uses one of its own that doesn't. Only the reason needed something new: a cover on top of the setting.
 - **Near misses:** a tap on a greyed out setting went to the nearest working one and changed it. It now stays where it landed.
@@ -966,6 +966,15 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **App size:** about 13 MB of libraries and 4.7 MB of zip before the app is compressed; about 16 MB more once unpacked.
 - **Tested** on a Mac: packing, a damaged download, unpacking (new, again, after an older one, without Python), the check with and without Python, and that everything compiles. **Not tried:** an Android build, anything on an Android phone, and iOS since the calls are generated.
 
+### 109. A controller's left stick walks
+- **Choice:** `ControllerStick.cs` reads the stick through Unity's current input, and it goes the same way as the joystick on the screen: same eight directions, run threshold and "cancels follow". If both are pushed, the one on the screen wins. The controller also walks while a window covers that one.
+- **Axes of their own** in `InputManager.asset`, because Unity's "Horizontal" and "Vertical" are also the arrow keys.
+- **Dead zone:** at least 0.24, as in XNA, because a stick rarely rests at 0. MobileUO's setting can only enlarge it.
+- **Disconnecting, or leaving the app,** stops the character. The stick then has to be let go once before it counts again, in case Unity still reports the last push.
+- **TazUO's controller setting is turned on in every profile.** The joystick on the screen needs it too, and a profile made on a computer with it off would have left no way to walk or to turn it on again. It stays greyed out, with a new reason.
+- **Not in this step:** buttons, triggers and the right stick. This replaces what 53 says about controllers.
+- **Tested** in the Unity editor against the stand-in shard, with pushes made up by the test (`pad` in `TazUOGame.cs`, with `focus off`, `focus on` and `position`): directions, walking and running, the dead zone, both sticks at once, disconnecting, leaving and coming back, an open Options window, and a profile with the setting off. **Not tried:** any real controller, iOS and Android, "cancels follow" with a controller, MobileUO's own dead zone and run settings with it, and a tap on the greyed out setting to read its new reason.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
@@ -1025,6 +1034,7 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **The Assistant in the ☰ menu above View Scale 1.5 (97).** See if it scrolls sideways.
 - [ ] **The other buttons on the Windows page (99).** Only Journal and World Map were tried.
 - [ ] **All Bags on a real shard (102 to 107).** Whether 5 seconds is long enough for an answer, whether the shard lets nested bags be opened one a second, whether opening a bag reveals a hidden player, how it runs with several hundred items, and whether stacks and full bags are recognized when things are moved.
+- [ ] **A real controller (109).** The player has a GameSir X2. See that up is up, that it doesn't walk by itself, that it cancels following, and that it stops when the controller is disconnected or the app is left.
 - [ ] **All Bags, never tried in its present form (107).** Moving several things at once, searching while choosing bags, a second finger while panning, a mouse, Android, and opening it instead of the backpack, which last worked in 105. On the iPad: that the joystick hides under it and comes back.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.

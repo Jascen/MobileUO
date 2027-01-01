@@ -27,6 +27,7 @@ namespace ClassicUO
             Computer = "Only works on a computer.",
             Pinch = "Needs a keyboard and a mouse wheel. Pinch the screen to zoom.",
             Missing = "Not available in this app yet.",
+            Controller = "Always on. Only walking with the left stick works in this app so far.",
             GameViewSize = "Use Game View Size instead, in the menu at the top right of the screen.",
             Phone = "On a phone, the game always fills the screen.";
 
@@ -60,7 +61,7 @@ namespace ClassicUO
             ["mog_apply"] = ViewScale,
             ["mog_videotab_gamewindow_fullsizeviewport"] = GameViewSize,
 
-            ["mog_movementtab_controller_label"] = Missing,
+            ["mog_movementtab_controller_label"] = Controller,
             ["mog_soundtab_voicetotext"] = Missing,
             ["mog_misctab_sendcrashreports"] = "This app doesn't send crash reports." // TazUO's source has no address for them
         };
@@ -128,7 +129,7 @@ namespace ClassicUO
 
         /// <summary>
         /// These take something away until a key is held, and can come from a profile made on a computer. "Alt to close"
-        /// is on in a new profile.
+        /// is on in a new profile. The last one would stop the joystick, and can't be turned on again here.
         /// </summary>
         public static void FitProfile()
         {
@@ -145,6 +146,7 @@ namespace ClassicUO
             profile.HoldShiftToSplitStack = false;
             profile.UseShiftToPathfind = false;
             profile.ActivateChatAfterEnter = false;
+            profile.ControllerEnabled = true; // the joystick on the screen walks through this too
         }
 
         public static void Fit(OptionsWindow window, ResizableWindow root, int width, int height)

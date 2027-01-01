@@ -74,13 +74,14 @@ namespace MobileUO
 
         public static void HoldKeys(bool ctrl, bool alt, bool shift) => TazUOHost.HoldKeys(ctrl, alt, shift);
 
-        /// <summary>Tells TazUO where MobileUO's joystick is, in Unity's pixels, and how far it is pushed. Null for no joystick.</summary>
-        public static void UseJoystick(Vector2? centre, Vector2 push, float runFrom)
+        /// <summary>Tells TazUO where MobileUO's joystick is, in Unity's pixels, and how far it is pushed. Null for no joystick. A controller's stick uses its dead zone and run threshold too.</summary>
+        public static void UseJoystick(Vector2? centre, Vector2 push, float deadZone, float runFrom)
         {
             // Off the screen there is nothing to cover, and it is never pushed
             TouchSettings.AppJoystick = centre is { } at ? new Vector2(at.x, Screen.height - at.y) : new Vector2(-1, -1);
             TouchSettings.AppPush = centre == null ? Vector2.zero : push;
             TouchSettings.RunFrom = runFrom;
+            TouchSettings.ControllerDeadZone = deadZone;
         }
 
         /// <summary>TazUO's list of windows, which has a page for the app's own settings.</summary>

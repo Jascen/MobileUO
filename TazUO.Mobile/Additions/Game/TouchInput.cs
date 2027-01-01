@@ -28,6 +28,9 @@ namespace ClassicUO
         public static float DeadZone { get; set; } = 0.1f;
         public static float RunFrom { get; set; } = 0.5f;
 
+        /// <summary>The same for a controller's stick. It has a least one of its own, which this can only enlarge.</summary>
+        public static float ControllerDeadZone { get; set; }
+
         public static bool JoystickCancelsFollow { get; set; } = true;
 
         /// <summary>
@@ -108,8 +111,10 @@ namespace ClassicUO
             }
         }
 
+        private static bool InWorld => Client.Game?.Scene is GameScene && World.Instance != null && World.Instance.InGame;
+
         /// <summary>Not under a Myra window or All Bags: those are large, and their own controls may be right there.</summary>
-        public static bool StickVisible => Client.Game?.Scene is GameScene && World.Instance != null && World.Instance.InGame
+        public static bool StickVisible => InWorld
             && !MyraTouch.IsWindowAt(ToGame(StickCentre)) && !AllBagsGump.IsAt(ToGame(StickCentre));
 
         /// <summary>For automated tests: a finger that stays down until lifted.</summary>
@@ -573,7 +578,10 @@ namespace ClassicUO
         {
             GamePad.TouchStick = default;
 
-            if (!StickVisible || Stick.magnitude < TouchSettings.DeadZone)
+            // The joystick on the screen goes first. A controller's stick also works while a window covers that one.
+            Vector2 push = StickVisible && Stick.magnitude >= TouchSettings.DeadZone ? Stick : ControllerStick.Read();
+
+            if (push == Vector2.zero || !InWorld)
                 return;
 
             Profile profile = ProfileManager.CurrentProfile;
@@ -588,12 +596,12 @@ namespace ClassicUO
 
             // TazUO looks at each axis by itself: over 0.3 counts as pushed, over 0.5 as running. Giving it one of
             // eight exact directions makes them all equally wide.
-            int eighth = Mathf.RoundToInt(Mathf.Atan2(Stick.y, Stick.x) / (Mathf.PI / 4));
-            float push = profile.AlwaysRun || Stick.magnitude > TouchSettings.RunFrom ? 1f : 0.4f;
+            int eighth = Mathf.RoundToInt(Mathf.Atan2(push.y, push.x) / (Mathf.PI / 4));
+            float speed = profile.AlwaysRun || push.magnitude > TouchSettings.RunFrom ? 1f : 0.4f;
 
             GamePad.TouchStick = new Microsoft.Xna.Framework.Vector2(
-                Math.Sign(Mathf.Round(Mathf.Cos(eighth * Mathf.PI / 4) * 2)) * push,
-                Math.Sign(Mathf.Round(Mathf.Sin(eighth * Mathf.PI / 4) * 2)) * push);
+                Math.Sign(Mathf.Round(Mathf.Cos(eighth * Mathf.PI / 4) * 2)) * speed,
+                Math.Sign(Mathf.Round(Mathf.Sin(eighth * Mathf.PI / 4) * 2)) * speed);
         }
     }
 }

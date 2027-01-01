@@ -159,7 +159,7 @@ public class ClientRunner : MonoBehaviour
 		var wanted = (Application.isMobilePlatform || showMovementJoystickOnNonMobilePlatforms)
 		             && UserPreferences.UseMouseOnMobile.CurrentValue == 0;
 		Vector2? centre = wanted ? movementJoystick.transform.position : (Vector2?) null;
-		TazUOClient.UseJoystick(centre, movementJoystick.Input, joystickRunThresholdValues[UserPreferences.JoystickRunThreshold.CurrentValue]);
+		TazUOClient.UseJoystick(centre, movementJoystick.Input, movementJoystick.deadZone, joystickRunThresholdValues[UserPreferences.JoystickRunThreshold.CurrentValue]);
 
 		var show = wanted && TazUOClient.ShowsJoystick;
 		if (movementJoystick.gameObject.activeSelf != show)

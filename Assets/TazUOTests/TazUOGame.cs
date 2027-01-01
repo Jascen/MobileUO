@@ -113,6 +113,17 @@ namespace MobileUO.TazUOTests
                         string[] push = words[1].Split(' ');
                         TazUOHost.PushStick(float.Parse(push[0]), float.Parse(push[1]));
                         break;
+                    // "pad 0.7 0.7" does the same with a controller's left stick, "pad 0.7 0.7 gone" disconnects it while pushed
+                    case "pad":
+                        string[] pad = words[1].Split(' ');
+                        TazUOHost.PushController(float.Parse(pad[0]), float.Parse(pad[1]), pad.Length < 3);
+                        break;
+                    case "focus":
+                        TazUOHost.FocusChanged(words[1] == "on");
+                        break;
+                    case "position":
+                        Debug.Log($"[TazUO test] position {TazUOHost.Position}");
+                        break;
                     case "type":
                         TazUOHost.Type(words[1].Replace('<', '\b')); // "type <<ab" deletes two characters first
                         yield return new WaitForSecondsRealtime(0.2f);

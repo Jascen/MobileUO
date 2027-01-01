@@ -19,7 +19,7 @@ What TazUO `5ea60c0d3` can do in MobileUO, from the code and the tests in [DECIS
 | Several accounts on one server | Untested | TazUO's login screen remembers the accounts used before, and can fill in their passwords |
 | Reconnect by itself, log in automatically | Untested | |
 | Shards that use encryption or WebSockets | Untested | The stand-in server uses neither |
-| Walking | Adapted, iPad | MobileUO's joystick. WASD is greyed out |
+| Walking | Adapted, iPad | MobileUO's joystick, or a controller's left stick (109). WASD is greyed out |
 | Pathfinding by a click | Untested | By Shift and a click: greyed out |
 | Walk to a place on the world map | Works | iPad simulator |
 | Follow a character | Untested | Alt and a click: greyed out. The joystick can cancel it |
@@ -169,7 +169,7 @@ What TazUO `5ea60c0d3` can do in MobileUO, from the code and the tests in [DECIS
 | Long press | Missing | Resting a finger is the same as holding the mouse button |
 | Ctrl, Alt, Shift and Esc | Adapted | MobileUO's buttons, turned on in its menu. Hidden while that is open (98) |
 | A real keyboard or mouse | Untested | |
-| Game controllers | Greyed out | Not in this app yet |
+| Game controllers | Walking only, untested with a real one | The left stick walks (109). Buttons and the right stick aren't in this app yet, so the settings are greyed out |
 | Voice to text | Greyed out | Not in this app yet |
 
 ## MobileUO's own

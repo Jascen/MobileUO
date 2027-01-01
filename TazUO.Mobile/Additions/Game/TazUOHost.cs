@@ -484,6 +484,16 @@ namespace ClassicUO
         public static void PushStick(float x, float y) =>
             _input.Touch.Script(99, TouchInput.StickCentre + new Vector2(x, -y) * TouchInput.StickRadius, x == 0 && y == 0);
 
+        /// <summary>
+        /// For automated tests: pushes a controller's left stick, from -1 to 1 with up positive, or stands for a controller that
+        /// was disconnected at that push. It stays so until called again.
+        /// </summary>
+        public static void PushController(float x, float y, bool connected = true) =>
+            ControllerStick.Scripted = (new Vector2(x, y), connected);
+
+        /// <summary>For automated tests.</summary>
+        public static string Position => World.Instance?.Player is { } player ? $"{player.X},{player.Y}" : "none";
+
         /// <summary>Where to draw the joystick, in pixels from the top left. False while there is none.</summary>
         public static bool TryGetJoystick(out Vector2 centre, out float radius, out Vector2 knob)
         {
