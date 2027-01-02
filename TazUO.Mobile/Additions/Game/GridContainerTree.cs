@@ -22,6 +22,7 @@ namespace ClassicUO.Game.UI.Gumps
         private const int TREE_INDENT = 14, TREE_DEEPEST = 16, TREE_HEADING = 28, TREE_CASCADE = 24, TREE_BUTTON_ROW = 26, TREE_ONE_ROW = 400, TREE_PICTURE = 24;
         private const int TREE_REACH = 2; // tiles, as far as servers let a player use a container
         private const uint TREE_ANSWER = 10000, TREE_LOOK = 250, TREE_PATIENCE = 5000, TREE_TOOLTIPS = 2000; // milliseconds
+        private const uint TREE_TOO_SOON = 500119; // "You must wait to perform another action."
 
         // "Contents: 7/125 items, 26/550 stones" in its variants. The game files count spellbooks, tools and signs as containers too
         private static readonly int[] _treeContentsClilocs = [1050044, 1072241, 1073839, 1073840, 1073841];
@@ -45,7 +46,7 @@ namespace ClassicUO.Game.UI.Gumps
         private readonly Dictionary<Item, TreeBag> _treeBags = new Dictionary<Item, TreeBag>();
         private readonly Dictionary<Item, TreeHeading> _treeNotLoaded = new Dictionary<Item, TreeHeading>(); // bags that are known, but not what is in them
         private readonly Dictionary<uint, (uint At, bool HadWindow, bool Reveal, bool Loaded)> _treeAsked = new Dictionary<uint, (uint, bool, bool, bool)>();
-        private (int Bottom, string Search, GridSortMode Sort, int Width, int Cell, bool List, int Contents) _treeShown;
+        private (int Bottom, string Search, GridSortMode Sort, int Width, int Cell, bool List, (int, int) Contents) _treeShown;
         private bool _treeChanged;
         private uint _treeNextLook;
         private int _treeContents;
@@ -118,7 +119,7 @@ namespace ClassicUO.Game.UI.Gumps
 
             UseTreeSlots();
 
-            var shown = (TrimEmptySlots(), _searchBox.Text, _sortMode, _scrollArea.Width, GridItemSize, IsListView, _treeContents);
+            var shown = (TrimEmptySlots(), _searchBox.Text, _sortMode, _scrollArea.Width, GridItemSize, IsListView, (_treeContents, SlotOrder()));
 
             if (!_treeChanged && shown.Equals(_treeShown))
                 return;
@@ -266,11 +267,13 @@ namespace ClassicUO.Game.UI.Gumps
             _tree = tree;
             EventSink.OnOpenContainer -= TreeBagOpened;
             EventSink.OPLOnReceive -= TreeNameReceived;
+            EventSink.ClilocMessageReceived -= TreeMessageReceived;
 
             if (tree)
             {
                 EventSink.OnOpenContainer += TreeBagOpened;
                 EventSink.OPLOnReceive += TreeNameReceived;
+                EventSink.ClilocMessageReceived += TreeMessageReceived;
             }
             else
             {
@@ -303,6 +306,7 @@ namespace ClassicUO.Game.UI.Gumps
         {
             EventSink.OnOpenContainer -= TreeBagOpened;
             EventSink.OPLOnReceive -= TreeNameReceived;
+            EventSink.ClilocMessageReceived -= TreeMessageReceived;
             base.AfterDispose();
         }
 
@@ -351,7 +355,30 @@ namespace ClassicUO.Game.UI.Gumps
 
             _treeAsked[item.Serial] = (Time.Ticks, false, false, false);
             _treeChanged = true;
-            GameActions.DoubleClick(World, item.Serial);
+
+            // Never through the queue, or taps would pile up in it while the player waits
+            GameActions.DoubleClick(World, item.Serial, ignoreQueue: true);
+            GlobalActionCooldown.BeginCooldown();
+        }
+
+        /// <summary>
+        /// The server refused an action, because it came too soon after another. It answers in order, so if it was a tapped bag, it
+        /// was the one that waits longest. That can be tapped again at once, and still opens here if something else was refused.
+        /// </summary>
+        private void TreeMessageReceived(object sender, MessageEventArgs e)
+        {
+            if (e.Cliloc != TREE_TOO_SOON)
+                return;
+
+            uint refused = _treeAsked.Where(asked => !asked.Value.Loaded && Time.Ticks - asked.Value.At < TREE_PATIENCE)
+                .OrderBy(asked => asked.Value.At).Select(asked => asked.Key).FirstOrDefault();
+
+            if (refused == 0)
+                return;
+
+            (uint At, bool HadWindow, bool Reveal, bool Loaded) request = _treeAsked[refused];
+            _treeAsked[refused] = (Time.Ticks - TREE_PATIENCE, request.HadWindow, request.Reveal, request.Loaded);
+            _treeChanged = true;
         }
 
         /// <summary>Whether the server may still answer. One that is refused can be asked for again after a while.</summary>
@@ -488,10 +515,8 @@ namespace ClassicUO.Game.UI.Gumps
 
         private Item NextToLoad(Item outer, int depth)
         {
-            for (LinkedObject child = outer.Items; child != null; child = child.Next)
+            foreach (Item item in InShownOrder(outer))
             {
-                var item = (Item)child;
-
                 if (_treeBags.ContainsKey(item))
                 {
                     if (depth < TREE_DEEPEST && NextToLoad(item, depth + 1) is { } inner)
@@ -652,6 +677,29 @@ namespace ClassicUO.Game.UI.Gumps
             }
         }
 
+        /// <summary>What is in a container, in the order of its icons: the window's own items may have been placed by the player.</summary>
+        private List<Item> InShownOrder(Item outer)
+        {
+            List<Item> items = GridSlotManager.GetItemsInContainer(World, outer, _sortMode);
+
+            if (outer != Container)
+                return items;
+
+            var places = SlotManager.GridSlots.Where(slot => slot.Value.SlotItem != null).ToDictionary(slot => slot.Value.SlotItem.Serial, slot => slot.Key);
+            return items.OrderBy(item => places.GetValueOrDefault(item.Serial, int.MaxValue)).ToList();
+        }
+
+        /// <summary>Changes when an item of the window's own gets another place.</summary>
+        private int SlotOrder()
+        {
+            var hash = new HashCode();
+
+            for (int i = 0; i < SlotManager.GridSlots.Count; i++)
+                hash.Add(SlotManager.GridSlots[i].SlotItem?.Serial ?? 0);
+
+            return hash.ToHashCode();
+        }
+
         /// <summary>Returns where the next one goes.</summary>
         private int LayOutBags(Item outer, int depth, int y, Func<Item, bool> matches)
         {
@@ -660,7 +708,7 @@ namespace ClassicUO.Game.UI.Gumps
 
             bool hides = matches != null && ProfileManager.CurrentProfile.GridContainerSearchMode == 0;
 
-            foreach (Item item in GridSlotManager.GetItemsInContainer(World, outer, _sortMode))
+            foreach (Item item in InShownOrder(outer))
             {
                 int x = Math.Min(depth, 3) * TREE_INDENT, top = y, width = _scrollArea.Width - GridScrollArea.SCROLLBAR_WIDTH - x;
 
