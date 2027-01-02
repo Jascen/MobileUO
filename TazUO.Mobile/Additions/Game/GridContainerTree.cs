@@ -19,7 +19,7 @@ namespace ClassicUO.Game.UI.Gumps
 {
     public partial class GridContainer
     {
-        private const int TREE_INDENT = 14, TREE_DEEPEST = 16, TREE_HEADING = 28, TREE_CASCADE = 24, TREE_BANNER = 26, TREE_PICTURE = 24;
+        private const int TREE_INDENT = 14, TREE_DEEPEST = 16, TREE_HEADING = 28, TREE_CASCADE = 24, TREE_BUTTON_ROW = 26, TREE_ONE_ROW = 400, TREE_PICTURE = 24;
         private const int TREE_REACH = 2; // tiles, as far as servers let a player use a container
         private const uint TREE_ANSWER = 10000, TREE_LOOK = 250, TREE_PATIENCE = 5000, TREE_TOOLTIPS = 2000; // milliseconds
 
@@ -62,7 +62,9 @@ namespace ClassicUO.Game.UI.Gumps
 
         internal bool IsTree => _tree;
 
-        private int TreeBannerHeight => _tree ? TREE_BANNER : 0;
+        private int TreeBannerHeight => !_tree ? 0 : Width >= TREE_ONE_ROW ? TREE_BUTTON_ROW : 2 * TREE_BUTTON_ROW;
+
+        private bool IsTreeDragLocked => _tree && _gridContainerEntry.Tree?.DragLocked == true;
 
         public override void Update()
         {
@@ -103,6 +105,15 @@ namespace ClassicUO.Game.UI.Gumps
                     LoadBags();
             }
 
+            ShowTree();
+        }
+
+        /// <summary>Places the opened bags below the window's own items, if anything about either has changed.</summary>
+        private void ShowTree()
+        {
+            if (!_tree || Container == null || _isMinimized)
+                return;
+
             UseTreeSlots();
 
             var shown = (TrimEmptySlots(), _searchBox.Text, _sortMode, _scrollArea.Width, GridItemSize, IsListView, _treeContents);
@@ -132,6 +143,12 @@ namespace ClassicUO.Game.UI.Gumps
                 SetOpen(bag, !fold);
 
             _treeChanged = true;
+        }
+
+        private void ToggleDragLock()
+        {
+            _gridContainerEntry.Tree.DragLocked = !_gridContainerEntry.Tree.DragLocked;
+            _gridContainerEntry.UpdateSaveDataEntry(this);
         }
 
         /// <summary>The entry that turns the tree view on and off, for the window's menu.</summary>
@@ -686,6 +703,18 @@ namespace ClassicUO.Game.UI.Gumps
                 && !_window.IsLockSlot && !_window.IsMultiMove && _window.OpenInTree(SlotItem)
                 || base.OnMouseDoubleClick(x, y, button);
 
+            /// <summary>TazUO picks an item up when the pointer leaves its slot with the button down.</summary>
+            protected override void OnMouseExit(int x, int y)
+            {
+                if (Mouse.LButtonPressed && _window.IsTreeDragLocked && SlotItem is { } item && _window.IsBag(item))
+                {
+                    UIManager.GetGump<GridContainerPreview>()?.Dispose();
+                    return;
+                }
+
+                base.OnMouseExit(x, y);
+            }
+
             public override void OnMouseUp(int x, int y, MouseButtonType button)
             {
                 // What the window remembers about slots is only about its own, so an inner bag's can't be locked or chosen
@@ -713,7 +742,7 @@ namespace ClassicUO.Game.UI.Gumps
         {
             private readonly GridContainer _window;
             private readonly AlphaBlendControl _background;
-            private NiceButton _fold, _load;
+            private NiceButton _fold, _load, _lock;
 
             public TreeBanner(GridContainer window)
             {
@@ -721,19 +750,18 @@ namespace ClassicUO.Game.UI.Gumps
                 WantUpdateSize = false;
                 CanMove = true;
                 AcceptMouseInput = true;
-                Height = TREE_BANNER;
-                Add(_background = new AlphaBlendControl(0.8f) { BaseColor = new Color(40, 40, 40), Height = Height });
+                Add(_background = new AlphaBlendControl(0.8f) { BaseColor = new Color(40, 40, 40) });
             }
 
             public override void Update()
             {
                 base.Update();
 
+                if (Width != _window._scrollArea.Width)
+                    LayOut(_window._scrollArea.Width, _window.TreeBannerHeight);
+
                 X = _window._scrollArea.X;
                 Y = _window._scrollArea.Y - Height;
-
-                if (Width != _window._scrollArea.Width)
-                    LayOut(_window._scrollArea.Width);
 
                 bool anyOpen = _window._treeBags.Values.Any(bag => bag.Open);
                 SetText(_fold, anyOpen || _window._treeBags.Count == 0
@@ -743,21 +771,33 @@ namespace ClassicUO.Game.UI.Gumps
                     ? TazLang.Get("gridcontainer_tree_stop", "Stop Loading")
                     : TazLang.Get("gridcontainer_tree_load", "Load All Children"));
                 _fold.TextLabel.Hue = (ushort)(_window._treeBags.Count == 0 ? 0x0386 : 0xFFFF);
+                SetText(_lock, _window.IsTreeDragLocked
+                    ? TazLang.Get("gridcontainer_tree_unlock", "Unlock Container Drag")
+                    : TazLang.Get("gridcontainer_tree_lock", "Lock Container Drag"));
+                _lock.TextLabel.Hue = (ushort)(_window.IsTreeDragLocked ? 0x0035 : 0xFFFF);
             }
 
-            private void LayOut(int width)
+            /// <summary>All buttons beside each other, or the lock below the others in a narrow window.</summary>
+            private void LayOut(int width, int height)
             {
                 Width = _background.Width = width;
+                Height = _background.Height = height;
                 _fold?.Dispose();
                 _load?.Dispose();
-                int half = width / 2;
-                Add(_fold = Button(0, half, () => _window.FoldAll(_window._treeBags.Values.Any(bag => bag.Open))));
-                Add(_load = Button(half, width - half, () => _window.SetLoading(!_window._treeLoading)));
+                _lock?.Dispose();
+
+                bool oneRow = height == TREE_BUTTON_ROW;
+                int part = width / (oneRow ? 3 : 2);
+                Add(_fold = Button(0, 0, part, () => _window.FoldAll(_window._treeBags.Values.Any(bag => bag.Open))));
+                Add(_load = Button(part, 0, oneRow ? part : width - part, () => _window.SetLoading(!_window._treeLoading)));
+                Add(_lock = oneRow
+                    ? Button(2 * part, 0, width - 2 * part, _window.ToggleDragLock)
+                    : Button(0, TREE_BUTTON_ROW, width, _window.ToggleDragLock));
             }
 
-            private NiceButton Button(int x, int width, Action tapped)
+            private static NiceButton Button(int x, int y, int width, Action tapped)
             {
-                var button = new NiceButton(x, 0, width, Height, ButtonAction.Default, " ") { IsSelectable = false, DisplayBorder = true };
+                var button = new NiceButton(x, y, width, TREE_BUTTON_ROW, ButtonAction.Default, " ") { IsSelectable = false, DisplayBorder = true };
                 button.MouseUp += (sender, e) =>
                 {
                     if (e.Button == MouseButtonType.Left)
@@ -773,7 +813,7 @@ namespace ClassicUO.Game.UI.Gumps
             }
         }
 
-        /// <summary>The picture and name of an opened bag, over its items. A tap folds it, and things can be dropped on it.</summary>
+        /// <summary>The picture and name of an opened bag, over its items. A tap folds it, a drag picks the bag up, and things can be dropped on it.</summary>
         private sealed class TreeHeading : Control
         {
             private const int PICTURE_LEFT = 18, NAME_LEFT = PICTURE_LEFT + TREE_PICTURE + 4;
@@ -784,6 +824,7 @@ namespace ClassicUO.Game.UI.Gumps
             private readonly AlphaBlendControl _background;
             private readonly Label _sign;
             private Label _name, _count;
+            private bool _pressed;
 
             public TreeHeading(GridContainer window, Item bag, Action tapped)
             {
@@ -791,6 +832,7 @@ namespace ClassicUO.Game.UI.Gumps
                 _bag = bag;
                 _tapped = tapped;
                 AcceptMouseInput = true;
+                CanMove = false; // a drag moves the bag, not the window
                 WantUpdateSize = false;
                 Height = TREE_HEADING;
                 Add(_background = new AlphaBlendControl(0.8f) { BaseColor = new Color(60, 60, 60), Height = Height });
@@ -840,8 +882,33 @@ namespace ClassicUO.Game.UI.Gumps
                 return true;
             }
 
+            private static bool IsDragged => Math.Abs(Mouse.LDragOffset.X) >= Constants.MIN_PICKUP_DRAG_DISTANCE_PIXELS
+                || Math.Abs(Mouse.LDragOffset.Y) >= Constants.MIN_PICKUP_DRAG_DISTANCE_PIXELS;
+
+            public override void OnMouseDown(int x, int y, MouseButtonType button)
+            {
+                base.OnMouseDown(x, y, button);
+                _pressed = button == MouseButtonType.Left && !Client.Game.UO.GameCursor.ItemHold.Enabled;
+            }
+
+            public override void Update()
+            {
+                base.Update();
+
+                if (!_pressed || !Mouse.LButtonPressed || !IsDragged)
+                    return;
+
+                _pressed = false;
+
+                if (!_window.IsTreeDragLocked && !_window.World.TargetManager.IsTargeting)
+                    GameActions.PickUp(_window.World, _bag, 0, 0);
+            }
+
             public override void OnMouseUp(int x, int y, MouseButtonType button)
             {
+                bool tapped = _pressed; // and not dragged since
+                _pressed = false;
+
                 if (button != MouseButtonType.Left)
                 {
                     base.OnMouseUp(x, y, button);
@@ -851,11 +918,13 @@ namespace ClassicUO.Game.UI.Gumps
                 ItemHold held = Client.Game.UO.GameCursor.ItemHold;
                 Mouse.CancelDoubleClick = true;
 
-                if (held.Enabled)
+                if (held.Enabled && held.Serial != _bag.Serial)
                     GameActions.DropItem(held.Serial, 0xFFFF, 0xFFFF, 0, _bag.Serial);
+                else if (held.Enabled)
+                    GameActions.DropItem(held.Serial, 0xFFFF, 0xFFFF, 0, held.Container); // back where it was
                 else if (_window.World.TargetManager.IsTargeting)
                     _window.World.TargetManager.Target(_bag);
-                else
+                else if (tapped)
                     _tapped();
             }
         }

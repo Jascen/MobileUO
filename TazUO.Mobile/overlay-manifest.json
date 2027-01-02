@@ -148,7 +148,7 @@
     {
       "path": "src/ClassicUO.Client/Game/UI/Gumps/GridContainers/GridContainer.cs",
       "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
-      "reason": "The window's menu turns the tree view of grid containers on and off"
+      "reason": "Menu entry, banner, drops and layout of the tree view of grid containers, and a fix for windows that opened at 0, 0"
     },
     {
       "path": "src/ClassicUO.Client/Game/UI/Gumps/GridContainers/GridSlotManager.cs",

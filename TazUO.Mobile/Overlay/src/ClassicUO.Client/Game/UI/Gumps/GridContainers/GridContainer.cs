@@ -1134,6 +1134,7 @@ public partial class GridContainer : ResizableGump
             // Update name AFTER slot manager rebuild, or we get stale data
             UpdateContainerNameLabel();
             InvalidateContents = false;
+            ShowTree(); // MobileUO: with the rest, or the scroll bar measures it half done
         }
 
         protected override void UpdateContents()
@@ -1214,7 +1215,7 @@ public partial class GridContainer : ResizableGump
                 _lastCorpseX = X;
                 _lastCorpseY = Y;
             }
-            else
+            else if (SlotManager != null) // MobileUO: or a window closed for want of its container, at 0, 0, sets the place of the next
             {
                 _lastX = X;
                 _lastY = Y;

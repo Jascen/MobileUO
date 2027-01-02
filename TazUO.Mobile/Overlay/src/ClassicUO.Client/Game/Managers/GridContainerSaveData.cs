@@ -505,6 +505,9 @@ public class GridContainerTreeEntry
 {
     [JsonPropertyName("e")] public bool Enabled { get; set; }
 
+    /// <summary>Whether the bags in it can't be dragged</summary>
+    [JsonPropertyName("d")] public bool DragLocked { get; set; }
+
     /// <summary>The bags that were opened, by serial, nested ones included</summary>
     [JsonPropertyName("b")] public Dictionary<uint, GridContainerTreeBagEntry> Bags { get; set; } = new();
 
