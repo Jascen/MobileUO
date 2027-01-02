@@ -43,6 +43,7 @@ namespace ClassicUO.Game.UI.Gumps
 
         // By object: when TazUO forgets what is in a bag, it also makes a new object for that bag, which is closed again then
         private readonly Dictionary<Item, TreeBag> _treeBags = new Dictionary<Item, TreeBag>();
+        private readonly Dictionary<Item, TreeHeading> _treeNotLoaded = new Dictionary<Item, TreeHeading>(); // bags that are known, but not what is in them
         private readonly Dictionary<uint, (uint At, bool HadWindow, bool Reveal, bool Loaded)> _treeAsked = new Dictionary<uint, (uint, bool, bool, bool)>();
         private (int Bottom, string Search, GridSortMode Sort, int Width, int Cell, bool List, int Contents) _treeShown;
         private bool _treeChanged;
@@ -96,7 +97,8 @@ namespace ClassicUO.Game.UI.Gumps
             if (!_tree || Container == null || _isMinimized)
                 return;
 
-            if (Time.Ticks >= _treeNextLook)
+            // Not while something is held: what is below would move up, away from where the player is about to drop it
+            if (Time.Ticks >= _treeNextLook && !Client.Game.UO.GameCursor.ItemHold.Enabled)
             {
                 _treeNextLook = Time.Ticks + TREE_LOOK;
                 _treeContents = TreeContents(); // TazUO tells only the window of a bag what changed in it, and this bag has none
@@ -280,6 +282,11 @@ namespace ClassicUO.Game.UI.Gumps
 
                 _treeBags.Clear();
 
+                foreach (TreeHeading heading in _treeNotLoaded.Values)
+                    heading.Dispose();
+
+                _treeNotLoaded.Clear();
+
                 if (_scrollArea.Children[0] is ScrollBarBase bar)
                     bar.Value = 0; // it may have been far down, at a bag that is gone now
             }
@@ -335,6 +342,29 @@ namespace ClassicUO.Game.UI.Gumps
             _treeAsked[item.Serial] = (Time.Ticks, TreeWindowOf(item.Serial) != null, true, false);
             return false;
         }
+
+        /// <summary>The player tapped the heading of a bag that isn't loaded.</summary>
+        private void LoadTapped(Item item)
+        {
+            if (IsAsked(item))
+                return;
+
+            _treeAsked[item.Serial] = (Time.Ticks, false, false, false);
+            _treeChanged = true;
+            GameActions.DoubleClick(World, item.Serial);
+        }
+
+        /// <summary>Whether the server may still answer. One that is refused can be asked for again after a while.</summary>
+        private bool IsAsked(Item item) => _treeAsked.TryGetValue(item.Serial, out var asked) && Time.Ticks - asked.At < TREE_PATIENCE;
+
+        /// <summary>Whether it gets a heading although it isn't loaded. One with a window of its own doesn't.</summary>
+        private bool IsNotLoaded(Item item) => !_treeBags.ContainsKey(item) && IsBag(item) && TreeWindowOf(item.Serial) == null;
+
+        /// <summary>Whether this was picked up, by itself or in a bag. It keeps its place in the tree until it is dropped.</summary>
+        private static bool IsPickedUp(Item item) => item.IsDestroyed || Client.Game.UO.GameCursor.ItemHold.Enabled && Client.Game.UO.GameCursor.ItemHold.Serial == item.Serial;
+
+        /// <summary>Where something dropped on this bag goes. On the place of the bag that is held, that is where it came from.</summary>
+        private static uint DropTarget(Item bag) => IsPickedUp(bag) ? Client.Game.UO.GameCursor.ItemHold.Container : bag.Serial;
 
         private static Gump TreeWindowOf(uint bag) => (Gump)UIManager.GetGump<GridContainer>(bag) ?? UIManager.GetGump<ContainerGump>(bag);
 
@@ -556,7 +586,14 @@ namespace ClassicUO.Game.UI.Gumps
                 hash.Add(item.Amount);
 
                 if (depth < TREE_DEEPEST && _treeBags.ContainsKey(item))
+                {
                     AddTo(ref hash, item, depth + 1);
+                }
+                else if (IsNotLoaded(item))
+                {
+                    hash.Add(item.Name);
+                    hash.Add(IsAsked(item));
+                }
             }
 
             hash.Add(-1); // the end of this bag
@@ -576,6 +613,15 @@ namespace ClassicUO.Game.UI.Gumps
                 Fill(bag, new List<Item>(), 0, 0, null);
             }
 
+            foreach (Item item in _treeNotLoaded.Keys.Where(known => known.IsDestroyed || _treeBags.ContainsKey(known)).ToList())
+            {
+                _treeNotLoaded[item].Dispose();
+                _treeNotLoaded.Remove(item);
+            }
+
+            foreach (TreeHeading heading in _treeNotLoaded.Values)
+                heading.IsVisible = false;
+
             string search = _searchBox.Text;
             LayOutBags(Container, 0, y + 4, string.IsNullOrEmpty(search) ? null : item => SlotManager.SearchItemNameAndProps(search, item));
         }
@@ -588,15 +634,22 @@ namespace ClassicUO.Game.UI.Gumps
         private uint ContainerAt(int screenY)
         {
             int y = screenY - _scrollArea.ScreenCoordinateY + _scrollArea.ScrollValue;
-            TreeBag above = null;
+            TreeHeading above = null;
+            uint container = LocalSerial;
 
             foreach (TreeBag bag in _treeBags.Values)
-            {
-                if (bag.Heading.IsVisible && bag.Heading.Y <= y && (above == null || bag.Heading.Y > above.Heading.Y))
-                    above = bag;
-            }
+                Look(bag.Heading, bag.Open || IsPickedUp(bag.Bag) ? DropTarget(bag.Bag) : bag.Bag.Container);
 
-            return above == null ? LocalSerial : above.Open ? above.Bag.Serial : above.Bag.Container;
+            foreach ((Item item, TreeHeading heading) in _treeNotLoaded)
+                Look(heading, IsPickedUp(item) ? DropTarget(item) : item.Container);
+
+            return container;
+
+            void Look(TreeHeading heading, uint below)
+            {
+                if (heading.IsVisible && heading.Y <= y && (above == null || heading.Y > above.Y))
+                    (above, container) = (heading, below);
+            }
         }
 
         /// <summary>Returns where the next one goes.</summary>
@@ -609,15 +662,22 @@ namespace ClassicUO.Game.UI.Gumps
 
             foreach (Item item in GridSlotManager.GetItemsInContainer(World, outer, _sortMode))
             {
+                int x = Math.Min(depth, 3) * TREE_INDENT, top = y, width = _scrollArea.Width - GridScrollArea.SCROLLBAR_WIDTH - x;
+
                 if (!_treeBags.TryGetValue(item, out TreeBag bag))
+                {
+                    // In a search too, which can't look into it
+                    if (IsNotLoaded(item))
+                        y += ShowNotLoaded(item, x, y, width);
+
                     continue;
+                }
 
                 List<Item> all = GridSlotManager.GetItemsInContainer(World, item, _sortMode);
                 List<Item> items = hides ? all.Where(matches).ToList() : all;
-                int x = Math.Min(depth, 3) * TREE_INDENT, top = y;
                 bool open = bag.Open || hides; // a search looks into folded bags too
 
-                bag.Heading.Show(x, y, _scrollArea.Width - GridScrollArea.SCROLLBAR_WIDTH - x, open, CountText(items.Count, hides));
+                bag.Heading.Show(x, y, width, open, CountText(items.Count, hides));
                 y += bag.Heading.Height + 2;
 
                 if (!open)
@@ -637,6 +697,18 @@ namespace ClassicUO.Game.UI.Gumps
             }
 
             return y;
+        }
+
+        /// <summary>Returns its height.</summary>
+        private int ShowNotLoaded(Item item, int x, int y, int width)
+        {
+            if (!_treeNotLoaded.TryGetValue(item, out TreeHeading heading))
+                _treeNotLoaded[item] = heading = new TreeHeading(this, item, () => LoadTapped(item));
+
+            heading.Show(x, y, width, false, IsAsked(item)
+                ? TazLang.Get("gridcontainer_tree_loading", "Loading...")
+                : TazLang.Get("gridcontainer_tree_notloaded", "Not loaded"));
+            return heading.Height + 2;
         }
 
         private static string CountText(int count, bool found) =>
@@ -722,9 +794,9 @@ namespace ClassicUO.Game.UI.Gumps
                 {
                     ItemHold held = Client.Game.UO.GameCursor.ItemHold;
 
-                    if (held.Enabled && !(SlotItem is { } item && (item.ItemData.IsContainer || item.ItemData.IsStackable && item.Graphic == held.Graphic)))
+                    if (held.Enabled && !(SlotItem is { } item && !IsPickedUp(item) && (item.ItemData.IsContainer || item.ItemData.IsStackable && item.Graphic == held.Graphic)))
                     {
-                        GameActions.DropItem(held.Serial, 0xFFFF, 0xFFFF, 0, _bag.Serial);
+                        GameActions.DropItem(held.Serial, 0xFFFF, 0xFFFF, 0, DropTarget(_bag));
                         Mouse.CancelDoubleClick = true;
                         return;
                     }
@@ -813,7 +885,7 @@ namespace ClassicUO.Game.UI.Gumps
             }
         }
 
-        /// <summary>The picture and name of an opened bag, over its items. A tap folds it, a drag picks the bag up, and things can be dropped on it.</summary>
+        /// <summary>The picture and name of a bag, over its items. A tap folds or loads it, a drag picks the bag up, and things can be dropped on it.</summary>
         private sealed class TreeHeading : Control
         {
             private const int PICTURE_LEFT = 18, NAME_LEFT = PICTURE_LEFT + TREE_PICTURE + 4;
@@ -918,10 +990,8 @@ namespace ClassicUO.Game.UI.Gumps
                 ItemHold held = Client.Game.UO.GameCursor.ItemHold;
                 Mouse.CancelDoubleClick = true;
 
-                if (held.Enabled && held.Serial != _bag.Serial)
-                    GameActions.DropItem(held.Serial, 0xFFFF, 0xFFFF, 0, _bag.Serial);
-                else if (held.Enabled)
-                    GameActions.DropItem(held.Serial, 0xFFFF, 0xFFFF, 0, held.Container); // back where it was
+                if (held.Enabled)
+                    GameActions.DropItem(held.Serial, 0xFFFF, 0xFFFF, 0, DropTarget(_bag));
                 else if (_window.World.TargetManager.IsTargeting)
                     _window.World.TargetManager.Target(_bag);
                 else if (tapped)
