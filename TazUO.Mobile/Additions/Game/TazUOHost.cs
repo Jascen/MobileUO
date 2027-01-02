@@ -51,6 +51,11 @@ namespace ClassicUO
         private static FieldInfo ItemDatabaseField(string name) =>
             typeof(ItemDatabaseManager).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new MissingFieldException(nameof(ItemDatabaseManager), name);
 
+        // Only CustomServerSettings itself can turn this off otherwise
+        private static readonly MethodInfo UseCustomAnimations = typeof(Assets.CustomServerSettings)
+            .GetProperty(nameof(Assets.CustomServerSettings.HasCustomAnimPath))?.GetSetMethod(true)
+            ?? throw new MissingMemberException(nameof(Assets.CustomServerSettings), nameof(Assets.CustomServerSettings.HasCustomAnimPath));
+
         private static readonly FieldInfo AnimationAtlas = AtlasField(typeof(Renderer.Animations.Animations));
         private static readonly FieldInfo ArtAtlas = AtlasField(typeof(Renderer.Arts.Art));
         private static readonly FieldInfo GumpAtlas = AtlasField(typeof(Renderer.Gumps.Gump));
@@ -238,6 +243,7 @@ namespace ClassicUO
                 LastCharacterManager.Load(); // it reads this once
 
             ClassicUO.IO.MMFileReader.CloseAll(); // of a start that failed
+            ForgetCustomAnimations();
             string error = null;
             Action<string, string> remember = (_, message) => error ??= message;
             SDL3.SDL.MessageBoxShown += remember;
@@ -467,6 +473,13 @@ namespace ClassicUO
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); // these hold the files open
             _stopped = true;
         }
+
+        /// <summary>
+        /// For Eventine, TazUO takes animations from a folder of that server's own, and never stops doing so. The next server would
+        /// get them too, with its own list of bodies, so creatures looked like others. Before each start, as one that failed may
+        /// have turned it on. TazUO turns it on again while it starts, if the server is Eventine.
+        /// </summary>
+        private static void ForgetCustomAnimations() => UseCustomAnimations.Invoke(null, new object[] { false });
 
         private static bool _stopped;
 

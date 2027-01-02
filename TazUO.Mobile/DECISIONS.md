@@ -1084,6 +1084,15 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **From build 1000 on** it needs four digits. The number counts every run of the workflow, and doesn't start over with a new version.
 - **Tested** on a Mac with the line taken out of the file. **Not tried** on GitHub yet.
 
+### 123. Creatures no longer look like another server's after playing on Eventine
+- **Reported by an Android player** with two screenshots from Memento: a mountain goat was drawn as an armoured horse and a pack mule as an antelope. They had probably come from another server without closing the app. **Which server isn't known.**
+- **Cause, if it was Eventine:** for that shard TazUO takes `anim*.mul` from an `Anims` folder among its files. That is in a static setting (`CustomServerSettings`), which keeps the folder and is never turned off. The next server then got every animation file found there, with its own list of bodies.
+- **It fits the screenshots:** the goat and the mule are in `anim5.mul`, and the bear, llama and panther, which looked right, are in `anim.mul`. The horse is in none of the animation files of a copy of Memento from February 2025. Eventine's files weren't there to compare.
+- **Choice:** `TazUOHost` turns the setting off before each start, which also covers a start that failed. TazUO turns it on again while it starts, if the server is Eventine. Its setter is private, so it is looked up by name. If that fails after a TazUO update, TazUO stops at its start with an error that names it.
+- **Not chosen:** a change in our copy of `AnimationsLoader.cs`. The player wanted it only in `TazUOHost`.
+- **Looked at and left alone:** the buffers, staging textures and objects that are used again. None of them explains whole, clean pictures of another creature.
+- **Tested** on a Mac with the built `TazUO.dll` outside the game, going from Memento to Eventine and back, with a stand-in for Eventine's folder that had only `anim5`: without the reset Memento got that `anim5.mul`, with it its own, and Eventine still got its own. The test called the reset itself. **Not tried** in the app, on a device, or with Eventine's real files.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.
@@ -1154,5 +1163,6 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **Saving a script on Android (119).** Change a script, save, and open it again, also after a restart. The chat should say "Saved" and its name.
 - [ ] **Crash reports on a phone (115).** Copy and save one on Android and on iOS, also after a restart, and see that the text after a crash fits its window. On the iPad, a crash is saved; the rest is open. On Android, nothing was tried.
 - [ ] **The API panel in the script editor (120)** on Android: filtering and choosing with a finger, and typing over a parameter. On the iPad it worked for the player in a brief try on 2027-01-01.
+- [ ] **Creatures after changing servers (123).** Ask the player which server they came from. Go from Eventine to Memento without closing the app: a mountain goat and a pack mule should look like themselves. If it was another server, the cause is still open.
 
 **Learned:** put settings where MobileUO already has them, and check touch targets against the system's own gestures, which a simulator doesn't show.
