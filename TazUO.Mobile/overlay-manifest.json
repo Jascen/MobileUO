@@ -139,6 +139,21 @@
       "path": "src/ClassicUO.IO/MMFileReader.cs",
       "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
       "reason": "Game files are closed when the player quits, so that starting again doesn't run out of addresses"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/Managers/GridContainerSaveData.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "The tree view of grid containers is saved with the rest of a container"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/UI/Gumps/GridContainers/GridContainer.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "The window's menu turns the tree view of grid containers on and off"
+    },
+    {
+      "path": "src/ClassicUO.Client/Game/UI/Gumps/GridContainers/GridSlotManager.cs",
+      "source": "5ea60c0d36ad59dfe286526a5fe62f6d391ba24c",
+      "reason": "The tree view of grid containers uses the grid's own search"
     }
   ]
 }

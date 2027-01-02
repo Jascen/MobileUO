@@ -59,6 +59,7 @@ What TazUO `5ea60c0d3` can do in MobileUO, from the code and the tests in [DECIS
 |---|---|---|
 | Options, all 38 pages and the search | Works, iPad | About 30 of 298 settings are greyed out. What each of the others does in the game wasn't tried |
 | Grid containers | Works | Opened, moved, renamed, highlighted. Search, sorting, locking a slot and the list view are untested. What needs Ctrl or Alt and a click needs MobileUO's buttons for those keys |
+| Tree view of grid containers: opened bags in the same window | Works on a stand-in shard | **Use Container Tree View** in the menu behind the window's top right gem. A banner loads all bags inside, and folds or unfolds them. Also in chests and the bank. Not tried on a real shard. See decision 124 |
 | Classic containers | Untested | |
 | Grid highlighting and bands | Works | |
 | Tooltip overrides | Works | Including export and import |
