@@ -150,7 +150,7 @@ What TazUO `5ea60c0d3` can do in MobileUO, from the code and the tests in [DECIS
 | Script errors | Works, iPad | Line numbers can be too low |
 | Legion Script (`.lscript`) | Missing | This version of TazUO only has Python and C# |
 | Import from Files, open the scripts folder | Adapted, iPad | New here, because a phone has no folders to drop files in |
-| Script editor | Adapted | A list of the script API with a filter, which puts what is tapped into the code. Paste, Indent, Outdent and Select All buttons. Says so when there is nothing to paste. No undo, and no way to choose which part of the text to select |
+| Script editor | Adapted | A list of the script API with a filter, which puts what is tapped into the code. After `API.` a row above the keyboard suggests names. Undo, Redo, Paste, Indent, Outdent and Select All buttons. Says so when there is nothing to paste. No way to choose which part of the text to select |
 | Script constants | Works | |
 | Recording | Works | Walking and speech were tried |
 | Public scripts | Works | View and download. 51 were read, and one was run |

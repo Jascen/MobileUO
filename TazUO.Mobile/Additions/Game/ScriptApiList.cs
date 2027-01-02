@@ -24,6 +24,8 @@ namespace ClassicUO
             public int PlaceholderStart, PlaceholderLength;
         }
 
+        public const string Prefix = "API.";
+
         // Public for TazUO itself, and no use to a script
         private static readonly HashSet<string> Hidden = new HashSet<string> { nameof(LegionAPI.Dispose), nameof(LegionAPI.CancellationToken) };
 
@@ -46,7 +48,7 @@ namespace ClassicUO
 
                 if (member.Kind == PythonMembers.Property)
                 {
-                    entries.Add(new Entry { Name = member.Name, Code = "API." + member.Name, Description = Next(texts) });
+                    entries.Add(new Entry { Name = member.Name, Code = Prefix + member.Name, Description = Next(texts) });
                     continue;
                 }
 
@@ -54,7 +56,7 @@ namespace ClassicUO
                 foreach (PythonMembers.Overload overload in member.Overloads)
                 {
                     string[] needed = overload.Parameters.Where(p => !p.HasDefaultValue).Select(p => p.Name).ToArray();
-                    string start = $"API.{member.Name}(";
+                    string start = $"{Prefix}{member.Name}(";
 
                     entries.Add(new Entry
                     {

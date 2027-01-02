@@ -287,13 +287,8 @@ namespace ClassicUO
                 return;
             }
 
-            if (finger.Lifted)
-            {
-                Lift();
-                return;
-            }
-
-            // A frame after landing, when TazUO knows what is under the pointer
+            // A frame after landing, when TazUO knows what is under the pointer. Also for a finger that is already gone: a quick flick
+            // can be over by then, and is no tap.
             if (!_looked)
             {
                 _looked = true;
@@ -307,7 +302,14 @@ namespace ClassicUO
                 Vector2 dragged = finger.Position - _landed;
 
                 if (dragged.magnitude <= StickRadius * 0.12f)
+                {
+                    if (finger.Lifted && _list.TapsOnly && (_list.Bar != null || UnityEngine.Time.unscaledTime - _landedAt > HoldDelay))
+                        _main = null; // it stopped on the way to scrolling, or reached for the scroll bar
+                    else if (finger.Lifted)
+                        Lift();
+
                     return;
+                }
 
                 bool upright = Mathf.Abs(dragged.y) > Mathf.Abs(dragged.x);
 
@@ -319,6 +321,12 @@ namespace ClassicUO
                     ScrollList(finger);
                     return;
                 }
+            }
+
+            if (finger.Lifted)
+            {
+                Lift();
+                return;
             }
 
             // A menu, and the list of All Bags, scrolls with the finger, and only a finger that stayed in place picks from it

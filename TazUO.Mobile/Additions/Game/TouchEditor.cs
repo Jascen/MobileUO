@@ -1,6 +1,6 @@
 // MobileUO: makes TazUO's script editor usable with a finger and the on-screen keyboard. The code scrolls by itself,
 // so that the buttons stay in place, and the window shrinks to what the keyboard leaves of the screen. Beside it is a list
-// of the script API.
+// of the script API, and under it a row of what can follow the "API." that was just typed.
 
 using System;
 using System.Collections.Generic;
@@ -13,6 +13,8 @@ using ClassicUO.Game.UI.MyraWindows.Widgets;
 using Microsoft.Xna.Framework;
 using Myra.Graphics2D;
 using Myra.Graphics2D.UI;
+using Myra.Graphics2D.UI.TextEdit;
+using Myra.Graphics2D.UI.WrapPanel;
 using TextBox = Myra.Graphics2D.UI.TextBox;
 
 namespace ClassicUO
@@ -25,10 +27,10 @@ namespace ClassicUO
 
         private static readonly FieldInfo Editor = Field(typeof(ScriptEditorWindow), "_editor"), Lines = Field(typeof(ScriptEditorWindow), "_lines"),
             Viewer = Field(typeof(ScriptEditorWindow), "_scrollViewer"), Save = Field(typeof(ScriptEditorWindow), "_saveButton"),
-            CursorMoved = Field(typeof(TextBox), "CursorPositionChanged");
+            CursorMoved = Field(typeof(TextBox), "CursorPositionChanged"),
+            UndoStack = Field(typeof(TextBox), "UndoStack"), RedoStack = Field(typeof(TextBox), "RedoStack");
 
-        private static readonly MethodInfo Deselect = typeof(TextBox).GetMethod("ResetSelection", BindingFlags.Instance | BindingFlags.NonPublic)
-            ?? throw new MissingMethodException(nameof(TextBox), "ResetSelection");
+        private static readonly MethodInfo Deselect = Method("ResetSelection"), UndoOne = Method("Undo"), RedoOne = Method("Redo");
 
         private static readonly PropertyInfo SelectStart = Selection(nameof(TextBox.SelectStart)), SelectEnd = Selection(nameof(TextBox.SelectEnd));
 
@@ -40,7 +42,9 @@ namespace ClassicUO
         {
             public MyraInputBox Editor, Lines;
             public ScrollViewer Viewer;
-            public MyraButton Done;
+            public MyraButton Done, Undo, Redo;
+            public Stack<UndoRedoRecord> Undone, ToUndo;
+            public readonly Stack<int> RedoTo = new Stack<int>(); // how much was left to redo before each tap on Undo
             public MyraLabel Note; // beside the buttons, because the editor can cover the chat
             public float? NoteUntil;
             public int? FullHeight; // while the keyboard takes part of it
@@ -48,9 +52,17 @@ namespace ClassicUO
             public ScriptApiPanel Api;
             public bool Beside = true, Instead; // whether the panel is wanted where it fits beside the code, and where it takes its place
             public bool IsWide;
+            public bool ForCode, WithKeyboard; // whether the keyboard is open for the code, and the panel is wanted beside it even then
+            public ScriptApiStrip Strip;
+            public string Typed; // after "API.", or null
+            public bool Found; // whether the strip has something for it
+            public (string Text, int Cursor) Chosen; // nothing more is suggested there
         }
 
         private static PropertyInfo Selection(string name) => typeof(TextBox).GetProperty(name) ?? throw new MissingMemberException(nameof(TextBox), name);
+
+        private static MethodInfo Method(string name) =>
+            typeof(TextBox).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new MissingMethodException(nameof(TextBox), name);
 
         private static FieldInfo Field(Type type, string name) =>
             type.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic) ?? throw new MissingFieldException(type.Name, name);
@@ -103,7 +115,13 @@ namespace ClassicUO
                 parts.FullHeight = null;
             }
 
+            parts.ForCode = typing && (parts.ForCode || parts.Editor.IsKeyboardFocused);
             PlacePanel(parts, window.Width);
+            Suggest(parts);
+
+            // Only looks disabled: one that is would take the focus from the code all the same, and close the keyboard
+            parts.Undo.Opacity = parts.ToUndo.Count > 0 ? 1 : 0.4f;
+            parts.Redo.Opacity = parts.Undone.Count > 0 ? 1 : 0.4f;
 
             if (!parts.Viewer.Visible)
                 return;
@@ -129,11 +147,15 @@ namespace ClassicUO
             };
             var save = (MyraButton)Save.GetValue(window);
             MyraInputBox editor = parts.Editor;
+            parts.ToUndo = ((UndoRedoStack)UndoStack.GetValue(editor)).Stack;
+            parts.Undone = ((UndoRedoStack)RedoStack.GetValue(editor)).Stack;
             (parts.Viewer.Parent as Container)?.Widgets.Clear();
 
             Grid.SetRow(save, 0); // it was below the code
-            var buttons = new HorizontalStackPanel { Spacing = 4 };
+            var buttons = new WrapPanel { Orientation = Orientation.Horizontal, HorizontalSpacing = 4, UniformSizing = false }; // a narrow window needs two rows
             buttons.Widgets.Add(save);
+            buttons.Widgets.Add(parts.Undo = new MyraButton("Undo", () => Edit(parts, () => Undo(parts))));
+            buttons.Widgets.Add(parts.Redo = new MyraButton("Redo", () => Edit(parts, () => Redo(parts))));
             buttons.Widgets.Add(new MyraButton("Paste", () => Edit(parts, () => Paste(parts))));
             buttons.Widgets.Add(new MyraButton("Indent", () => Edit(parts, () => Indent(editor))));
             buttons.Widgets.Add(new MyraButton("Outdent", () => Edit(parts, () => Outdent(editor))));
@@ -147,11 +169,13 @@ namespace ClassicUO
             var grid = new MyraGrid();
             grid.AddRow();
             grid.AddRow(new Proportion(ProportionType.Fill));
+            grid.AddRow();
             grid.AddColumn(new Proportion(ProportionType.Fill));
             grid.AddColumn();
             grid.AddWidget(buttons, 0, 0, colspan: 2);
             grid.AddWidget(parts.Viewer, 1, 0);
             grid.AddWidget(parts.Api = new ScriptApiPanel(entry => InsertApi(parts, entry)) { Visible = false }, 1, 1);
+            grid.AddWidget(parts.Strip = new ScriptApiStrip(entry => InsertApi(parts, entry)), 2, 0, colspan: 2);
             root.Props.Resize.ScrollerMode = ScrollViewerMode.None;
             root.Content = grid;
 
@@ -167,18 +191,24 @@ namespace ClassicUO
 
         private static void TogglePanel(Parts parts)
         {
-            if (parts.IsWide)
+            if (parts.IsWide && parts.ForCode)
+            {
+                parts.WithKeyboard = !parts.WithKeyboard;
+                parts.Editor.Desktop.FocusedKeyboardWidget = _typeIn = parts.Editor; // the button took the focus
+            }
+            else if (parts.IsWide)
                 parts.Beside = !parts.Beside;
             else
                 parts.Instead = !parts.Instead;
         }
 
+        // While code is typed it gets the whole width, unless the player wants the panel even then.
         // On a phone there is no room for both, so there the panel takes the place of the code until something is chosen
         private static void PlacePanel(Parts parts, int width)
         {
             parts.IsWide = width >= PanelWidth + CodeWidth;
             parts.Instead &= !parts.IsWide;
-            bool shown = parts.IsWide ? parts.Beside : parts.Instead;
+            bool shown = !parts.IsWide ? parts.Instead : parts.ForCode ? parts.WithKeyboard : parts.Beside;
 
             // Its filter can't be typed in while it is hidden
             if (!shown && parts.Api.Visible && parts.Api.Desktop?.FocusedKeyboardWidget is TextBox box && box != parts.Editor)
@@ -190,20 +220,68 @@ namespace ClassicUO
             Grid.SetColumn(parts.Api, parts.IsWide ? 1 : 0);
         }
 
+        // What was typed stays in the panel's filter when the code loses the focus, such as to the API button
+        private static void Suggest(Parts parts)
+        {
+            bool focused = parts.Editor.IsKeyboardFocused;
+
+            if (focused && TypedAfterApi(parts) is var typed && typed != parts.Typed)
+            {
+                parts.Typed = typed;
+                parts.Found = typed != null && parts.Strip.Find(typed);
+                parts.Api.Follow(typed);
+            }
+
+            parts.Strip.Visible = focused && parts.Found && parts.Viewer.Visible;
+        }
+
+        /// <summary>The start of a name between "API." and the cursor, which can be empty, or null if that isn't where the cursor is.</summary>
+        private static string TypedAfterApi(Parts parts)
+        {
+            MyraInputBox editor = parts.Editor;
+            string text = editor.Text ?? string.Empty;
+            int cursor = editor.CursorPosition, start = cursor, prefix = ScriptApiList.Prefix.Length;
+
+            if (editor.SelectStart != editor.SelectEnd || cursor > text.Length || parts.Chosen == (text, cursor))
+                return null;
+
+            if (cursor < text.Length && (IsInName(text[cursor]) || text[cursor] == '('))
+                return null; // it is finished already
+
+            while (start > 0 && IsInName(text[start - 1]))
+                start--;
+
+            if (start < prefix || string.CompareOrdinal(text, start - prefix, ScriptApiList.Prefix, 0, prefix) != 0)
+                return null;
+
+            // Not in "myAPI."
+            return start > prefix && (IsInName(text[start - prefix - 1]) || text[start - prefix - 1] == '.') ? null : text.Substring(start, cursor - start);
+        }
+
+        private static bool IsInName(char c) => c == '_' || char.IsLetterOrDigit(c);
+
         // The first thing to fill in is selected, so that typing replaces it, and the keyboard opens for that
         private static void InsertApi(Parts parts, ScriptApiList.Entry entry)
         {
             MyraInputBox editor = parts.Editor;
             bool typing = parts.Done.Visible, wasCode = editor.IsKeyboardFocused;
-            parts.Instead = false;
-            parts.Viewer.Visible = true;
+            ShowCode(parts);
+            int there = 0; // how much of the entry is in the code already
+
+            if (TypedAfterApi(parts) is { } typed)
+            {
+                there = ScriptApiList.Prefix.Length;
+                SelectStart.SetValue(editor, editor.CursorPosition - typed.Length);
+                SelectEnd.SetValue(editor, editor.CursorPosition);
+            }
 
             if (editor.SelectStart != editor.SelectEnd)
                 editor.OnKeyDown(Microsoft.Xna.Framework.Input.Keys.Back);
 
-            int start = editor.CursorPosition;
-            Insert(editor, start, entry.Code);
+            int start = editor.CursorPosition - there;
+            Insert(editor, editor.CursorPosition, entry.Code.Substring(there));
             Deselect.Invoke(editor, null);
+            parts.Chosen = (editor.Text, editor.CursorPosition);
 
             if (entry.PlaceholderLength > 0)
             {
@@ -217,6 +295,74 @@ namespace ClassicUO
 
             if (entry.PlaceholderLength > 0 || typing && !wasCode)
                 _typeIn = editor;
+        }
+
+        private static void ShowCode(Parts parts)
+        {
+            parts.Instead = false;
+            parts.Viewer.Visible = true;
+        }
+
+        // Myra keeps every letter apart. One tap takes back a word, or what was chosen or pasted with what it replaced.
+        private static void Undo(Parts parts)
+        {
+            if (parts.ToUndo.Count == 0)
+                return;
+
+            ShowCode(parts);
+
+            while (parts.RedoTo.Count > 0 && parts.RedoTo.Peek() >= parts.Undone.Count)
+                parts.RedoTo.Pop(); // from before something else was typed
+
+            parts.RedoTo.Push(parts.Undone.Count);
+            UndoRedoRecord last;
+            string text;
+
+            do
+            {
+                last = parts.ToUndo.Peek();
+                text = last.OperationType == OperationType.Insert ? parts.Editor.Text.Substring(last.Where, last.Length) : last.Data;
+                UndoOne.Invoke(parts.Editor, null);
+            } while (parts.ToUndo.Count > 0 && BelongTogether(parts.ToUndo.Peek(), last, text, parts.Editor.Text));
+        }
+
+        private static void Redo(Parts parts)
+        {
+            if (parts.Undone.Count == 0)
+                return;
+
+            ShowCode(parts);
+
+            while (parts.RedoTo.Count > 0 && parts.RedoTo.Peek() >= parts.Undone.Count)
+                parts.RedoTo.Pop();
+
+            // A keyboard's Ctrl+Z takes back one letter without a word here
+            int left = parts.RedoTo.Count > 0 ? parts.RedoTo.Pop() : parts.Undone.Count - 1;
+
+            while (parts.Undone.Count > left)
+                RedoOne.Invoke(parts.Editor, null);
+        }
+
+        /// <param name="before">What was done before <paramref name="last"/>, which is undone by now.</param>
+        /// <param name="changed">What that one had put in or deleted.</param>
+        private static bool BelongTogether(UndoRedoRecord before, UndoRedoRecord last, string changed, string text)
+        {
+            if (last.OperationType == OperationType.Insert && before.OperationType == OperationType.Delete)
+                return before.Where == last.Where; // it replaced a selection
+
+            if (before.OperationType != last.OperationType || before.Length != 1 || last.Length != 1 || changed == "\n")
+                return false;
+
+            bool space = char.IsWhiteSpace(changed[0]);
+
+            return before.OperationType switch
+            {
+                // From the last letter to the first, so a word goes with the spaces after it
+                OperationType.Insert => before.Where == last.Where - 1 && (space || !char.IsWhiteSpace(text[before.Where])),
+                // From the first to the last: backspace took the last one first
+                OperationType.Delete => before.Where == last.Where + 1 && (!space || char.IsWhiteSpace(before.Data[0])),
+                _ => false
+            };
         }
 
         private static void CloseKeyboard(this ScriptEditorWindow window) => MyraTouch.DesktopOf(window).FocusedKeyboardWidget = null;

@@ -1071,8 +1071,8 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **The descriptions** are the first sentence from TazUO's `LegionAPI.md`, which is built into the DLL. `Config`, `Events`, `Gumps`, `JournalEntries` and `SoundEntries` have none there.
 - **The editor opens wider,** 1050 instead of 780, where the screen has room.
 - **No TazUO file was copied.** It is in `ScriptApiList.cs`, `ScriptApiPanel.cs` and `TouchEditor.cs`.
-- **Not there:** what the returned objects have, such as `API.Player.Hits`, the values of `API.Notoriety` and the like, optional parameters, and suggestions while typing.
-- **Known:** in a very narrow window with the keyboard open, **Select All** is cut off at the edge.
+- **Not there:** what the returned objects have, such as `API.Player.Hits`, the values of `API.Notoriety` and the like, and optional parameters. Suggestions while typing came in 125.
+- **Known:** in a very narrow window with the keyboard open, **Select All** is cut off at the edge. Fixed in 122.
 - **Found while testing:** the rows that the filter hides still took up their spacing, so what was left began below a gap. Clearing the filter gave the focus back to the game, so typing went to the chat.
 - **Tested** in the iPhone and iPad simulators, by script: filtering, no matches, clearing, choosing at the cursor, in the middle of a line and over a selection, hiding the panel, a narrow window, and saving. With real taps and the on-screen keyboard on the iPad: filter, choose, and type over the parameter. 60 frames a second, also with a script of 900 lines. **On the iPad** on 2027-01-01, in build 31: the player tried it briefly and it worked fine. **Not tried** on Android.
 
@@ -1083,6 +1083,15 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Older releases keep their tags.** A release from a later day goes above them.
 - **From build 1000 on** it needs four digits. The number counts every run of the workflow, and doesn't start over with a new version.
 - **Tested** on a Mac with the line taken out of the file. **Not tried** on GitHub yet.
+
+### 122. Scrolling the API panel chooses nothing by mistake, and the script editor has Undo and Redo
+- **Problem:** the player scrolled the panel of 120 on the iPad and put something into the script by accident.
+- **Cause:** not certain. Reading the code showed four ways: a flick so quick that the finger was gone by the next frame counted as a tap, a finger that rested and was lifted did too, so did one that landed beside the scroll bar, and in a filtered list too short to scroll any drag pressed.
+- **Choice:** a flick is judged by where the finger was lifted. That is in `TouchInput.cs` and goes for every scrolling list in TazUO's new windows. The rest is only for the panel, which is now a `TapList` (`MyraTouch.cs`): a finger presses there only if it is lifted within 0.4 seconds and isn't at the scroll bar, also when the list is short. Elsewhere a long press on a row still presses it.
+- **Not chosen:** a first tap that only selects and a button that inserts, which costs a tap each time. It is the next step if this isn't enough.
+- **Undo and Redo** use what Myra's text box records for Ctrl+Z and Ctrl+Y, which is one letter at a time. One tap takes back a word with the spaces after it, or what was chosen or pasted together with what it replaced. They look dim when there is nothing to do, but aren't disabled: a disabled button takes the focus from the code and closes the keyboard.
+- **The buttons** go on in a second row when the window is narrow, so **Select All** is no longer cut off there.
+- **Tested** in the simulators, by script. iPhone: the four ways above put nothing in, and a tap does. iPad: undoing and redoing typing, a choice, a choice over a selection and an indent, a narrow window, and a script of 900 lines at 60 frames a second. Both: taps, long presses, flicks and drags in another list. **On the iPad** since 2027-01-01, in build 32: it starts, but this wasn't tried there yet. **Not tried** on Android.
 
 ### 123. Creatures no longer look like another server's after playing on Eventine
 - **Reported by an Android player** with two screenshots from Memento: a mountain goat was drawn as an armoured horse and a pack mule as an antelope. They had probably come from another server without closing the app. **Which server isn't known.**
@@ -1107,7 +1116,19 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Bank and chests** work on the stand-in shard, also after a restart. Loading pauses further than two tiles from the container, where the server would refuse.
 - **Found by the player** in build 35: a bag dragged from one opened bag into another landed in the window's own container. Empty space beside or below a bag's items counted as that container's. It belongs to the bag whose heading is above it now, or to the one around that if it is folded.
 - **Found by the player** in build 34: in the list view, bags still showed their items as squares. They are rows now, also in several columns, and a name that comes late corrects its row.
-- **Tested** by script with touch in the Unity editor, against the stand-in shard: both views and changing between them, a wider window, nested bags, folding, search, dragging in and out, a moved bag, holding an item, restarts, an old and a damaged file, another character, an item with other looks, the bank, a chest, minimizing, loading all bags, stopping that, and folding and unfolding all. A locked bag without the "Contents" line and a spellbook were left alone. **On the iPad** since 2027-01-01, in build 34, and with the list view in build 35: it starts, and the player tried build 34. Build 37 is installed, but wasn't seen starting because the iPad was locked. Builds 38 and 39 aren't installed yet. **Not tried:** a real shard, a mouse, Android, and that it waits while targeting, casting, dead or in war mode.
+- **Tested** by script with touch in the Unity editor, against the stand-in shard: both views and changing between them, a wider window, nested bags, folding, search, dragging in and out, a moved bag, holding an item, restarts, an old and a damaged file, another character, an item with other looks, the bank, a chest, minimizing, loading all bags, stopping that, and folding and unfolding all. A locked bag without the "Contents" line and a spellbook were left alone. **On the iPad** since 2027-01-01, in build 34, and with the list view in build 35: it starts, and the player tried build 34. Build 39, with the banner, was installed over build 37 and starts; 38 never was on it. **Not tried:** a real shard, a mouse, Android, and that it waits while targeting, casting, dead or in war mode.
+
+### 125. The script editor suggests names after "API."
+- **Problem:** with the on-screen keyboard open, the player found it awkward to reach over to the panel of 120.
+- **Wanted by the player:** when `API.` is typed, show the names that have the following letters in them. They chose a row above the keyboard after seeing a drawing of it, and wanted the panel to filter too.
+- **The row** is at the bottom of the window, right above the keyboard, and scrolls sideways. `API` has to be in capitals, and `myAPI.` doesn't count. After the dot, upper and lower case are the same, which saves Shift on a touch keyboard. Names that start with the letters come first, and the letters are shown in gold.
+- **A tap** puts the whole name in place of the letters, with the parameters it needs and the first one selected. One **Undo** brings the letters back. It is a `TapList` (122), so swiping along it chooses nothing.
+- **It goes away** after a choice, a space or a bracket, when the cursor is elsewhere, when nothing matches, and when the only match is already there.
+- **The panel** filters by the same letters, and a choice there replaces them too. A filter typed in the panel itself stays until the next `API.`.
+- **While code is typed the panel is closed,** so that the code gets the whole width. The API button opens it beside the code, and the window remembers that for the next time the keyboard opens. Without the keyboard it is as before.
+- **No TazUO file was copied.** It is in `ScriptApiStrip.cs`, `ScriptApiPanel.cs` and `TouchEditor.cs`.
+- **Not there:** anything after the name, such as `API.Player.Hits`, and names of the script's own.
+- **Tested** in the iPhone and iPad simulators, by script: what shows the row and what doesn't, choosing from the row and from the panel, undo and redo, typing over a parameter, a flick, a drag and a resting finger on the row, a filter of the player's own, a narrow window, and 60 frames a second with all 221 names and with a script of 900 lines. Letters came from the script, not from the on-screen keyboard's keys. **On the iPad** since 2027-01-01, in build 40: it starts, but this wasn't tried there yet. **Not tried** on Android.
 
 ## Found by playing on the iPad
 
@@ -1179,6 +1200,8 @@ What the player ran into, in order. "Confirmed" means the player has seen it wor
 - [ ] **Saving a script on Android (119).** Change a script, save, and open it again, also after a restart. The chat should say "Saved" and its name.
 - [ ] **Crash reports on a phone (115).** Copy and save one on Android and on iOS, also after a restart, and see that the text after a crash fits its window. On the iPad, a crash is saved; the rest is open. On Android, nothing was tried.
 - [ ] **The API panel in the script editor (120)** on Android: filtering and choosing with a finger, and typing over a parameter. On the iPad it worked for the player in a brief try on 2027-01-01.
+- [ ] **Scrolling the API panel without choosing anything, and Undo and Redo (122)** on the iPad and on Android.
+- [ ] **Names suggested after "API." (125)** on the iPad and on Android: type some letters, swipe along the row, choose a name, and open the panel while typing.
 - [ ] **Bank and chest windows after a restart** opened in the top left corner on the stand-in shard, not where they had been. Find out why, and whether TazUO does the same without the tree view (124).
 - [ ] **Before a pull request to TazUO for the tree view (124):** its texts in `language.ini`, unit tests for what is saved, and a try with a mouse on a desktop.
 - [ ] **Load All Children (124)** on a real shard: it finds the bags by their tooltips and leaves spellbooks, runebooks and kegs alone.

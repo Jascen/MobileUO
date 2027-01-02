@@ -16,6 +16,8 @@ namespace ClassicUO
     {
         private readonly List<Row> _rows = new List<Row>();
         private readonly ScrollViewer _viewer;
+        private readonly SearchBar _search;
+        private string _followed; // what the filter took from the code
         private readonly MyraLabel _nothing = new MyraLabel("No matches", MyraLabel.TextStyle.P) { Visible = false };
 
         private sealed class Row : Button
@@ -59,7 +61,7 @@ namespace ClassicUO
             AddRow(new Proportion(ProportionType.Fill));
             AddColumn(new Proportion(ProportionType.Fill));
 
-            var search = new SearchBar(new SearchBarProps { HintText = "Filter the API", ShowResultCount = false });
+            SearchBar search = _search = new SearchBar(new SearchBarProps { HintText = "Filter the API", ShowResultCount = false });
             search.QueryChanged += (_, query) => Filter(query);
             search.Cleared += (_, _) =>
             {
@@ -78,7 +80,20 @@ namespace ClassicUO
                 list.Widgets.Add(row);
             }
 
-            AddWidget(_viewer = new ScrollViewer { Content = list, ShowHorizontalScrollBar = false }, 1, 0);
+            AddWidget(_viewer = new TapList { Content = list, ShowHorizontalScrollBar = false }, 1, 0);
+        }
+
+        /// <summary>Filters by what is typed after "API." in the code. After that, a filter the player typed here stays.</summary>
+        /// <param name="typed">Null when the cursor isn't there.</param>
+        public void Follow(string typed)
+        {
+            if (typed != null || _search.Query == _followed)
+            {
+                _search.Query = typed ?? string.Empty;
+                Filter(_search.Query);
+            }
+
+            _followed = typed;
         }
 
         private void Filter(string query)
@@ -86,8 +101,8 @@ namespace ClassicUO
             query = query.Trim();
 
             // Also the way it is written in a script
-            if (query.StartsWith("API.", StringComparison.OrdinalIgnoreCase))
-                query = query.Substring(4);
+            if (query.StartsWith(ScriptApiList.Prefix, StringComparison.OrdinalIgnoreCase))
+                query = query.Substring(ScriptApiList.Prefix.Length);
 
             bool any = false;
 

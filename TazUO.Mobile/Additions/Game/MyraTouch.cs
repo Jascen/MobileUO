@@ -23,6 +23,14 @@ using TextBox = Myra.Graphics2D.UI.TextBox;
 
 namespace ClassicUO
 {
+    /// <summary>
+    /// A list where a tap by mistake changes something. A finger that rests, or that lands on or beside the scroll bar, presses
+    /// nothing there, and neither does a drag when the list is too short to scroll.
+    /// </summary>
+    internal class TapList : ScrollViewer
+    {
+    }
+
     internal static class MyraTouch
     {
         // In inches
@@ -56,6 +64,9 @@ namespace ClassicUO
 
             /// <summary>What scrolls on when that is at its end: the page around a list.</summary>
             public ScrollViewer Outer;
+
+            /// <summary>In a <see cref="TapList"/>, where only a short tap presses.</summary>
+            public bool TapsOnly;
 
             /// <summary>On a slider, which only a sideways drag moves.</summary>
             public bool Slider;
@@ -119,7 +130,7 @@ namespace ClassicUO
                 {
                     return false;
                 }
-                else if (widget is ScrollViewer viewer && viewer.ScrollMaximum != Point.Zero)
+                else if (widget is ScrollViewer viewer && (viewer.ScrollMaximum != Point.Zero || viewer is TapList))
                 {
                     if (spot.Scroller != null)
                     {
@@ -130,6 +141,7 @@ namespace ClassicUO
                     Point local = viewer.ToLocal(point);
 
                     spot.Scroller = viewer;
+                    spot.TapsOnly = viewer is TapList;
                     spot.Bar = BarAt(viewer, local);
 
                     if (spot.Bar != null)
@@ -535,7 +547,7 @@ namespace ClassicUO
             if (viewer._verticalScrollingOn && viewer.ShowVerticalScrollBar && vertical.Contains(local))
                 return Orientation.Vertical;
 
-            return viewer._horizontalScrollingOn && viewer.ShowHorizontalScrollBar && horizontal.Contains(local) ? Orientation.Horizontal : null;
+            return viewer._horizontalScrollingOn && viewer.ShowHorizontalScrollBar && viewer._horizontalScrollbarFrame.Height > 0 && horizontal.Contains(local) ? Orientation.Horizontal : null;
         }
 
         /// <summary>Where a list is after its scroll bar was dragged by some distance.</summary>
