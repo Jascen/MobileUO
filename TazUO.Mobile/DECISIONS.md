@@ -1076,6 +1076,14 @@ On 2026-12-30, against the stand-in shard with made-up players. "iPhone" and "iP
 - **Found while testing:** the rows that the filter hides still took up their spacing, so what was left began below a gap. Clearing the filter gave the focus back to the game, so typing went to the chat.
 - **Tested** in the iPhone and iPad simulators, by script: filtering, no matches, clearing, choosing at the cursor, in the middle of a line and over a selection, hiding the panel, a narrow window, and saving. With real taps and the on-screen keyboard on the iPad: filter, choose, and type over the parameter. 60 frames a second, also with a script of 900 lines. **On the iPad** on 2027-01-01, in build 31: the player tried it briefly and it worked fine. **Not tried** on Android.
 
+### 121. Release tags have a build number of three digits
+- **Problem:** an Android player who wanted the newest release got 2.0.3+9 instead of 2.0.3+13, which has the fix of 119. Version 9 was at the top of GitHub's list.
+- **Cause:** GitHub seems to list the releases whose commits are from one day (in UTC) by the text of their tags, where `+9` comes before `+13`. This is from looking at the list: 9, 7, 13, 10 for one day and 6, 5, 3, 2 for the day before.
+- **Choice:** `tazuoBuild.yml` fills the number in the tag up to three digits, such as `MemenTazUO-v2.0.3+014`. The release's title, the APK's name and the version in the app stay as they were.
+- **Older releases keep their tags.** A release from a later day goes above them.
+- **From build 1000 on** it needs four digits. The number counts every run of the workflow, and doesn't start over with a new version.
+- **Tested** on a Mac with the line taken out of the file. **Not tried** on GitHub yet.
+
 ## Found by playing on the iPad
 
 What the player ran into, in order. "Confirmed" means the player has seen it work on the iPad, not only that it passed in a simulator.

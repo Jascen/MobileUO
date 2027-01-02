@@ -345,7 +345,8 @@ jobs:
           CHANGES: ${{ needs.getVersionNumber.outputs.changes }}
           SOURCE: ${{ github.server_url }}/${{ github.repository }}/tree/${{ github.sha }}
         run: |
-          tag="MemenTazUO-v$VERSION"
+          # Three digits, because GitHub lists the releases of one day by the text of their tags: +9 came above +13
+          tag="MemenTazUO-v${VERSION%+*}+$(printf '%03d' "${VERSION##*+}")"
           apk="$RUNNER_TEMP/apk/MemenTazUO-$VERSION.apk"
           test -f "$apk"
           if gh release view "$tag" > /dev/null 2>&1; then
